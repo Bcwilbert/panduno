@@ -120,34 +120,40 @@ model Lead {
   @@index([createdAt])
 }
 
-// Fase seguinte (stubs): clientes, planos e assinaturas.
-
 model Client {
-  id            String         @id @default(cuid())
-  nome          String
-  cnpj          String?
-  contato       String
-  whatsapp      String
-  email         String?
-  leadId        String?
-  lead          Lead?          @relation(fields: [leadId], references: [id], onDelete: SetNull)
-  createdAt     DateTime       @default(now())
-  subscriptions Subscription[]
+  id               String         @id @default(cuid())
+  nome             String
+  cnpj             String?
+  contato          String
+  whatsapp         String
+  email            String?        @unique
+  leadId           String?
+  lead             Lead?          @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  stripeCustomerId String?        @unique
+  // Derivado das assinaturas pelo webhook da Stripe. É isto que o app do cliente consulta.
+  acessoLiberado   Boolean        @default(false)
+  createdAt        DateTime       @default(now())
+  subscriptions    Subscription[]
 
   @@index([leadId])
 }
 
 model Plan {
-  id            String         @id @default(cuid())
-  nome          String
-  slug          String         @unique
-  precoCentavos Int
-  intervalo     Intervalo
-  trialDias     Int            @default(0)
-  recursos      Json
-  ativo         Boolean        @default(true)
-  stripePriceId String?
-  subscriptions Subscription[]
+  id              String         @id @default(cuid())
+  nome            String
+  slug            String         @unique
+  descricao       String?
+  precoCentavos   Int
+  intervalo       Intervalo
+  trialDias       Int            @default(0)
+  recursos        Json
+  ativo           Boolean        @default(true)
+  destaque        Boolean        @default(false)
+  stripeProductId String?        @unique
+  stripePriceId   String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @default(now()) @updatedAt
+  subscriptions   Subscription[]
 }
 
 model Subscription {
@@ -161,8 +167,29 @@ model Subscription {
   stripeSubscriptionId String?            @unique
   trialEndsAt          DateTime?
   currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean            @default(false)
   createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @default(now()) @updatedAt
 
   @@index([clientId])
   @@index([planId])
+  @@index([status])
+}
+
+// ---- Configurações e Stripe ----
+
+// Chave/valor para configurações editáveis pelo painel. Segredos ficam cifrados (AES-256-GCM).
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// Eventos da Stripe já processados (idempotência do webhook).
+model StripeEvent {
+  id           String   @id
+  tipo         String
+  processadoEm DateTime @default(now())
+
+  @@index([processadoEm])
 }

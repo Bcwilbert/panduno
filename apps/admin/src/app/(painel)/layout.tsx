@@ -11,7 +11,7 @@ export default async function PainelLayout({ children }: { children: React.React
       <aside className="flex shrink-0 flex-col gap-6 bg-espresso p-4 md:w-60 md:p-5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo-horizontal-escuro.svg" alt="Panduno" className="h-9 self-start" />
-        <Menu gestor={sessao.role !== "SUPPORT"} />
+        <Menu gestor={sessao.role !== "SUPPORT"} dono={sessao.role === "OWNER"} />
         <div className="mt-auto border-t border-marfim/15 pt-4 text-xs text-marfim/80">
           <p className="truncate font-medium">{sessao.name}</p>
           <p className="mb-2 truncate text-marfim/60">{sessao.email} · {sessao.role.toLowerCase()}</p>

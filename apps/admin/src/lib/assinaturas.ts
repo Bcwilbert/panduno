@@ -1,0 +1,118 @@
+import type Stripe from "stripe";
+import { prisma } from "@/lib/db";
+import type { SubscriptionStatus } from "@/generated/prisma/enums";
+
+export const STATUS_ASSINATURA: { valor: SubscriptionStatus; rotulo: string; cor: string }[] = [
+  { valor: "TRIALING", rotulo: "Em teste", cor: "bg-mel/50" },
+  { valor: "ACTIVE", rotulo: "Ativa", cor: "bg-salvia/40" },
+  { valor: "PAST_DUE", rotulo: "Inadimplente", cor: "bg-terracota/20 text-terracota" },
+  { valor: "INCOMPLETE", rotulo: "Incompleta", cor: "bg-espresso/10" },
+  { valor: "CANCELED", rotulo: "Cancelada", cor: "bg-espresso/10 text-espresso/70" },
+];
+
+export function rotuloStatus(s: SubscriptionStatus) {
+  return STATUS_ASSINATURA.find((x) => x.valor === s)!;
+}
+
+export function formatarReais(centavos: number) {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(centavos / 100);
+}
+
+export function formatarDia(d: Date | null) {
+  return d ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: "America/Sao_Paulo" }).format(d) : "—";
+}
+
+export function sufixoIntervalo(i: "MONTH" | "YEAR") {
+  return i === "MONTH" ? "/mês" : "/ano";
+}
+
+// Status da Stripe -> status interno. "unpaid" e "incomplete_expired" encerram o acesso;
+// "paused" (fim do teste sem cartão) também, porque ninguém está pagando.
+export function mapearStatus(s: Stripe.Subscription.Status): SubscriptionStatus {
+  switch (s) {
+    case "trialing":
+      return "TRIALING";
+    case "active":
+      return "ACTIVE";
+    case "past_due":
+      return "PAST_DUE";
+    case "incomplete":
+      return "INCOMPLETE";
+    default:
+      return "CANCELED";
+  }
+}
+
+// REGRA DE ACESSO. Libera em TRIALING e ACTIVE. PAST_DUE continua liberado: é o período em que
+// a Stripe ainda tenta cobrar de novo (Smart Retries) e cortar o cliente na primeira falha de
+// cartão custaria mais caro do que o risco. Quando as tentativas acabam, a Stripe move a
+// assinatura para cancelada/unpaid e o acesso cai sozinho. INCOMPLETE e CANCELED bloqueiam.
+export const STATUS_COM_ACESSO: SubscriptionStatus[] = ["TRIALING", "ACTIVE", "PAST_DUE"];
+
+export async function recalcularAcesso(clientId: string) {
+  const liberado = (await prisma.subscription.count({ where: { clientId, status: { in: STATUS_COM_ACESSO } } })) > 0;
+  await prisma.client.update({ where: { id: clientId }, data: { acessoLiberado: liberado } });
+  return liberado;
+}
+
+const paraData = (ts: number | null | undefined) => (ts ? new Date(ts * 1000) : null);
+
+// Sincroniza uma assinatura da Stripe com o banco. Lê o estado atual direto da Stripe
+// (em vez de confiar no corpo do evento), então eventos fora de ordem não regridem o status.
+export async function sincronizarAssinatura(stripe: Stripe, subscriptionId: string) {
+  let sub: Stripe.Subscription;
+  try {
+    sub = await stripe.subscriptions.retrieve(subscriptionId);
+  } catch (e) {
+    if ((e as { code?: string }).code === "resource_missing") {
+      console.warn(`[stripe] assinatura ${subscriptionId} não existe na Stripe; ignorada.`);
+      return;
+    }
+    throw e;
+  }
+
+  const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
+  const item = sub.items.data[0];
+  const priceId = item?.price.id;
+  const productId = item ? (typeof item.price.product === "string" ? item.price.product : item.price.product.id) : undefined;
+
+  let client = await prisma.client.findUnique({ where: { stripeCustomerId: customerId } });
+  if (!client && sub.metadata?.clientId) {
+    client = await prisma.client.findUnique({ where: { id: sub.metadata.clientId } });
+    if (client && !client.stripeCustomerId) {
+      client = await prisma.client.update({ where: { id: client.id }, data: { stripeCustomerId: customerId } });
+    }
+  }
+  if (!client) {
+    console.warn(`[stripe] assinatura ${sub.id}: nenhum cliente com o customer ${customerId}; ignorada.`);
+    return;
+  }
+
+  // Preço antigo (arquivado depois de uma troca de valor) ainda pertence ao mesmo produto/plano.
+  const plan =
+    (priceId ? await prisma.plan.findFirst({ where: { stripePriceId: priceId } }) : null) ??
+    (productId ? await prisma.plan.findFirst({ where: { stripeProductId: productId } }) : null) ??
+    (sub.metadata?.planId ? await prisma.plan.findUnique({ where: { id: sub.metadata.planId } }) : null);
+  const existente = await prisma.subscription.findUnique({ where: { stripeSubscriptionId: sub.id } });
+  const planId = plan?.id ?? existente?.planId;
+  if (!planId) {
+    console.warn(`[stripe] assinatura ${sub.id}: preço ${priceId} não corresponde a nenhum plano; ignorada.`);
+    return;
+  }
+
+  const dados = {
+    clientId: client.id,
+    planId,
+    status: mapearStatus(sub.status),
+    stripeCustomerId: customerId,
+    trialEndsAt: paraData(sub.trial_end),
+    currentPeriodEnd: paraData(item?.current_period_end),
+    cancelAtPeriodEnd: sub.cancel_at_period_end,
+  };
+  await prisma.subscription.upsert({
+    where: { stripeSubscriptionId: sub.id },
+    create: { stripeSubscriptionId: sub.id, ...dados },
+    update: dados,
+  });
+  await recalcularAcesso(client.id);
+}

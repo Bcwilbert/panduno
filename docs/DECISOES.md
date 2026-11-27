@@ -28,3 +28,9 @@ Requisitos: checkout simples, cartão + Apple Pay (+ Google Pay e Pix), assinatu
 | Pagar.me / Mercado Pago | Conhecidos do público BR | API e experiência de assinatura mais trabalhosas |
 
 Recomendação inicial: **Stripe** para cartão, Apple Pay e teste grátis. Depois avaliar o Pix pelo Asaas, se fizer falta.
+
+## 2026-11-27: Acesso do cliente e inadimplência
+`Client.acessoLiberado` vale `true` em TRIALING, ACTIVE e PAST_DUE. PAST_DUE mantém o acesso durante as novas tentativas da Stripe; só o cancelamento (ou unpaid) corta. Detalhes em ARQUITETURA.md.
+
+## 2026-11-27: Chaves da Stripe no banco, cifradas
+O OWNER cola as chaves em /configuracoes/pagamentos; elas ficam cifradas (AES-256-GCM) na tabela Setting. Variáveis STRIPE_* servem de reserva. Assim trocar de teste para produção não exige redeploy.

@@ -5,7 +5,7 @@ Gestão para pequenos e médios restaurantes. Projeto em desenvolvimento.
 | Parte | Domínio | Onde está | Status |
 |---|---|---|---|
 | Landing page | https://panduno.com.br | `apps/landing` | no ar |
-| Central administrativa | https://panduno.center | `apps/admin` | v1 pronta, aguardando deploy |
+| Central administrativa (com cobrança Stripe) | https://panduno.center | `apps/admin` | cobrança pronta, aguardando deploy e chaves de produção |
 | Sistema do cliente (Checklists e os outros módulos) | a definir | `apps/app` | depois |
 
 ## Mapa do repositório
@@ -28,7 +28,7 @@ Desenvolvimento local:
 
 ```bash
 cd apps/admin
-cp .env.example .env          # preencha DATABASE_URL e BETTER_AUTH_SECRET
+cp .env.example .env          # preencha DATABASE_URL, BETTER_AUTH_SECRET e SETTINGS_ENCRYPTION_KEY
 npm install
 npx prisma migrate dev        # aplica as migrações no Postgres local
 CREATE_OWNER_PASSWORD='...' npm run create-owner -- --email voce@exemplo.com --name "Seu Nome"
@@ -37,6 +37,7 @@ npm run dev
 
 - O cadastro público está desligado. O primeiro proprietário nasce pelo script `create-owner`; os demais, pela página Usuários.
 - `POST /api/leads` recebe os cadastros da landing (CORS, honeypot e limite por IP). `GET /api/health` confere o app e o banco.
+- **Cobrança (Stripe).** `/assinar` é a página pública de planos e checkout; `/api/checkout` cria a sessão; `POST /api/stripe/webhook` libera e bloqueia o acesso. O OWNER cadastra as chaves em Pagamentos (cifradas no banco com `SETTINGS_ENCRYPTION_KEY`; as variáveis `STRIPE_*` são reserva). Para testar localmente: Postgres em Docker, `stripe listen --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,invoice.paid,invoice.payment_failed --forward-to localhost:3000/api/stripe/webhook`, e cole o `whsec_` que ele mostrar. Arquitetura e regra de acesso em `docs/ARQUITETURA.md`.
 - A imagem é construída pelo GitHub Actions (`.github/workflows/admin.yml`) e publicada em `ghcr.io/bcwilbert/panduno-admin`. Ao subir, o container roda `prisma migrate deploy`. Para criar o proprietário em produção: `docker exec -it <container> npm run create-owner -- --email ... --name ...` com `CREATE_OWNER_PASSWORD` no ambiente.
 
 ## Regras

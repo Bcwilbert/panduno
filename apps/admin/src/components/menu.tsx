@@ -6,17 +6,18 @@ import { usePathname } from "next/navigation";
 const ITENS = [
   { href: "/", rotulo: "Painel" },
   { href: "/leads", rotulo: "Leads" },
-  { href: "/clientes", rotulo: "Clientes", breve: true },
-  { href: "/planos", rotulo: "Planos", breve: true },
-  { href: "/assinaturas", rotulo: "Assinaturas", breve: true },
+  { href: "/clientes", rotulo: "Clientes" },
+  { href: "/assinaturas", rotulo: "Assinaturas" },
+  { href: "/planos", rotulo: "Planos", gestor: true },
   { href: "/usuarios", rotulo: "Usuários", gestor: true },
+  { href: "/configuracoes/pagamentos", rotulo: "Pagamentos", dono: true },
 ];
 
-export function Menu({ gestor }: { gestor: boolean }) {
+export function Menu({ gestor, dono }: { gestor: boolean; dono: boolean }) {
   const path = usePathname();
   return (
     <nav className="flex flex-col gap-1">
-      {ITENS.filter((i) => !i.gestor || gestor).map((i) => {
+      {ITENS.filter((i) => (!i.gestor || gestor) && (!i.dono || dono)).map((i) => {
         const ativo = i.href === "/" ? path === "/" : path.startsWith(i.href);
         return (
           <Link
@@ -27,7 +28,6 @@ export function Menu({ gestor }: { gestor: boolean }) {
             }`}
           >
             {i.rotulo}
-            {i.breve && <span className="rounded bg-mel/90 px-1.5 text-[10px] font-semibold text-espresso">em breve</span>}
           </Link>
         );
       })}

@@ -24,3 +24,9 @@ export async function exigirGestor(): Promise<Sessao> {
   if (s.role === "SUPPORT") redirect("/");
   return s;
 }
+
+export async function exigirDono(): Promise<Sessao> {
+  const s = await exigirSessao();
+  if (s.role !== "OWNER") redirect("/");
+  return s;
+}
