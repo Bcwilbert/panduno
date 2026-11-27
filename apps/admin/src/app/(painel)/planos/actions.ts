@@ -15,6 +15,7 @@ const schema = z.object({
   preco: z.string().max(20),
   intervalo: z.enum(["MONTH", "YEAR"]),
   trialDias: z.coerce.number().int("Dias de teste precisa ser um número inteiro.").min(0).max(365),
+  fidelidadeMeses: z.coerce.number().int("Fidelidade precisa ser um número inteiro de meses.").min(0).max(36),
   recursos: z.string().max(2000),
 });
 
@@ -40,6 +41,7 @@ export async function salvarPlano(id: string | null, _: EstadoPlano, form: FormD
     precoCentavos,
     intervalo: d.intervalo,
     trialDias: d.trialDias,
+    fidelidadeMeses: d.fidelidadeMeses,
     recursos: d.recursos.split("\n").map((l) => l.trim()).filter(Boolean),
     ativo: form.get("ativo") === "on",
     destaque: form.get("destaque") === "on",

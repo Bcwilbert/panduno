@@ -152,6 +152,8 @@ model Plan {
   precoCentavos   Int
   intervalo       Intervalo
   trialDias       Int            @default(0)
+  // Fidelidade em meses (0 = sem fidelidade). Conta a partir do fim do teste grátis.
+  fidelidadeMeses Int            @default(0)
   recursos        Json
   ativo           Boolean        @default(true)
   destaque        Boolean        @default(false)
@@ -174,6 +176,8 @@ model Subscription {
   trialEndsAt          DateTime?
   currentPeriodEnd     DateTime?
   cancelAtPeriodEnd    Boolean            @default(false)
+  // Até quando o cliente não pode cancelar sozinho pelo portal. Gravado uma vez, na criação.
+  fidelidadeAte        DateTime?
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @default(now()) @updatedAt
 

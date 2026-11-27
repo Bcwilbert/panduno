@@ -10,6 +10,7 @@ export type PlanoPublico = {
   precoCentavos: number;
   intervalo: "MONTH" | "YEAR";
   trialDias: number;
+  fidelidadeMeses: number;
   destaque: boolean;
   recursos: string[];
 };
@@ -68,12 +69,16 @@ export function FormAssinar({ planos, inicial }: { planos: PlanoPublico[]; inici
                 {p.trialDias > 0 && <span className="rounded bg-salvia-claro text-salvia-escuro px-2 py-0.5 text-xs font-semibold">{p.trialDias} dias grátis</span>}
               </div>
               {p.descricao && <p className="mt-1 text-sm text-espresso/70">{p.descricao}</p>}
+              <p className="mt-1 text-sm font-semibold text-espresso/80">{p.fidelidadeMeses > 0 ? `Fidelidade de ${p.fidelidadeMeses} meses` : "Sem fidelidade, cancele quando quiser"}</p>
               <p className="mt-4">
                 <span className="font-titulo text-4xl font-semibold">{reais(p.precoCentavos)}</span>
                 <span className="text-sm text-espresso/70"> {p.intervalo === "MONTH" ? "por mês" : "por ano"}</span>
               </p>
               {p.trialDias > 0 && (
-                <p className="mt-1 text-xs text-espresso/70">Teste grátis por {p.trialDias} dias; depois {reais(p.precoCentavos)} {p.intervalo === "MONTH" ? "por mês" : "por ano"}, cobrado automaticamente.</p>
+                <p className="mt-1 text-xs text-espresso/70">
+                  Teste grátis por {p.trialDias} dias; depois {reais(p.precoCentavos)} {p.intervalo === "MONTH" ? "por mês" : "por ano"}, cobrado automaticamente
+                  {p.fidelidadeMeses > 0 ? ` por ${p.fidelidadeMeses} meses (total de ${reais(p.precoCentavos * p.fidelidadeMeses)}).` : "."}
+                </p>
               )}
               <ul className="mt-4 space-y-1.5 text-sm">
                 {p.recursos.map((r) => (
@@ -103,7 +108,10 @@ export function FormAssinar({ planos, inicial }: { planos: PlanoPublico[]; inici
           {erro && <p role="alert" className="text-sm text-alerta">{erro}</p>}
           <p className="text-xs text-espresso/60">
             Você será levado à página de pagamento da Stripe (cartão, Apple Pay ou Google Pay).
-            {escolhido.trialDias > 0 && ` O cartão é pedido agora, mas a primeira cobrança só acontece depois dos ${escolhido.trialDias} dias.`} Você pode cancelar a qualquer momento.
+            {escolhido.trialDias > 0 && ` O cartão é pedido agora, mas a primeira cobrança só acontece depois dos ${escolhido.trialDias} dias.`}
+            {escolhido.fidelidadeMeses > 0
+              ? ` O plano ${escolhido.nome} tem fidelidade de ${escolhido.fidelidadeMeses} meses${escolhido.trialDias > 0 ? ", contados depois do teste grátis" : ""}. Cancelando no teste, nada é cobrado.`
+              : " Você pode cancelar a qualquer momento."}
           </p>
         </div>
       </div>

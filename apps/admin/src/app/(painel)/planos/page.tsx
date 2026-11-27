@@ -29,6 +29,7 @@ export default async function PlanosPage() {
               <th>Plano</th>
               <th>Preço</th>
               <th>Teste grátis</th>
+              <th>Fidelidade</th>
               <th>Assinaturas</th>
               <th>Situação</th>
               <th>Stripe</th>
@@ -38,7 +39,7 @@ export default async function PlanosPage() {
           <tbody>
             {planos.length === 0 && (
               <tr>
-                <td colSpan={edita ? 7 : 6}>
+                <td colSpan={edita ? 8 : 7}>
                   <VazioExplicado titulo="Nenhum plano cadastrado">
                     {edita ? "Crie o primeiro plano para que ele apareça na página de assinatura e na Stripe." : "Peça a quem cuida do financeiro para cadastrar o primeiro plano."}
                   </VazioExplicado>
@@ -53,6 +54,7 @@ export default async function PlanosPage() {
                 </td>
                 <td>{precoPorExtenso(p.precoCentavos, p.intervalo)}</td>
                 <td>{p.trialDias > 0 ? `${p.trialDias} dias` : "—"}</td>
+                <td>{p.fidelidadeMeses > 0 ? `${p.fidelidadeMeses} meses` : "—"}</td>
                 <td>{p._count.subscriptions}</td>
                 <td><Pill tom={p.ativo ? "verde" : "bege"}>{p.ativo ? "Ativo" : "Inativo"}</Pill></td>
                 <td>

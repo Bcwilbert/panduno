@@ -65,7 +65,11 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
                     <td><Pill tom={st.tom}>{st.rotulo}</Pill></td>
                     <td>{formatarDia(s.trialEndsAt)}</td>
                     <td>{s.status === "CANCELED" || s.cancelAtPeriodEnd ? "—" : formatarDia(s.currentPeriodEnd)}</td>
-                    <td className="text-sm text-suave">{s.cancelAtPeriodEnd && s.status !== "CANCELED" ? `Cancela em ${formatarDia(s.currentPeriodEnd)}` : ""}</td>
+                    <td className="text-sm text-suave">{s.cancelAtPeriodEnd && s.status !== "CANCELED"
+                        ? `Cancela em ${formatarDia(s.currentPeriodEnd)}`
+                        : s.fidelidadeAte && s.status !== "CANCELED" && s.fidelidadeAte > new Date()
+                          ? `Fidelidade até ${formatarDia(s.fidelidadeAte)}`
+                          : ""}</td>
                   </tr>
                 );
               })}

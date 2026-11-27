@@ -126,9 +126,17 @@ export async function sincronizarAssinatura(stripe: Stripe, subscriptionId: stri
     currentPeriodEnd: paraData(item?.current_period_end),
     cancelAtPeriodEnd: sub.cancel_at_period_end,
   };
+  // Fidelidade: gravada só na criação, a partir do fim do teste (ou do início, se não houve teste).
+  // Mudar a fidelidade do plano depois não mexe em quem já assinou.
+  let fidelidadeAte: Date | null = null;
+  const mesesFidelidade = plan?.fidelidadeMeses ?? 0;
+  if (!existente && mesesFidelidade > 0) {
+    fidelidadeAte = paraData(sub.trial_end ?? sub.start_date)!;
+    fidelidadeAte.setMonth(fidelidadeAte.getMonth() + mesesFidelidade);
+  }
   await prisma.subscription.upsert({
     where: { stripeSubscriptionId: sub.id },
-    create: { stripeSubscriptionId: sub.id, ...dados },
+    create: { stripeSubscriptionId: sub.id, ...dados, fidelidadeAte },
     update: dados,
   });
   await recalcularAcesso(client.id);

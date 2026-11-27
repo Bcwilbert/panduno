@@ -18,6 +18,7 @@ export default async function AssinarPage({ searchParams }: { searchParams: Prom
     precoCentavos: p.precoCentavos,
     intervalo: p.intervalo,
     trialDias: p.trialDias,
+    fidelidadeMeses: p.fidelidadeMeses,
     destaque: p.destaque,
     recursos: recursosDoPlano(p.recursos),
   }));
@@ -28,7 +29,7 @@ export default async function AssinarPage({ searchParams }: { searchParams: Prom
       <div className="max-w-2xl">
         <h1 className="text-3xl">Escolha seu plano</h1>
         <p className="mt-2 text-espresso/80">
-          Preço fechado, sem taxa de adesão. Cancele quando quiser. Você informa o cartão agora e só é cobrado quando o teste grátis acabar (nos planos que têm teste).
+          Preço fechado, sem taxa de adesão, cobrado mês a mês no cartão. Quanto maior o compromisso, menor a mensalidade. Você informa o cartão agora e só é cobrado quando o teste grátis acabar.
         </p>
       </div>
       {lista.length === 0 ? (

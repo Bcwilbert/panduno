@@ -24,6 +24,7 @@ export default async function EditarPlanoPage({ params }: { params: Promise<{ id
           preco: centavosParaTexto(p.precoCentavos),
           intervalo: p.intervalo,
           trialDias: p.trialDias,
+          fidelidadeMeses: p.fidelidadeMeses,
           recursos: recursosDoPlano(p.recursos).join("\n"),
           ativo: p.ativo,
           destaque: p.destaque,

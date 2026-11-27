@@ -12,6 +12,7 @@ export type PlanoForm = {
   preco: string;
   intervalo: "MONTH" | "YEAR";
   trialDias: number;
+  fidelidadeMeses: number;
   recursos: string;
   ativo: boolean;
   destaque: boolean;
@@ -41,6 +42,10 @@ export function FormPlano({ plano }: { plano: PlanoForm }) {
       </label>
       <label className="text-sm font-semibold">Dias de teste grátis
         <input name="trialDias" type="number" min={0} max={365} defaultValue={plano.trialDias} className="campo mt-1" />
+      </label>
+      <label className="text-sm font-semibold">Fidelidade (meses)
+        <input name="fidelidadeMeses" type="number" min={0} max={36} defaultValue={plano.fidelidadeMeses} className="campo mt-1" />
+        <span className="mt-1 block text-xs font-normal text-suave">0 = cancela quando quiser. Conta depois do teste grátis; nesse prazo o cliente não cancela sozinho pelo portal.</span>
       </label>
       <div className="flex flex-col justify-end gap-2 text-sm">
         <label className="flex items-center gap-2"><input name="ativo" type="checkbox" defaultChecked={plano.ativo} /> Ativo (aparece em /assinar)</label>

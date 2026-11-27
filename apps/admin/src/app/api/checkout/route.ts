@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
       await prisma.client.update({ where: { id: client.id }, data: { stripeCustomerId: customerId } });
     }
 
-    const metadata = { planId: plano.id, clientId: client.id };
+    const metadata = { planId: plano.id, clientId: client.id, fidelidadeMeses: String(plano.fidelidadeMeses) };
     const base = urlBase();
     const sessao = await stripe.checkout.sessions.create({
       mode: "subscription",
@@ -111,6 +111,16 @@ export async function POST(req: NextRequest) {
       },
       metadata,
       locale: "pt-BR",
+      // O cliente lê a fidelidade na própria tela de pagamento, junto do botão.
+      ...(plano.fidelidadeMeses > 0
+        ? {
+            custom_text: {
+              submit: {
+                message: `Plano ${plano.nome}: cobrança mensal com fidelidade de ${plano.fidelidadeMeses} meses${plano.trialDias > 0 ? `, contados depois dos ${plano.trialDias} dias grátis` : ""}.`,
+              },
+            },
+          }
+        : {}),
       integration_identifier: `panduno-assinar-${sufixoAleatorio()}`,
       success_url: `${base}/assinar/sucesso?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${base}/assinar?plano=${encodeURIComponent(plano.slug)}`,
