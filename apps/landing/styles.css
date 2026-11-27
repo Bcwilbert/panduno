@@ -580,7 +580,7 @@ button { font: inherit; color: inherit; }
   padding: 28px; border-radius: 26px; background: #fff; border: 2px solid var(--espresso);
   box-shadow: 6px 6px 0 var(--espresso);
 }
-.case__n { font-family: var(--f-display); font-weight: 600; font-size: 15px; color: var(--terracota); }
+.case__n { font-family: var(--f-display); font-weight: 600; font-size: 15px; color: var(--terracota-ink); }
 .case h3 { margin: 0; font-family: var(--f-display); font-weight: 600; font-size: 24px; line-height: 1.12; }
 .case p { margin: 0 0 auto; font-size: 16.5px; line-height: 1.5; }
 .case .tag { margin-top: 10px; }
@@ -661,7 +661,7 @@ button { font: inherit; color: inherit; }
   position: absolute; left: 18px; top: 50%;
   transform-origin: left center;
   transform: translateY(-50%);
-  font-weight: 600; font-size: 17px; color: #8F725F;
+  font-weight: 600; font-size: 17px; color: #7D6150;
   pointer-events: none;
   transition: transform 200ms var(--ease-out), color 200ms ease;
 }
