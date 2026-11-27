@@ -9,7 +9,16 @@ Pasta, stack, rede e Postgres próprios, porque o projeto vai para uma KVM 8 dep
 ## 2026-11-27: Começar pela central administrativa
 Ela é a base de tudo: recebe os leads da landing (hoje eles se perdem), guarda planos e assinaturas e é onde o gateway vai ser plugado. O checkout e o app do cliente dependem dela.
 
-## Em aberto: gateway de pagamento
+## 2026-11-27: Stack confirmada
+Next.js + TypeScript + Prisma + Postgres 16 + Better Auth + Tailwind. Ela escala na horizontal, porque a central não guarda estado e roda em várias réplicas. O limite hoje é a KVM 2 (2 vCPU); o próximo passo é a KVM 8 e, mais pra frente, um banco gerenciado.
+
+## 2026-11-27: Gateway = Stripe
+O Bruno vai criar uma conta nova com os dados da Panduno. Começamos no modo de teste. As chaves ficam só em /srv/panduno/env, nunca no chat nem no git.
+
+## 2026-11-27: Acesso à central
+No começo só o Bruno. O login já nasce com papéis (owner, admin, suporte) para cadastrar a equipe depois sem retrabalho.
+
+## Gateway: comparação feita antes da escolha
 Requisitos: checkout simples, cartão + Apple Pay (+ Google Pay e Pix), assinatura recorrente com teste grátis de 7 dias e webhook para liberação automática.
 
 | Gateway | Prós | Contras |
