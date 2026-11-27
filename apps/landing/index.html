@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panduno | Gestão para restaurantes em desenvolvimento</title>
+<meta name="description" content="Conheça a proposta do Panduno para organizar a rotina de restaurantes. Cadastre-se para acompanhar o primeiro lançamento, começando pelo Checklists.">
+<meta name="theme-color" content="#FAF5EB">
+<meta property="og:title" content="Panduno | Gestão para restaurantes em desenvolvimento">
+<meta property="og:description" content="Cadastre-se para acompanhar o primeiro lançamento do Panduno, começando pelo Checklists.">
+<meta property="og:image" content="assets/panda-hero.webp">
+<link rel="icon" href="assets/simbolo.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/lenis.css">
+<link rel="stylesheet" href="styles.css">
+<script>
+  (function (d) {
+    d.classList.add('js');
+    try { if (sessionStorage.getItem('pnd-intro') || matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('no-loader'); } catch (e) {}
+  })(document.documentElement);
+</script>
+</head>
+<body>
+
+<!-- Abertura (só na 1ª visita da sessão) -->
+<div class="loader" aria-hidden="true">
+  <div class="loader__inner">
+    <img class="loader__panda" src="assets/simbolo.svg" alt="" width="120" height="120">
+    <span class="loader__count"><span data-count>0</span>%</span>
+  </div>
+</div>
+
+<!-- Cursor próprio (só mouse) -->
+<div class="cursor" aria-hidden="true">
+  <div class="cursor__ring"><span class="cursor__label"></span></div>
+  <div class="cursor__dot"></div>
+</div>
+
+<header class="nav" data-nav>
+  <a href="#topo" class="nav__logo" aria-label="Panduno, voltar ao topo">
+    <img src="assets/logo-horizontal.svg" alt="Panduno" width="160" height="50">
+  </a>
+  <nav class="nav__links" aria-label="Principal">
+    <a href="#mapa" class="link-u">Os módulos</a>
+    <a href="#duvidas" class="link-u">Dúvidas</a>
+    <a href="#aviso" class="btn btn--sm magnetic"><span class="btn__in">Quero ser avisado</span></a>
+  </nav>
+</header>
+
+<main id="topo">
+
+  <!-- HERO -->
+  <section class="hero" data-theme="light">
+    <div class="wrap hero__grid">
+      <div class="hero__copy">
+        <span class="pill hero__pill">Em desenvolvimento para pequenos e médios restaurantes</span>
+        <h1 class="hero__title" data-split-hero>Menos <em>improviso.</em> Mais <em>controle</em> do seu restaurante.</h1>
+        <p class="hero__lead">Estamos construindo o Panduno para organizar as rotinas que hoje dependem da sua memória, de mensagens soltas e de cobranças repetidas. O primeiro lançamento será o Checklists, seguido pelos demais módulos do ecossistema.</p>
+        <div class="hero__ctas">
+          <a href="#aviso" class="btn btn--lg magnetic" data-cursor="bora"><span class="btn__in">Quero ser avisado</span></a>
+          <a href="#mapa" class="link-u link-u--strong">Conhecer os módulos <span aria-hidden="true">↓</span></a>
+        </div>
+        <span class="hero__note">Cadastre-se para receber o aviso do primeiro lançamento pelo WhatsApp.</span>
+      </div>
+
+      <div class="hero__art" data-hero-art>
+        <span class="hero__sun" aria-hidden="true"></span>
+        <div class="hero__panda-wrap" data-depth="0.6">
+          <img class="hero__panda" src="assets/panda-hero.webp" alt="Mascote do Panduno: um panda na poltrona com laptop e café" width="1024" height="1186">
+        </div>
+        <div class="chip chip--a" data-depth="1.4" aria-hidden="true">
+          <span class="chip__ico chip__ico--ok">✓</span>
+          <span><b>Abertura da cozinha</b><small>Rotina organizada em checklist</small></span>
+        </div>
+        <div class="chip chip--b" data-depth="1.9" aria-hidden="true">
+          <span class="chip__ico chip__ico--mel">!</span>
+          <span><b>Limpeza do turno</b><small>Veja o que ficou pendente</small></span>
+        </div>
+        <div class="chip chip--c" data-depth="1.1" aria-hidden="true">
+          <span class="chip__ico chip__ico--sal">✓</span>
+          <span><b>Fechamento da operação</b><small>Confira o que foi concluído</small></span>
+        </div>
+        <span class="hero__caption">Exemplos ilustrativos da proposta do Checklists</span>
+      </div>
+    </div>
+    <div class="hero__scroll" aria-hidden="true"><span></span>role</div>
+  </section>
+
+  <!-- FAIXA -->
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee__track" data-marquee>
+      <div class="marquee__group">
+        <span>Checklists</span><img src="assets/simbolo.svg" alt=""><span>Estoque e compras</span><img src="assets/simbolo.svg" alt=""><span>Fichas técnicas e CMV</span><img src="assets/simbolo.svg" alt=""><span>Financeiro e DRE</span><img src="assets/simbolo.svg" alt=""><span>Equipe e escalas</span><img src="assets/simbolo.svg" alt="">
+      </div>
+      <div class="marquee__group">
+        <span>Checklists</span><img src="assets/simbolo.svg" alt=""><span>Estoque e compras</span><img src="assets/simbolo.svg" alt=""><span>Fichas técnicas e CMV</span><img src="assets/simbolo.svg" alt=""><span>Financeiro e DRE</span><img src="assets/simbolo.svg" alt=""><span>Equipe e escalas</span><img src="assets/simbolo.svg" alt="">
+      </div>
+    </div>
+  </div>
+
+  <!-- DORES -->
+  <section class="dores" data-theme="dark">
+    <div class="wrap">
+      <h2 class="dores__title" data-scrub-words>Quando tudo depende de você, a gestão fica pesada.</h2>
+      <p class="dores__sub reveal">Papel, planilha e WhatsApp ajudam em tarefas isoladas. O problema aparece quando a rotina inteira depende de juntar tudo manualmente.</p>
+      <div class="board">
+        <article class="note note--mel" style="--r:-2.5deg">
+          <span class="note__pin" aria-hidden="true"></span>
+          <h3>A informação fica espalhada</h3>
+          <p>Você precisa procurar mensagens, conferir papéis e perguntar de novo para saber o que aconteceu no turno.</p>
+        </article>
+        <article class="note note--sal" style="--r:1.8deg">
+          <span class="note__pin" aria-hidden="true"></span>
+          <h3>O padrão muda de um turno para outro</h3>
+          <p>Sem uma rotina clara, tarefas importantes acabam sendo esquecidas ou feitas de formas diferentes.</p>
+        </article>
+        <article class="note note--ros" style="--r:-1.2deg">
+          <span class="note__pin" aria-hidden="true"></span>
+          <h3>Falta no pico. Sobra no estoque.</h3>
+          <p>Compras feitas sem uma visão confiável do saldo deixam a operação entre a falta de ingredientes e o desperdício.</p>
+        </article>
+        <article class="note note--mar" style="--r:2.4deg">
+          <span class="note__pin" aria-hidden="true"></span>
+          <h3>Vendeu bem. E sobrou quanto?</h3>
+          <p>As vendas aparecem, mas custos e despesas ficam espalhados. Entender o resultado exige juntar informação de vários lugares.</p>
+        </article>
+      </div>
+      <p class="dores__bridge reveal">Organizar a rotina é o primeiro passo para enxergar melhor o que acontece no seu restaurante.</p>
+    </div>
+  </section>
+
+  <!-- ECOSSISTEMA -->
+  <section id="mapa" class="eco" data-theme="light">
+    <div class="eco__pin">
+      <div class="wrap eco__inner">
+        <header class="eco__head">
+          <span class="eyebrow">O ecossistema</span>
+          <h2 class="h2" data-split-reveal>Uma rotina conectada, do primeiro checklist às decisões de gestão.</h2>
+          <p class="eco__lead reveal">O Panduno está sendo construído em módulos. O primeiro lançamento será o Checklists. Os demais fazem parte da evolução planejada do ecossistema.</p>
+          <p class="eco__hint"><span class="only-desk">Clique em um módulo para conhecer sua proposta e indicar seu interesse.</span><span class="only-touch">Toque em um módulo para conhecer sua proposta e indicar seu interesse.</span></p>
+        </header>
+
+        <div class="eco__body">
+          <div class="orbit" data-orbit>
+            <svg class="orbit__svg" viewBox="0 0 520 520" aria-hidden="true">
+              <circle class="orbit__ring" cx="260" cy="260" r="187" />
+              <g class="orbit__spokes">
+                <line x1="260" y1="260" x2="260" y2="73" />
+                <line x1="260" y1="260" x2="438" y2="202" />
+                <line x1="260" y1="260" x2="370" y2="411" />
+                <line x1="260" y1="260" x2="150" y2="411" />
+                <line x1="260" y1="260" x2="82" y2="202" />
+              </g>
+              <circle class="orbit__progress" cx="260" cy="260" r="104" />
+            </svg>
+            <span class="orbit__comet" aria-hidden="true"><i></i></span>
+            <div class="orbit__core">
+              <img src="assets/simbolo.svg" alt="Panduno no centro do ecossistema" width="160" height="160">
+            </div>
+
+            <button type="button" class="mod is-on" data-mod="0" style="--x:50%;--y:14%" aria-pressed="true" data-cursor="ver">
+              <span class="mod__badge" aria-hidden="true">1º</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6"/><path d="M9 13l2.2 2.2L15.5 11"/></svg>
+              <span>Checklists</span>
+            </button>
+            <button type="button" class="mod" data-mod="1" style="--x:84.2%;--y:38.9%" aria-pressed="false" data-cursor="ver">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8L12 3.5 20.5 8v8.5L12 21l-8.5-4.5z"/><path d="M3.5 8L12 12.5 20.5 8"/><path d="M12 12.5V21"/></svg>
+              <span>Estoque e compras</span>
+            </button>
+            <button type="button" class="mod" data-mod="2" style="--x:71.2%;--y:79.1%" aria-pressed="false" data-cursor="ver">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l4 4v13H6z"/><path d="M9 12h7M9 16h5"/></svg>
+              <span>Fichas técnicas e CMV</span>
+            </button>
+            <button type="button" class="mod" data-mod="3" style="--x:28.8%;--y:79.1%" aria-pressed="false" data-cursor="ver">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 20v-6M12 20V8M17 20v-9"/></svg>
+              <span>Financeiro e DRE</span>
+            </button>
+            <button type="button" class="mod" data-mod="4" style="--x:15.8%;--y:38.9%" aria-pressed="false" data-cursor="ver">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19.5c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 6.2a3 3 0 010 5.6M17.5 14.8c1.7.6 2.7 2.2 3 4.7"/></svg>
+              <span>Equipe e escalas</span>
+            </button>
+          </div>
+
+          <div class="panel" aria-live="polite">
+            <div class="panel__steps" aria-hidden="true">
+              <span class="panel__num"><b data-panel-num>01</b> / 05</span>
+              <span class="panel__bar"><i data-panel-bar></i></span>
+            </div>
+            <div class="panel__stack">
+              <article class="pane is-on" data-pane="0">
+                <span class="tag tag--sal">Primeiro lançamento</span>
+                <h3>Checklists</h3>
+                <p class="pane__call">O padrão da operação começa na rotina.</p>
+                <p>Abertura, limpeza e fechamento não podem depender de alguém lembrar de cobrar. O primeiro módulo vai transformar essas rotinas em listas que a equipe preenche e você acompanha.</p>
+                <p class="pane__gain">Mais clareza sobre o que foi concluído e o que ainda precisa de atenção.</p>
+                <a href="#aviso" class="link-u link-u--strong" data-interest="Checklists">Quero o aviso de lançamento</a>
+              </article>
+              <article class="pane" data-pane="1">
+                <span class="tag tag--mel">Planejado</span>
+                <h3>Estoque e compras</h3>
+                <p class="pane__call">Compre com mais clareza do que a operação precisa.</p>
+                <p>Comprar no olho pode deixar faltar um ingrediente no pico e sobrar outro até vencer. A proposta deste módulo é reunir contagens, acompanhamento de saldo e lista de compras.</p>
+                <p class="pane__gain">Informação mais organizada para decidir o que repor.</p>
+                <a href="#aviso" class="link-u link-u--strong" data-interest="Estoque e compras">Tenho interesse neste módulo</a>
+              </article>
+              <article class="pane" data-pane="2">
+                <span class="tag tag--mel">Planejado</span>
+                <h3>Fichas técnicas e CMV</h3>
+                <p class="pane__call">Conheça o custo por trás de cada prato.</p>
+                <p>Quando o insumo sobe e a receita varia, o preço do cardápio deixa de contar toda a história. A proposta deste módulo é reunir ingredientes, quantidades e custos das fichas técnicas (o CMV, custo das mercadorias vendidas) para apoiar a revisão dos preços.</p>
+                <p class="pane__gain">Uma base mais clara para avaliar o custo e a margem estimada de cada produto.</p>
+                <a href="#aviso" class="link-u link-u--strong" data-interest="Fichas técnicas e CMV">Tenho interesse neste módulo</a>
+              </article>
+              <article class="pane" data-pane="3">
+                <span class="tag tag--mel">Planejado</span>
+                <h3>Financeiro e DRE</h3>
+                <p class="pane__call">Enxergue o resultado além do movimento no caixa.</p>
+                <p>Dinheiro entrando todos os dias não mostra, sozinho, o resultado do restaurante. A proposta deste módulo é organizar contas a pagar, contas a receber e a visão de receitas e despesas do período, no DRE (demonstrativo do resultado).</p>
+                <p class="pane__gain">Uma visão do resultado para apoiar as decisões do restaurante.</p>
+                <a href="#aviso" class="link-u link-u--strong" data-interest="Financeiro e DRE">Tenho interesse neste módulo</a>
+              </article>
+              <article class="pane" data-pane="4">
+                <span class="tag tag--mel">Planejado</span>
+                <h3>Equipe e escalas</h3>
+                <p class="pane__call">Deixe o combinado claro para cada turno.</p>
+                <p>Escalas no papel e trocas perdidas em conversas dificultam a organização da equipe. A proposta deste módulo é reunir escalas, tarefas por pessoa e orientações de cada função.</p>
+                <p class="pane__gain">Uma referência comum para o que cada pessoa precisa fazer.</p>
+                <a href="#aviso" class="link-u link-u--strong" data-interest="Equipe e escalas">Tenho interesse neste módulo</a>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- POR QUE (horizontal no desktop) -->
+  <section id="porque" class="why" data-theme="light">
+    <div class="why__pin">
+      <div class="why__track" data-why-track>
+        <div class="why__intro">
+          <span class="eyebrow eyebrow--sal">Por que o Panduno</span>
+          <h2 class="h2" data-split-reveal>Organização que começa pequena e acompanha a operação.</h2>
+          <span class="why__arrow only-desk" aria-hidden="true">continue rolando <i>→</i></span>
+        </div>
+        <article class="why__card">
+          <span class="why__num" aria-hidden="true">1</span>
+          <div class="why__txt">
+            <h3>Comece pela rotina que mais precisa de organização</h3>
+            <p>O primeiro lançamento será o Checklists, voltado a abertura, fechamento e limpeza. Os outros módulos fazem parte da evolução planejada do Panduno.</p>
+          </div>
+          <div class="why__art why__art--stack" aria-hidden="true"><i></i><i></i><i></i></div>
+        </article>
+        <article class="why__card why__card--mel">
+          <span class="why__num" aria-hidden="true">2</span>
+          <div class="why__txt">
+            <h3>Uma experiência familiar para a equipe</h3>
+            <p>O ecossistema está sendo pensado com uma lógica de uso consistente, para facilitar a adoção dos próximos módulos pela equipe.</p>
+          </div>
+          <div class="why__art why__art--dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        </article>
+        <article class="why__card why__card--ros">
+          <span class="why__num" aria-hidden="true">3</span>
+          <div class="why__txt">
+            <h3>Feito para o ritmo de um restaurante</h3>
+            <p>A proposta combina linguagem direta e etapas claras para consultar, executar e conferir as rotinas durante a operação.</p>
+          </div>
+          <div class="why__art why__art--big" aria-hidden="true">Aa</div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- SITUAÇÕES (carrossel manual) -->
+  <section class="cases" data-theme="light" aria-labelledby="cases-t">
+    <div class="wrap">
+      <div class="cases__head">
+        <div>
+          <span class="eyebrow">Na prática</span>
+          <h2 class="h2" id="cases-t" data-split-reveal>Situações que queremos ajudar a organizar.</h2>
+        </div>
+        <div class="cases__nav">
+          <span class="cases__count" aria-hidden="true"><b data-cases-num>01</b> / 12</span>
+          <button type="button" class="cases__btn" data-cases-prev aria-label="Situação anterior">←</button>
+          <button type="button" class="cases__btn" data-cases-next aria-label="Próxima situação">→</button>
+        </div>
+      </div>
+    </div>
+    <ul class="cases__track" data-cases tabindex="0" aria-label="Situações, use as setas para navegar">
+          <li class="case" role="group" aria-roledescription="slide" aria-label="1 de 12">
+            <span class="case__n">01</span>
+            <h3>Abertura da cozinha</h3>
+            <p>Organize a abertura da cozinha e acompanhe as tarefas concluídas e pendentes antes do atendimento.</p>
+            <span class="tag tag--sal">Proposta do Checklists</span>
+          </li>
+          <li class="case" role="group" aria-roledescription="slide" aria-label="2 de 12">
+            <span class="case__n">02</span>
+            <h3>Fechamento e passagem de turno</h3>
+            <p>Use o checklist de fechamento como referência para preparar a operação do próximo turno.</p>
+            <span class="tag tag--sal">Proposta do Checklists</span>
+          </li>
+          <li class="case" role="group" aria-roledescription="slide" aria-label="3 de 12">
+            <span class="case__n">03</span>
+            <h3>Padrão de execução</h3>
+            <p>Dê à equipe uma referência clara das rotinas, ajudando a manter o padrão entre os turnos.</p>
+            <span class="tag tag--sal">Proposta do Checklists</span>
+          </li>
+          <li class="case" role="group" aria-roledescription="slide" aria-label="4 de 12">
+            <span class="case__n">04</span>
+            <h3>Acompanhamento do dono</h3>
+            <p>Consulte o andamento das rotinas e identifique pendências com mais clareza.</p>
+            <span class="tag tag--sal">Proposta do Checklists</span>
+          </li>
+          <li class="case" role="group" aria-roledescription="slide" aria-label="5 de 12">
+            <span class="case__n">05</span>
+            <h3>Limpeza</h3>
+            <p>Transforme a limpeza em etapas claras e confira a execução no checklist.</p>
+            <span class="tag tag--sal">Proposta do Checklists</span>
+          </li>
+          <li class="case" role="group" aria-roledescription="slide" aria-label="6 de 12">
+            <span class="case__n">06</span>
+            <h3>Integração de novos colaboradores</h3>
+            <p>Use as listas de rotina como apoio à orientação de novos colaboradores, junto ao treinamento da equipe.</p>
+            <span class="tag tag--sal">Proposta do Checklists</span>
+          </li>
+          <li class="case" role="group" aria-roledescription="slide" aria-label="7 de 12">
+            <span class="case__n">07</span>
+            <h3>Conferência antes da produção</h3>
+            <p>Inclua conferências importantes no início do turno e acompanhe sua execução antes da produção.</p>
+            <span class="tag tag--sal">Proposta do Checklists</span>
+          </li>
+          <li class="case" role="group" aria-roledescription="slide" aria-label="8 de 12">
+            <span class="case__n">08</span>
+            <h3>Compras e desperdício</h3>
+            <p>Módulo planejado para apoiar reposições com contagens, saldo e lista de compras organizados.</p>
+            <span class="tag tag--mel">Módulo planejado</span>
+          </li>
+          <li class="case" role="group" aria-roledescription="slide" aria-label="9 de 12">
+            <span class="case__n">09</span>
+            <h3>Custo dos pratos</h3>
+            <p>Módulo planejado para reunir fichas, ingredientes e custos e apoiar a revisão dos preços.</p>
+            <span class="tag tag--mel">Módulo planejado</span>
+          </li>
+          <li class="case" role="group" aria-roledescription="slide" aria-label="10 de 12">
+            <span class="case__n">10</span>
+            <h3>Leitura do resultado</h3>
+            <p>Módulo planejado para organizar receitas, despesas e a leitura do resultado do período.</p>
+            <span class="tag tag--mel">Módulo planejado</span>
+          </li>
+          <li class="case" role="group" aria-roledescription="slide" aria-label="11 de 12">
+            <span class="case__n">11</span>
+            <h3>Escala e combinados</h3>
+            <p>Módulo planejado para reunir escalas e orientações e dar uma referência comum à equipe.</p>
+            <span class="tag tag--mel">Módulo planejado</span>
+          </li>
+          <li class="case" role="group" aria-roledescription="slide" aria-label="12 de 12">
+            <span class="case__n">12</span>
+            <h3>Adoção gradual</h3>
+            <p>O primeiro módulo foi pensado para ajudar a organizar uma rotina de cada vez.</p>
+            <span class="tag tag--sal">Proposta do Checklists</span>
+          </li>
+    </ul>
+  </section>
+
+  <!-- HISTÓRIA -->
+  <section class="who" data-theme="light">
+    <div class="wrap">
+      <h2 class="h2 h2--sm" data-split-reveal>Criado por quem conhece a operação por dentro.</h2>
+      <div class="who__grid">
+        <article class="who__card who__card--story reveal">
+          <p class="who__big">O Panduno nasceu da experiência de um empresário à frente de mais de seis operações de alimentação que, juntas, realizam cerca de 20 mil entregas por mês.</p>
+          <p>Em uma rotina assim, a gestão aparece nos detalhes: a cozinha precisa abrir no horário, o padrão deve continuar entre os turnos, os ingredientes precisam estar disponíveis e a equipe precisa saber o que fazer. Quando essas informações ficam espalhadas, o dono acaba se tornando o ponto de ligação de tudo.</p>
+          <p>Depois de anos de experiência no food service, surgiu uma necessidade clara: transformar esse conhecimento de operação em processos mais organizados, fáceis de acompanhar e aplicáveis ao dia a dia.</p>
+          <p>Foi dessa necessidade que nasceu o Panduno. Estamos construindo um ecossistema que começa pelas rotinas e evolui para conectar as principais áreas da gestão, com foco na realidade dos pequenos e médios restaurantes.</p>
+          <p>Nosso propósito é ajudar quem empreende a dar mais clareza à equipe, acompanhar a operação e tomar decisões com mais segurança. Tudo isso com a proximidade de quem conhece a correria que existe por trás de cada pedido.</p>
+          <span class="who__note">Números referentes às operações de origem do fundador, não a clientes ou resultados do Panduno.</span>
+        </article>
+        <article class="who__card who__card--name reveal">
+          <img src="assets/simbolo.svg" alt="" width="72" height="72">
+          <h3>Por que Panduno</h3>
+          <p>Panduno une <b>panda</b> e <b>uno</b>. O panda foi escolhido para representar proximidade, tranquilidade e confiança: a presença de um parceiro que ajuda a tornar a gestão mais leve. Uno expressa a ideia de unidade. Rotinas, informações e pessoas conectadas em um mesmo ecossistema.</p>
+          <p>Juntas, as duas palavras traduzem o que queremos construir: uma gestão mais organizada, acessível e próxima de quem empreende.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- DÚVIDAS -->
+  <section id="duvidas" class="faq" data-theme="light">
+    <div class="wrap faq__grid">
+      <h2 class="h2 h2--sm" data-split-reveal>Perguntas frequentes</h2>
+      <div class="faq__list">
+        <details class="qa reveal">
+          <summary><span>O Panduno já está disponível?</span><i aria-hidden="true"></i></summary>
+          <p>Ainda estamos preparando o lançamento. O primeiro módulo será o Checklists. Deixe seu contato para receber o aviso quando houver novidades sobre a disponibilidade.</p>
+        </details>
+        <details class="qa reveal">
+          <summary><span>O que será lançado primeiro?</span><i aria-hidden="true"></i></summary>
+          <p>O Checklists, pensado para organizar rotinas como abertura, fechamento e limpeza. Estoque, custos, financeiro e equipe fazem parte da evolução planejada do ecossistema.</p>
+        </details>
+        <details class="qa reveal">
+          <summary><span>Deixar meu contato significa contratar?</span><i aria-hidden="true"></i></summary>
+          <p>Não. O cadastro registra seu interesse em receber novidades sobre o lançamento. Ele não representa contratação nem pagamento.</p>
+        </details>
+        <details class="qa reveal">
+          <summary><span>Quando será lançado e quanto vai custar?</span><i aria-hidden="true"></i></summary>
+          <p>A data de lançamento e as condições comerciais serão informadas pelos canais oficiais da Panduno. O cadastro permite acompanhar essas novidades pelo WhatsApp.</p>
+        </details>
+        <details class="qa reveal">
+          <summary><span>Posso indicar qual módulo mais me interessa?</span><i aria-hidden="true"></i></summary>
+          <p>Sim. Você pode demonstrar interesse em um módulo e deixar seu contato. Isso ajuda a Panduno a conhecer as prioridades de quem acompanha o projeto.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEMO -->
+  <section id="aviso" class="demo" data-theme="dark">
+    <div class="wrap demo__grid">
+      <div class="demo__copy">
+        <img class="demo__logo reveal" src="assets/logo-horizontal-escuro.svg" alt="Panduno" width="192" height="60">
+        <h2 class="h2 h2--lg" data-split-reveal>Quer acompanhar o lançamento do Panduno?</h2>
+        <p class="demo__lead reveal">Deixe seu contato para receber novidades e o aviso do primeiro lançamento pelo WhatsApp. Estamos começando pelo Checklists, com foco nas rotinas do restaurante.</p>
+        <div class="steps" data-steps>
+          <span class="steps__line" aria-hidden="true"><i></i></span>
+          <ol>
+            <li><span class="steps__n">1</span>Você informa seu nome, WhatsApp e restaurante.</li>
+            <li><span class="steps__n">2</span>A Panduno registra seu interesse no lançamento.</li>
+            <li><span class="steps__n">3</span>Você recebe novidades sobre disponibilidade e próximos passos.</li>
+          </ol>
+        </div>
+      </div>
+
+      <form class="form reveal" data-form data-theme="light" novalidate>
+        <span class="form__title">Receba o aviso de lançamento</span>
+        <input type="hidden" name="interesse" value="" data-interest-input>
+        <span class="form__interest" data-interest-chip hidden>Interesse: <b data-interest-name></b> <button type="button" data-interest-clear aria-label="Remover módulo de interesse">×</button></span>
+        <div class="field">
+          <input id="f-nome" aria-describedby="f-nome-err" name="nome" type="text" autocomplete="name" placeholder=" " required>
+          <label for="f-nome">Seu nome</label>
+          <span class="field__err" id="f-nome-err">Informe seu nome.</span>
+        </div>
+        <div class="field">
+          <input id="f-whats" aria-describedby="f-whats-err" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder=" " required>
+          <label for="f-whats">WhatsApp</label>
+          <span class="field__err" id="f-whats-err">Informe um WhatsApp válido com DDD.</span>
+        </div>
+        <div class="field">
+          <input id="f-rest" aria-describedby="f-rest-err" name="restaurante" type="text" autocomplete="organization" placeholder=" " required>
+          <label for="f-rest">Nome do restaurante</label>
+          <span class="field__err" id="f-rest-err">Informe o nome do restaurante.</span>
+        </div>
+        <button type="submit" class="btn btn--lg btn--block magnetic" data-submit>
+          <span class="btn__in" data-submit-label>Quero ser avisado</span>
+        </button>
+        <span class="form__micro">Cadastro de interesse, sem contratação.</span>
+        <p class="form__status" data-form-status role="status" aria-live="polite"></p>
+        <span class="form__legal">Ao se cadastrar, você solicita receber novidades sobre o lançamento da Panduno pelo WhatsApp. Veja como seus dados serão tratados na <a href="#privacidade" class="link-u">Política de Privacidade</a>.</span>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="foot" data-theme="light">
+  <div class="foot__big" aria-hidden="true">
+    <img class="foot__peek" src="assets/simbolo.svg" alt="" width="200" height="200">
+    <span class="foot__word" data-foot-word>panduno</span>
+  </div>
+  <div class="wrap foot__row">
+    <img src="assets/logo-horizontal.svg" alt="Panduno" width="134" height="42">
+    <span>© 2026 Panduno</span>
+  </div>
+</footer>
+
+<div class="grain" aria-hidden="true"></div>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/SplitText.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

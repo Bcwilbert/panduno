@@ -1,0 +1,12 @@
+FREDOKA - GOOGLE FONTS
+Origem: https://github.com/google/fonts/tree/main/ofl/fredoka
+Página da família: https://fonts.google.com/specimen/Fredoka
+Download: 27/11/2026
+
+Logo: Fredoka SemiBold, peso 600, largura normal 100.
+Família variável original: Fredoka-Variable.ttf (peso 300-700; largura 75-125).
+As fontes estáticas 400, 500, 600 e 700 são instâncias da família original.
+Instale a fonte variável OU as estáticas, evitando duplicidade de instalação.
+Licença: SIL Open Font License 1.1, texto integral em OFL-Fredoka.txt.
+As letras dos SVGs principais e PDFs já estão convertidas em curvas.
+Os SVGs da pasta 06_Editaveis mantêm o nome como texto editável.

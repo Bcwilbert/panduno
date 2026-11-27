@@ -1,0 +1,10 @@
+PANDUNO - ÍCONES WEB
+Copie os arquivos de ícones para o seu projeto e ajuste os caminhos:
+<link rel="icon" href="/marca/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="/marca/favicon.ico">
+<link rel="apple-touch-icon" href="/marca/Panduno_icone_180.png">
+<link rel="manifest" href="/marca/site.webmanifest">
+<meta name="theme-color" content="#4C3429">
+
+Os ícones são fornecidos como purpose=any. Para ícones maskable, cada plataforma deve validar sua própria área de segurança.
+Use o símbolo simplificado nos tamanhos de 16 a 48 px.

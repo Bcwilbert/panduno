@@ -1,0 +1,16 @@
+{
+  "brand": "Panduno",
+  "colors": {
+    "espresso": "#4C3429",
+    "marfim": "#FFF7E8",
+    "creme": "#FAF5EB",
+    "salvia": "#A8B795",
+    "terracota": "#C65F49",
+    "mel": "#EFB65B"
+  },
+  "typography": {
+    "family": "Fredoka",
+    "logo_weight": 600,
+    "width_axis": 100
+  }
+}

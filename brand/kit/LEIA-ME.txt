@@ -1,0 +1,46 @@
+PANDUNO | KIT DE IDENTIDADE VISUAL | V1.0 | 27/11/2026
+
+COMECE AQUI
+1. Abra Guia_Panduno.pdf para consultar composições, cores e aplicações.
+2. Para sites e sistemas, use os SVGs de 01_Logos_Vetoriais/SVG.
+3. Para apresentações e redes sociais, use os PNGs transparentes ou aplicações com fundo.
+4. Para gráficas, forneça os PDFs vetoriais em RGB e informe o material e o tamanho de uso.
+5. Para ícone do sistema e favicon, use 03_Icones. Nos tamanhos pequenos use o símbolo simplificado.
+
+COMPOSIÇÕES
+horizontal = cabeça ao lado do nome; quadrada = cabeça acima do nome;
+simbolo = apenas a cabeça; nome = palavra Panduno.
+
+CORES / SUFIXOS
+principal = marrom e marfim, para fundo claro.
+fundo_escuro = cabeça com contorno de proteção claro e nome marfim.
+mono_marrom = uma única tinta marrom; áreas vazadas transparentes.
+mono_branca = uma única tinta branca; usar sobre fundo escuro.
+Os PDFs e PNGs mono_branca podem parecer vazios em visualizadores brancos.
+O marfim do rosto é preenchimento intencional nas versões principal/fundo_escuro.
+
+FORMATOS
+SVG/PDF principais: curvas reais, sem imagens raster nem dependência de fonte.
+PNG: fundo transparente, larguras de 2048 e 512 px; quadradas e símbolos são 1:1.
+JPG: fundo claro ou escuro já incorporado, largura de 1000 px.
+SVG editável: símbolo em curvas e nome em texto, exige Fredoka instalada.
+PDFs RGB: não há conversão de cor de gráfica aplicada. Ajustar CMYK/perfil de impressão com o fornecedor.
+
+APLICAÇÕES
+Avatares claros/escuros, logo quadrada para redes, capa 1920x1080,
+assinatura de e-mail e cartão editável frente/verso.
+Cartão: tamanho final 85x55 mm; arquivos 91x61 mm com sangria de 3 mm.
+Substituir todos os campos entre colchetes antes de publicar/imprimir.
+Os modelos de cartão e assinatura não contêm dados de contato reais.
+
+FONTES
+Fredoka original incluída com licença. Logo no peso 600, largura normal.
+Instale a variável OU as estáticas. Não é necessário instalar fontes para usar logos em curvas.
+
+LIMITES DA ENTREGA
+O mascote de corpo inteiro permanece raster e serve como referência.
+A logo da cabeça é vetorial. As letras foram substituídas pela Fredoka original;
+por isso têm diferenças discretas em relação à primeira imagem gerada.
+Este kit não inclui matriz de bordado DST/PES: a matriz depende do tecido,
+do tamanho, das linhas e da máquina e deve ser preparada pelo fornecedor.
+Não foi realizada pesquisa de registro de marca ou domínio nesta entrega.
