@@ -1,6 +1,9 @@
 import { cifraDisponivel } from "@/lib/cripto";
-import { exigirDono } from "@/lib/sessao";
-import { CHAVES_STRIPE, lerChaveStripe, modoDaChave, urlBase, type CampoStripe } from "@/lib/stripe";
+import { exigirAcesso } from "@/lib/sessao";
+import { podeEditar } from "@/lib/permissoes";
+import { resumoStripe } from "@/lib/resumo-stripe";
+import { CHAVES_STRIPE, lerChaveStripe, urlBase, type CampoStripe } from "@/lib/stripe";
+import { CartaoStripe } from "@/components/resumo-stripe";
 import { BotaoTestar, FormChaves, type CampoInfo } from "./controles";
 
 export const metadata = { title: "Pagamentos" };
@@ -12,51 +15,57 @@ const TEXTOS: Record<CampoStripe, Omit<CampoInfo, "campo" | "fim" | "origem">> =
 };
 
 export default async function PagamentosPage() {
-  await exigirDono();
+  const eu = await exigirAcesso("pagamentos");
+  const resumo = await resumoStripe();
+  if (!podeEditar(eu.role, "pagamentos")) return <CartaoStripe r={resumo} grande />;
+
   const campos: CampoInfo[] = [];
   for (const campo of Object.keys(CHAVES_STRIPE) as CampoStripe[]) {
     const atual = await lerChaveStripe(campo);
     campos.push({ campo, ...TEXTOS[campo], fim: atual ? atual.valor.slice(-4) : null, origem: atual?.origem ?? null });
   }
-  const secreta = await lerChaveStripe("secreta");
-  const modo = secreta ? modoDaChave(secreta.valor) : null;
   const cifra = cifraDisponivel();
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <h1 className="text-2xl">Pagamentos (Stripe)</h1>
-
-      <div className="cartao flex items-center gap-3">
-        <span className="text-sm font-medium">Modo</span>
-        {modo === "teste" && <span className="rounded bg-mel/60 px-2 py-0.5 text-xs font-semibold">TESTE</span>}
-        {modo === "producao" && <span className="rounded bg-salvia/50 px-2 py-0.5 text-xs font-semibold">PRODUÇÃO</span>}
-        {!modo && <span className="rounded bg-espresso/10 px-2 py-0.5 text-xs font-semibold">sem chave</span>}
-        <span className="text-xs text-espresso/60">Definido pelo prefixo da chave secreta.</span>
-      </div>
+    <div className="flex max-w-3xl flex-col gap-6">
+      <CartaoStripe r={resumo} grande />
 
       {!cifra && (
-        <p role="alert" className="cartao border-terracota text-sm text-terracota">
+        <p role="alert" className="cartao !border-alerta-borda !bg-alerta-claro text-[15px] text-alerta">
           A variável SETTINGS_ENCRYPTION_KEY não está configurada no servidor, então não dá para salvar chaves aqui.
           Gere uma com <code>openssl rand -base64 32</code>. Enquanto isso, valem as variáveis STRIPE_* do ambiente.
         </p>
       )}
 
-      <FormChaves campos={campos} podeSalvar={cifra} />
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="text-[22px]">Chaves da Stripe</h2>
+          <p className="text-sm text-suave">Ficam guardadas cifradas. O modo (teste ou produção) é definido pelo prefixo da chave secreta.</p>
+        </div>
+        <FormChaves campos={campos} podeSalvar={cifra} />
+      </section>
 
-      <div className="cartao space-y-3">
-        <h2 className="text-lg">Conexão</h2>
+      <section className="cartao flex flex-col gap-3 !rounded-3xl">
+        <h2 className="text-[22px]">Testar conexão</h2>
+        <p className="text-sm text-suave">Faz uma leitura simples na Stripe com a chave salva, para confirmar que ela funciona.</p>
         <BotaoTestar />
-      </div>
+      </section>
 
-      <div className="cartao space-y-2 text-sm text-espresso/80">
-        <h2 className="text-lg text-espresso">Webhook</h2>
-        <p>
-          Na Stripe, cadastre um endpoint apontando para <code className="rounded bg-marfim px-1">{urlBase()}/api/stripe/webhook</code> com os
-          eventos <code>checkout.session.completed</code>, <code>customer.subscription.created</code>, <code>customer.subscription.updated</code>,{" "}
-          <code>customer.subscription.deleted</code>, <code>invoice.paid</code> e <code>invoice.payment_failed</code>. Cole aqui o segredo
-          de assinatura (whsec_) que a Stripe mostrar.
-        </p>
-      </div>
+      <details className="cartao !rounded-3xl text-[15px]">
+        <summary className="cursor-pointer font-titulo text-[22px] font-semibold">Detalhes técnicos</summary>
+        <div className="mt-3 space-y-2 text-suave">
+          <p>
+            Na Stripe, cadastre um endpoint de webhook apontando para{" "}
+            <code className="rounded bg-marfim px-1 text-espresso">{urlBase()}/api/stripe/webhook</code> com estes eventos:
+          </p>
+          <ul className="list-inside list-disc font-mono text-[13px] text-espresso">
+            {["checkout.session.completed", "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted", "invoice.paid", "invoice.payment_failed"].map((e) => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+          <p>Cole no campo acima o segredo de assinatura (whsec_) que a Stripe mostrar ao criar o endpoint.</p>
+        </div>
+      </details>
     </div>
   );
 }

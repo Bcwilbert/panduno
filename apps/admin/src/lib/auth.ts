@@ -3,7 +3,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { prisma } from "@/lib/db";
 
-// Cadastro público desligado: usuários só nascem pelo script create-owner ou pela página /usuarios.
+// Cadastro público desligado: usuários só nascem pelo script create-owner ou pelo convite em Configurações > Usuários.
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   emailAndPassword: {
@@ -13,7 +13,7 @@ export const auth = betterAuth({
   },
   user: {
     additionalFields: {
-      role: { type: "string", defaultValue: "SUPPORT", input: false },
+      role: { type: "string", defaultValue: "COMERCIAL", input: false },
       ativo: { type: "boolean", defaultValue: true, input: false },
     },
   },

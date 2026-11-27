@@ -7,6 +7,18 @@
   --color-salvia: #a8b795;
   --color-terracota: #c65f49;
   --color-mel: #efb65b;
+  --color-terracota-escuro: #ab4c38;
+  --color-borda: #dfd0be;
+  --color-linha: #eee5d6;
+  --color-suave: #785b4a;
+  --color-salvia-claro: #e9f0e0;
+  --color-salvia-escuro: #3c4b27;
+  --color-mel-claro: #ffecd1;
+  --color-mel-escuro: #60420b;
+  --color-alerta: #931a2f;
+  --color-alerta-claro: #fef1f1;
+  --color-alerta-borda: #fec8c8;
+  --color-alerta-fundo: #ffe2e2;
   --font-sans: var(--font-corpo), ui-sans-serif, system-ui, sans-serif;
   --font-titulo: var(--font-fredoka), ui-sans-serif, system-ui, sans-serif;
 }
@@ -22,17 +34,39 @@ h1, h2, h3 {
   font-weight: 600;
 }
 
+a { text-underline-offset: 3px; }
+
 @layer components {
   .campo {
-    @apply w-full rounded-lg border border-espresso/25 bg-white px-3 py-2 text-sm outline-none transition focus:border-espresso focus:ring-2 focus:ring-mel/60;
+    @apply min-h-11 w-full rounded-xl border-2 border-borda bg-white px-3 py-2 text-[15px] outline-none transition focus:border-espresso focus:ring-2 focus:ring-mel/60 disabled:opacity-60;
   }
   .btn {
-    @apply inline-flex items-center justify-center rounded-lg bg-espresso px-4 py-2 text-sm font-medium text-marfim transition hover:bg-espresso/90 disabled:opacity-50;
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-espresso px-5 text-[15px] font-semibold text-marfim transition hover:bg-espresso/90 disabled:opacity-50;
   }
   .btn-sec {
-    @apply inline-flex items-center justify-center rounded-lg border border-espresso/25 bg-white px-3 py-2 text-sm font-medium text-espresso transition hover:bg-marfim disabled:opacity-50;
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl border-2 border-espresso bg-white px-4 text-[15px] font-semibold text-espresso transition hover:bg-marfim disabled:opacity-50;
+  }
+  .btn-cta {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-terracota-escuro px-5 text-base font-semibold text-white transition hover:bg-terracota-escuro/90 disabled:opacity-50;
   }
   .cartao {
-    @apply rounded-xl border border-espresso/10 bg-white p-5;
+    @apply rounded-[20px] border-2 border-borda bg-white p-6;
   }
+  .link-forte {
+    @apply font-semibold underline;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-semibold;
+  }
+  .pill-verde { @apply bg-salvia-claro text-salvia-escuro; }
+  .pill-mel { @apply bg-mel-claro text-mel-escuro; }
+  .pill-vermelho { @apply bg-alerta-fundo text-alerta; }
+  .pill-bege { @apply bg-linha text-espresso; }
+  .pill-neutro { @apply bg-marfim text-espresso ring-1 ring-borda; }
+
+  .tabela { @apply w-full min-w-[640px] border-collapse text-[15px] tabular-nums; }
+  .tabela th { @apply border-b-2 border-borda py-2.5 pr-3 text-left text-[13px] font-semibold text-suave; }
+  .tabela td { @apply border-b-2 border-linha py-3 pr-3 align-middle; }
+  .tabela tr:last-child td { @apply border-b-0; }
+  .tabela th:last-child, .tabela td:last-child { @apply pr-0; }
 }

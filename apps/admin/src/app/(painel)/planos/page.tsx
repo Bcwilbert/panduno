@@ -1,61 +1,69 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { exigirGestor } from "@/lib/sessao";
-import { formatarReais, sufixoIntervalo } from "@/lib/assinaturas";
+import { exigirAcesso } from "@/lib/sessao";
+import { podeEditar } from "@/lib/permissoes";
+import { precoPorExtenso, STATUS_COM_ACESSO } from "@/lib/assinaturas";
+import { Cabecalho, VazioExplicado } from "@/components/cabecalho";
+import { Pill } from "@/components/pill";
 import { BotaoSincronizar } from "./botao-sincronizar";
 
 export const metadata = { title: "Planos" };
 
 export default async function PlanosPage() {
-  await exigirGestor();
+  const eu = await exigirAcesso("planos");
+  const edita = podeEditar(eu.role, "planos");
   const planos = await prisma.plan.findMany({
     orderBy: [{ ativo: "desc" }, { precoCentavos: "asc" }],
-    include: { _count: { select: { subscriptions: true } } },
+    // Só assinaturas vivas contam; as canceladas não entram.
+    include: { _count: { select: { subscriptions: { where: { status: { in: STATUS_COM_ACESSO } } } } } },
   });
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl">Planos</h1>
-        <Link href="/planos/novo" className="btn">Novo plano</Link>
-      </div>
-      <div className="overflow-x-auto rounded-xl border border-espresso/10 bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-marfim text-xs uppercase tracking-wide text-espresso/70">
+    <>
+      <Cabecalho titulo="Planos" subtitulo="O que o Panduno vende, por quanto, e se já está ligado à Stripe.">
+        {edita && <Link href="/planos/novo" className="btn-cta">Novo plano</Link>}
+      </Cabecalho>
+      <div className="cartao overflow-x-auto !rounded-3xl !px-6 !py-2">
+        <table className="tabela">
+          <thead>
             <tr>
-              <th className="px-4 py-3">Plano</th>
-              <th className="px-4 py-3">Preço</th>
-              <th className="px-4 py-3">Teste</th>
-              <th className="px-4 py-3">Assinaturas</th>
-              <th className="px-4 py-3">Situação</th>
-              <th className="px-4 py-3">Stripe</th>
-              <th className="px-4 py-3" />
+              <th>Plano</th>
+              <th>Preço</th>
+              <th>Teste grátis</th>
+              <th>Assinaturas</th>
+              <th>Situação</th>
+              <th>Stripe</th>
+              {edita && <th><span className="sr-only">Ações</span></th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-espresso/10">
+          <tbody>
             {planos.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-6 text-center text-espresso/60">Nenhum plano cadastrado.</td></tr>
+              <tr>
+                <td colSpan={edita ? 7 : 6}>
+                  <VazioExplicado titulo="Nenhum plano cadastrado">
+                    {edita ? "Crie o primeiro plano para que ele apareça na página de assinatura e na Stripe." : "Peça a quem cuida do financeiro para cadastrar o primeiro plano."}
+                  </VazioExplicado>
+                </td>
+              </tr>
             )}
             {planos.map((p) => (
               <tr key={p.id}>
-                <td className="px-4 py-3 font-medium">
-                  {p.nome} {p.destaque && <span className="ml-1 rounded bg-mel/60 px-1.5 text-[10px] font-semibold">destaque</span>}
-                  <div className="font-mono text-xs font-normal text-espresso/60">{p.slug}</div>
+                <td className="font-semibold">
+                  {p.nome} {p.destaque && <Pill tom="mel" className="ml-1 !py-0 !text-[11px]">destaque</Pill>}
+                  <div className="font-mono text-xs font-normal text-suave">{p.slug}</div>
                 </td>
-                <td className="px-4 py-3">{formatarReais(p.precoCentavos)}{sufixoIntervalo(p.intervalo)}</td>
-                <td className="px-4 py-3">{p.trialDias > 0 ? `${p.trialDias} dias` : "—"}</td>
-                <td className="px-4 py-3">{p._count.subscriptions}</td>
-                <td className="px-4 py-3">
-                  <span className={`rounded px-2 py-0.5 text-xs font-medium ${p.ativo ? "bg-salvia/40" : "bg-espresso/10"}`}>{p.ativo ? "Ativo" : "Inativo"}</span>
+                <td>{precoPorExtenso(p.precoCentavos, p.intervalo)}</td>
+                <td>{p.trialDias > 0 ? `${p.trialDias} dias` : "—"}</td>
+                <td>{p._count.subscriptions}</td>
+                <td><Pill tom={p.ativo ? "verde" : "bege"}>{p.ativo ? "Ativo" : "Inativo"}</Pill></td>
+                <td>
+                  {p.stripePriceId ? <span className="text-sm text-suave">sincronizado</span> : edita ? <BotaoSincronizar id={p.id} /> : <span className="text-sm text-suave">não sincronizado</span>}
                 </td>
-                <td className="px-4 py-3">
-                  {p.stripePriceId ? <span className="text-xs text-espresso/70">sincronizado</span> : <BotaoSincronizar id={p.id} />}
-                </td>
-                <td className="px-4 py-3 text-right"><Link href={`/planos/${p.id}`} className="btn-sec py-1 text-xs">Editar</Link></td>
+                {edita && <td className="text-right"><Link href={`/planos/${p.id}`} className="link-forte">Editar</Link></td>}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-    </div>
+    </>
   );
 }

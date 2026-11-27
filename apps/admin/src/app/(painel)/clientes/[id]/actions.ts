@@ -1,12 +1,12 @@
 "use server";
 
-import { exigirGestor } from "@/lib/sessao";
+import { exigirPermissao } from "@/lib/sessao";
 import { criarSessaoPortal } from "@/lib/portal";
 
 export type ResultadoPortal = { ok: true; url: string } | { ok: false; erro: string };
 
 export async function gerarLinkPortal(clientId: string): Promise<ResultadoPortal> {
-  await exigirGestor();
+  await exigirPermissao("clientes");
   try {
     return { ok: true, url: await criarSessaoPortal(clientId) };
   } catch (e) {

@@ -23,7 +23,7 @@ async function tratar(stripe: Stripe, event: Stripe.Event) {
           data: { stripeCustomerId: customerId },
         });
         const client = await prisma.client.findUnique({ where: { id: s.client_reference_id }, select: { leadId: true } });
-        if (client?.leadId) await prisma.lead.updateMany({ where: { id: client.leadId }, data: { status: "CONVERTIDO" } });
+        if (client?.leadId) await prisma.lead.updateMany({ where: { id: client.leadId, status: { not: "CONVERTIDO" } }, data: { status: "CONVERTIDO", statusAtualizadoEm: new Date() } });
       }
       const subId = idDe(s.subscription);
       if (subId) await sincronizarAssinatura(stripe, subId);

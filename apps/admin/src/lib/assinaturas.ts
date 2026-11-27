@@ -1,13 +1,14 @@
 import type Stripe from "stripe";
 import { prisma } from "@/lib/db";
 import type { SubscriptionStatus } from "@/generated/prisma/enums";
+import type { Tom } from "@/components/pill";
 
-export const STATUS_ASSINATURA: { valor: SubscriptionStatus; rotulo: string; cor: string }[] = [
-  { valor: "TRIALING", rotulo: "Em teste", cor: "bg-mel/50" },
-  { valor: "ACTIVE", rotulo: "Ativa", cor: "bg-salvia/40" },
-  { valor: "PAST_DUE", rotulo: "Inadimplente", cor: "bg-terracota/20 text-terracota" },
-  { valor: "INCOMPLETE", rotulo: "Incompleta", cor: "bg-espresso/10" },
-  { valor: "CANCELED", rotulo: "Cancelada", cor: "bg-espresso/10 text-espresso/70" },
+export const STATUS_ASSINATURA: { valor: SubscriptionStatus; rotulo: string; tom: Tom }[] = [
+  { valor: "ACTIVE", rotulo: "Ativa", tom: "verde" },
+  { valor: "TRIALING", rotulo: "Em teste", tom: "mel" },
+  { valor: "PAST_DUE", rotulo: "Em atraso", tom: "vermelho" },
+  { valor: "INCOMPLETE", rotulo: "Incompleta", tom: "bege" },
+  { valor: "CANCELED", rotulo: "Cancelada", tom: "bege" },
 ];
 
 export function rotuloStatus(s: SubscriptionStatus) {
@@ -18,12 +19,28 @@ export function formatarReais(centavos: number) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(centavos / 100);
 }
 
+// "R$ 2.200" quando redondo, "R$ 197,50" quando não.
+export function formatarReaisCompacto(centavos: number) {
+  const cheio = centavos % 100 === 0;
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: cheio ? 0 : 2, maximumFractionDigits: 2 }).format(centavos / 100);
+}
+
 export function formatarDia(d: Date | null) {
-  return d ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: "America/Sao_Paulo" }).format(d) : "—";
+  return d ? new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Sao_Paulo" }).format(d) : "—";
 }
 
 export function sufixoIntervalo(i: "MONTH" | "YEAR") {
   return i === "MONTH" ? "/mês" : "/ano";
+}
+
+// "R$ 197 por mês"
+export function precoPorExtenso(centavos: number, i: "MONTH" | "YEAR") {
+  return `${formatarReaisCompacto(centavos)} por ${i === "MONTH" ? "mês" : "ano"}`;
+}
+
+// Valor mensal equivalente (plano anual dividido por 12), em centavos.
+export function valorMensal(centavos: number, i: "MONTH" | "YEAR") {
+  return i === "YEAR" ? centavos / 12 : centavos;
 }
 
 // Status da Stripe -> status interno. "unpaid" e "incomplete_expired" encerram o acesso;

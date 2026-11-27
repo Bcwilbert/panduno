@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { apagarConfig, gravarConfig } from "@/lib/configuracoes";
 import { cifraDisponivel } from "@/lib/cripto";
-import { exigirDono } from "@/lib/sessao";
+import { exigirPermissao } from "@/lib/sessao";
 import { CHAVES_STRIPE, getStripe, lerChaveStripe, modoDaChave, type CampoStripe } from "@/lib/stripe";
 
 export type Estado = { ok?: boolean; erro?: string };
@@ -16,7 +16,7 @@ const REGRAS: Record<CampoStripe, { prefixo: RegExp; dica: string; rotulo: strin
 
 // Campo em branco = mantém o que já está salvo. Nunca devolvemos segredo para a tela.
 export async function salvarChaves(_: Estado, form: FormData): Promise<Estado> {
-  await exigirDono();
+  await exigirPermissao("pagamentos");
   if (!cifraDisponivel()) return { erro: "SETTINGS_ENCRYPTION_KEY não está configurada no servidor." };
 
   const novos: Partial<Record<CampoStripe, string>> = {};
@@ -42,7 +42,7 @@ export async function salvarChaves(_: Estado, form: FormData): Promise<Estado> {
 }
 
 export async function removerChave(campo: CampoStripe) {
-  await exigirDono();
+  await exigirPermissao("pagamentos");
   if (!(campo in CHAVES_STRIPE)) throw new Error("Campo inválido.");
   await apagarConfig(CHAVES_STRIPE[campo].setting);
   revalidatePath("/configuracoes/pagamentos");
@@ -51,7 +51,7 @@ export async function removerChave(campo: CampoStripe) {
 export type ResultadoTeste = { ok: boolean; mensagem: string };
 
 export async function testarConexao(): Promise<ResultadoTeste> {
-  await exigirDono();
+  await exigirPermissao("pagamentos");
   try {
     const stripe = await getStripe();
     // Leitura barata que uma chave restrita de cobrança costuma poder fazer.

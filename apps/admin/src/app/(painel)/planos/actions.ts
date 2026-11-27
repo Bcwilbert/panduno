@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { exigirGestor } from "@/lib/sessao";
+import { exigirPermissao } from "@/lib/sessao";
 import { reaisParaCentavos, slugificar, sincronizarPlano } from "@/lib/planos";
 
 export type EstadoPlano = { ok?: boolean; erro?: string; aviso?: string; id?: string };
@@ -19,7 +19,7 @@ const schema = z.object({
 });
 
 export async function salvarPlano(id: string | null, _: EstadoPlano, form: FormData): Promise<EstadoPlano> {
-  await exigirGestor();
+  await exigirPermissao("planos");
   const r = schema.safeParse(Object.fromEntries(form));
   if (!r.success) return { erro: r.error.issues[0].message };
   const d = r.data;
@@ -61,7 +61,7 @@ export async function salvarPlano(id: string | null, _: EstadoPlano, form: FormD
 }
 
 export async function ressincronizar(id: string) {
-  await exigirGestor();
+  await exigirPermissao("planos");
   const r = await sincronizarPlano(id);
   revalidatePath("/planos");
   return r;

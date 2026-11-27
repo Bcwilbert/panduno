@@ -21,11 +21,11 @@ export function FormChaves({ campos, podeSalvar }: { campos: CampoInfo[]; podeSa
     return r;
   }, {});
   return (
-    <form ref={ref} action={acao} className="cartao space-y-4">
+    <form ref={ref} action={acao} className="cartao space-y-4 !rounded-3xl">
       {campos.map((c) => (
         <div key={c.campo}>
-          <label className="block text-sm font-medium" htmlFor={c.campo}>{c.rotulo}</label>
-          <p className="mb-1 text-xs text-espresso/60">
+          <label className="block text-sm font-semibold" htmlFor={c.campo}>{c.rotulo}</label>
+          <p className="mb-1 text-sm text-suave">
             {c.fim ? (
               <>Salva: <span className="font-mono">••••{c.fim}</span> ({c.origem === "banco" ? "no painel" : "variável de ambiente"})</>
             ) : (
@@ -47,7 +47,7 @@ export function FormChaves({ campos, podeSalvar }: { campos: CampoInfo[]; podeSa
             {c.origem === "banco" && (
               <button
                 type="button"
-                className="btn-sec shrink-0 text-xs"
+                className="btn-sec shrink-0"
                 disabled={pendenteRemocao}
                 onClick={() => {
                   if (confirm(`Remover ${c.rotulo.toLowerCase()} salva no painel?`)) iniciar(() => removerChave(c.campo));
@@ -60,9 +60,9 @@ export function FormChaves({ campos, podeSalvar }: { campos: CampoInfo[]; podeSa
         </div>
       ))}
       <div className="flex items-center gap-3">
-        <button className="btn" disabled={pendente || !podeSalvar}>{pendente ? "Salvando..." : "Salvar chaves"}</button>
-        {estado.erro && <p role="alert" className="text-sm text-terracota">{estado.erro}</p>}
-        {estado.ok && <p role="status" className="text-sm text-espresso/80">Chaves salvas.</p>}
+        <button className="btn-cta" disabled={pendente || !podeSalvar}>{pendente ? "Salvando..." : "Salvar chaves"}</button>
+        {estado.erro && <p role="alert" className="text-sm text-alerta">{estado.erro}</p>}
+        {estado.ok && <p role="status" className="text-sm text-salvia-escuro">Chaves salvas.</p>}
       </div>
     </form>
   );
@@ -77,7 +77,7 @@ export function BotaoTestar() {
         {pendente ? "Testando..." : "Testar conexão"}
       </button>
       {r && (
-        <p role="status" className={`text-sm ${r.ok ? "text-espresso/80" : "text-terracota"}`}>
+        <p role="status" className={`text-sm ${r.ok ? "text-salvia-escuro" : "text-alerta"}`}>
           {r.ok ? "OK: " : "Erro: "}{r.mensagem}
         </p>
       )}

@@ -29,16 +29,16 @@ export function FormLogin() {
 
   return (
     <form onSubmit={enviar} className="space-y-4">
-      <label className="block text-sm font-medium">
+      <label className="block text-sm font-semibold">
         E-mail
-        <input name="email" type="email" autoComplete="username" required className="campo mt-1" />
+        <input name="email" type="email" autoComplete="username" required className="campo mt-1 font-normal" />
       </label>
-      <label className="block text-sm font-medium">
+      <label className="block text-sm font-semibold">
         Senha
-        <input name="senha" type="password" autoComplete="current-password" required className="campo mt-1" />
+        <input name="senha" type="password" autoComplete="current-password" required className="campo mt-1 font-normal" />
       </label>
-      {erro && <p role="alert" className="text-sm text-terracota">{erro}</p>}
-      <button className="btn w-full" disabled={carregando}>{carregando ? "Entrando..." : "Entrar"}</button>
+      {erro && <p role="alert" className="text-sm text-alerta">{erro}</p>}
+      <button className="btn-cta w-full" disabled={carregando}>{carregando ? "Entrando..." : "Entrar"}</button>
     </form>
   );
 }

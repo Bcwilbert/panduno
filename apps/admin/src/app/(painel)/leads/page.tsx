@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { filtroLeads, formatarData, formatarWhatsapp, STATUS_LEAD } from "@/lib/leads";
-import { Notas, SeletorStatus } from "./controles";
+import { exigirAcesso } from "@/lib/sessao";
+import { filtroLeads, formatarData, formatarWhatsapp, STATUS_ABERTOS, STATUS_LEAD } from "@/lib/leads";
+import { diasEntre, paraInputLocal } from "@/lib/datas";
+import { Cabecalho, VazioExplicado } from "@/components/cabecalho";
+import { Pill } from "@/components/pill";
+import { Notas, StatusEDemo } from "./controles";
 
 export const metadata = { title: "Leads" };
 
@@ -10,6 +14,7 @@ const POR_PAGINA = 20;
 type Busca = { q?: string; status?: string; pagina?: string };
 
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<Busca> }) {
+  await exigirAcesso("leads");
   const sp = await searchParams;
   const q = sp.q ?? "";
   const status = sp.status ?? "";
@@ -39,15 +44,15 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     return `/api/leads/export?${u.toString()}`;
   })();
 
+  const agora = new Date();
   return (
-    <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl">Leads <span className="text-base font-normal text-espresso/60">({total})</span></h1>
+    <>
+      <Cabecalho titulo="Leads" subtitulo={`${total} ${total === 1 ? "pessoa pediu" : "pessoas pediram"} para conhecer o Panduno. Acompanhe em que pé está cada conversa.`}>
         <a href={exportar} className="btn-sec">Exportar CSV</a>
-      </div>
+      </Cabecalho>
 
-      <form className="mb-5 flex flex-wrap gap-2" action="/leads">
-        <input name="q" defaultValue={q} placeholder="Buscar por nome, restaurante ou WhatsApp" className="campo max-w-sm" />
+      <form className="flex flex-wrap gap-2" action="/leads">
+        <input name="q" defaultValue={q} placeholder="Buscar por nome, restaurante ou WhatsApp" aria-label="Buscar leads" className="campo max-w-sm" />
         <select name="status" defaultValue={status} className="campo w-auto" aria-label="Filtrar por status">
           <option value="">Todos os status</option>
           {STATUS_LEAD.map((s) => <option key={s.valor} value={s.valor}>{s.rotulo}</option>)}
@@ -56,50 +61,67 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         {(q || status) && <Link href="/leads" className="btn-sec">Limpar</Link>}
       </form>
 
-      <div className="overflow-x-auto rounded-xl border border-espresso/10 bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-marfim text-xs uppercase tracking-wide text-espresso/70">
+      <div className="cartao overflow-x-auto !rounded-3xl !px-6 !py-2">
+        <table className="tabela">
+          <thead>
             <tr>
-              <th className="px-4 py-3">Recebido</th>
-              <th className="px-4 py-3">Contato</th>
-              <th className="px-4 py-3">Restaurante</th>
-              <th className="px-4 py-3">Interesse</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Notas</th>
+              <th>Recebido</th>
+              <th>Contato</th>
+              <th>Restaurante</th>
+              <th>Interesse</th>
+              <th>Status</th>
+              <th>Notas</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-espresso/10">
+          <tbody>
             {leads.length === 0 && (
-              <tr><td colSpan={6} className="px-4 py-10 text-center text-espresso/60">Nenhum lead encontrado.</td></tr>
-            )}
-            {leads.map((l) => (
-              <tr key={l.id} className="align-top">
-                <td className="whitespace-nowrap px-4 py-3 text-espresso/70">{formatarData(l.createdAt)}</td>
-                <td className="px-4 py-3">
-                  <p className="font-medium">{l.nome}</p>
-                  <a className="text-espresso/70 underline-offset-2 hover:underline" href={`https://wa.me/55${l.whatsapp}`} target="_blank" rel="noreferrer">
-                    {formatarWhatsapp(l.whatsapp)}
-                  </a>
+              <tr>
+                <td colSpan={6}>
+                  <VazioExplicado titulo={q || status ? "Nenhum lead com esse filtro" : "Ainda não chegou nenhum lead"}>
+                    {q || status
+                      ? "Tente outra busca ou limpe o filtro para ver todos."
+                      : "Eles aparecem aqui assim que alguém preenche o formulário do site do Panduno."}
+                  </VazioExplicado>
                 </td>
-                <td className="px-4 py-3">{l.restaurante}</td>
-                <td className="px-4 py-3 text-espresso/70">{l.interesse ?? "—"}</td>
-                <td className="px-4 py-3"><SeletorStatus id={l.id} status={l.status} /></td>
-                <td className="px-4 py-3"><Notas id={l.id} notas={l.notas ?? ""} /></td>
               </tr>
-            ))}
+            )}
+            {leads.map((l) => {
+              const parado = diasEntre(agora, l.statusAtualizadoEm ?? l.updatedAt);
+              const aberto = STATUS_ABERTOS.includes(l.status);
+              return (
+                <tr key={l.id} className="align-top">
+                  <td className="whitespace-nowrap text-suave">{formatarData(l.createdAt)}</td>
+                  <td>
+                    <p className="font-semibold">{l.nome}</p>
+                    <a className="whitespace-nowrap text-suave underline-offset-2 hover:underline" href={`https://wa.me/55${l.whatsapp}`} target="_blank" rel="noreferrer">
+                      {formatarWhatsapp(l.whatsapp)}
+                    </a>
+                  </td>
+                  <td>{l.restaurante}</td>
+                  <td className="text-suave">{l.interesse ?? "—"}</td>
+                  <td>
+                    <StatusEDemo id={l.id} status={l.status} demoEm={l.demoEm ? paraInputLocal(l.demoEm) : ""} />
+                    {aberto && parado >= 3 && (
+                      <Pill tom={parado >= 7 ? "vermelho" : "mel"} className="mt-1.5 !text-xs">Parado há {parado} dias</Pill>
+                    )}
+                  </td>
+                  <td><Notas id={l.id} notas={l.notas ?? ""} /></td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
 
       {paginas > 1 && (
-        <div className="mt-4 flex items-center justify-between text-sm">
-          <span className="text-espresso/70">Página {pagina} de {paginas}</span>
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-suave">Página {pagina} de {paginas}</span>
           <div className="flex gap-2">
             {pagina > 1 && <Link href={qs(pagina - 1)} className="btn-sec">Anterior</Link>}
             {pagina < paginas && <Link href={qs(pagina + 1)} className="btn-sec">Próxima</Link>}
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

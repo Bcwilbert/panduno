@@ -10,15 +10,17 @@ datasource db {
 enum Role {
   OWNER
   ADMIN
-  SUPPORT
+  FINANCEIRO
+  COMERCIAL
 }
 
 enum LeadStatus {
   NOVO
-  CONTATADO
-  QUALIFICADO
+  EM_CONTATO
+  DEMO_MARCADA
+  DEMO_FEITA
   CONVERTIDO
-  DESCARTADO
+  PERDIDO
 }
 
 enum Intervalo {
@@ -42,7 +44,7 @@ model User {
   email         String    @unique
   emailVerified Boolean   @default(false)
   image         String?
-  role          Role      @default(SUPPORT)
+  role          Role      @default(COMERCIAL)
   ativo         Boolean   @default(true)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -102,19 +104,23 @@ model Verification {
 // ---- Negócio ----
 
 model Lead {
-  id          String     @id @default(cuid())
-  nome        String
-  whatsapp    String
-  restaurante String
-  interesse   String?
-  origem      String     @default("landing")
-  status      LeadStatus @default(NOVO)
-  notas       String?
-  ip          String?
-  userAgent   String?
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  clients     Client[]
+  id                 String     @id @default(cuid())
+  nome               String
+  whatsapp           String
+  restaurante        String
+  interesse          String?
+  origem             String     @default("landing")
+  status             LeadStatus @default(NOVO)
+  notas              String?
+  // Data e hora da demonstração (só faz sentido em DEMO_MARCADA).
+  demoEm             DateTime?
+  // Quando o status mudou pela última vez; base do "parado há N dias".
+  statusAtualizadoEm DateTime?
+  ip                 String?
+  userAgent          String?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+  clients            Client[]
 
   @@index([status])
   @@index([createdAt])
@@ -192,4 +198,19 @@ model StripeEvent {
   processadoEm DateTime @default(now())
 
   @@index([processadoEm])
+}
+
+// Convite para entrar no painel. O link leva o token em claro; aqui fica só o sha256.
+model Convite {
+  id        String    @id @default(cuid())
+  email     String
+  nome      String
+  role      Role
+  tokenHash String    @unique
+  expiraEm  DateTime
+  usadoEm   DateTime?
+  criadoPor String?
+  createdAt DateTime  @default(now())
+
+  @@index([email])
 }

@@ -59,13 +59,13 @@ export function FormAssinar({ planos, inicial }: { planos: PlanoPublico[]; inici
           return (
             <label
               key={p.id}
-              className={`relative flex cursor-pointer flex-col rounded-xl border-2 bg-white p-5 transition ${ativo ? "border-espresso shadow-sm" : "border-espresso/10 hover:border-espresso/30"} ${p.destaque ? "border-t-4 border-t-mel" : ""}`}
+              className={`relative flex cursor-pointer flex-col rounded-[20px] border-2 bg-white p-5 transition ${ativo ? "border-espresso shadow-sm" : "border-borda hover:border-espresso/40"}`}
             >
               <input type="radio" name="plano" value={p.id} checked={ativo} onChange={() => setPlanoId(p.id)} className="sr-only" />
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-xl">{p.nome}</h2>
-                {p.destaque && <span className="rounded bg-mel/70 px-2 py-0.5 text-xs font-semibold">Mais escolhido</span>}
-                {p.trialDias > 0 && <span className="rounded bg-salvia/50 px-2 py-0.5 text-xs font-semibold">{p.trialDias} dias grátis</span>}
+                {p.destaque && <span className="rounded bg-mel-claro text-mel-escuro px-2 py-0.5 text-xs font-semibold">Mais escolhido</span>}
+                {p.trialDias > 0 && <span className="rounded bg-salvia-claro text-salvia-escuro px-2 py-0.5 text-xs font-semibold">{p.trialDias} dias grátis</span>}
               </div>
               {p.descricao && <p className="mt-1 text-sm text-espresso/70">{p.descricao}</p>}
               <p className="mt-4">
@@ -80,7 +80,7 @@ export function FormAssinar({ planos, inicial }: { planos: PlanoPublico[]; inici
                   <li key={r} className="flex gap-2"><span aria-hidden className="text-salvia">✓</span>{r}</li>
                 ))}
               </ul>
-              <span className={`mt-5 inline-flex justify-center rounded-lg px-3 py-2 text-sm font-medium ${ativo ? "bg-espresso text-marfim" : "border border-espresso/25"}`}>
+              <span className={`mt-5 inline-flex justify-center rounded-lg px-3 py-2 text-sm font-semibold ${ativo ? "bg-espresso text-marfim" : "border border-espresso/25"}`}>
                 {ativo ? "Plano selecionado" : "Escolher este plano"}
               </span>
             </label>
@@ -90,17 +90,17 @@ export function FormAssinar({ planos, inicial }: { planos: PlanoPublico[]; inici
 
       <div className="cartao grid max-w-3xl gap-4 sm:grid-cols-2">
         <h2 className="text-lg sm:col-span-2">Seus dados</h2>
-        <label className="text-sm font-medium">Nome do responsável<input name="nome" required autoComplete="name" className="campo mt-1" /></label>
-        <label className="text-sm font-medium">E-mail<input name="email" type="email" required autoComplete="email" className="campo mt-1" /></label>
-        <label className="text-sm font-medium">WhatsApp (com DDD)<input name="whatsapp" type="tel" required autoComplete="tel" placeholder="(11) 91234-5678" className="campo mt-1" /></label>
-        <label className="text-sm font-medium">Nome do restaurante<input name="restaurante" required className="campo mt-1" /></label>
-        <label className="text-sm font-medium sm:col-span-2">CNPJ <span className="font-normal text-espresso/60">(opcional)</span><input name="cnpj" inputMode="numeric" placeholder="00.000.000/0000-00" className="campo mt-1" /></label>
+        <label className="text-sm font-semibold">Nome do responsável<input name="nome" required autoComplete="name" className="campo mt-1" /></label>
+        <label className="text-sm font-semibold">E-mail<input name="email" type="email" required autoComplete="email" className="campo mt-1" /></label>
+        <label className="text-sm font-semibold">WhatsApp (com DDD)<input name="whatsapp" type="tel" required autoComplete="tel" placeholder="(11) 91234-5678" className="campo mt-1" /></label>
+        <label className="text-sm font-semibold">Nome do restaurante<input name="restaurante" required className="campo mt-1" /></label>
+        <label className="text-sm font-semibold sm:col-span-2">CNPJ <span className="font-normal text-espresso/60">(opcional)</span><input name="cnpj" inputMode="numeric" placeholder="00.000.000/0000-00" className="campo mt-1" /></label>
         <div aria-hidden className="absolute -left-[9999px]"><label>Site<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
         <div className="space-y-3 sm:col-span-2">
-          <button className="btn w-full py-3 text-base sm:w-auto" disabled={enviando}>
+          <button className="btn-cta w-full sm:w-auto" disabled={enviando}>
             {enviando ? "Abrindo o pagamento..." : escolhido.trialDias > 0 ? `Começar ${escolhido.trialDias} dias grátis` : `Assinar ${escolhido.nome}`}
           </button>
-          {erro && <p role="alert" className="text-sm text-terracota">{erro}</p>}
+          {erro && <p role="alert" className="text-sm text-alerta">{erro}</p>}
           <p className="text-xs text-espresso/60">
             Você será levado à página de pagamento da Stripe (cartão, Apple Pay ou Google Pay).
             {escolhido.trialDias > 0 && ` O cartão é pedido agora, mas a primeira cobrança só acontece depois dos ${escolhido.trialDias} dias.`} Você pode cancelar a qualquer momento.

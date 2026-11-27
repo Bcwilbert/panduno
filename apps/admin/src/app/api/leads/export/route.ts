@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessao } from "@/lib/sessao";
+import { podeVer } from "@/lib/permissoes";
 import { filtroLeads } from "@/lib/leads";
 
 export const dynamic = "force-dynamic";
@@ -13,16 +14,18 @@ function celula(v: string | null | undefined) {
 }
 
 export async function GET(req: NextRequest) {
-  if (!(await getSessao())) return NextResponse.json({ ok: false }, { status: 401 });
+  const sessao = await getSessao();
+  if (!sessao) return NextResponse.json({ ok: false }, { status: 401 });
+  if (!podeVer(sessao.role, "leads")) return NextResponse.json({ ok: false }, { status: 403 });
   const p = req.nextUrl.searchParams;
   const leads = await prisma.lead.findMany({
     where: filtroLeads(p.get("q") ?? "", p.get("status") ?? ""),
     orderBy: { createdAt: "desc" },
   });
   const linhas = [
-    ["Recebido em", "Nome", "WhatsApp", "Restaurante", "Interesse", "Origem", "Status", "Notas"].map(celula).join(";"),
+    ["Recebido em", "Nome", "WhatsApp", "Restaurante", "Interesse", "Origem", "Status", "Demonstração em", "Notas"].map(celula).join(";"),
     ...leads.map((l) =>
-      [l.createdAt.toISOString(), l.nome, l.whatsapp, l.restaurante, l.interesse, l.origem, l.status, l.notas]
+      [l.createdAt.toISOString(), l.nome, l.whatsapp, l.restaurante, l.interesse, l.origem, l.status, l.demoEm?.toISOString(), l.notas]
         .map(celula)
         .join(";"),
     ),

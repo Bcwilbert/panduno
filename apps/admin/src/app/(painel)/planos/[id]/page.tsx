@@ -1,19 +1,20 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { exigirGestor } from "@/lib/sessao";
+import { exigirAcesso } from "@/lib/sessao";
+import { Cabecalho } from "@/components/cabecalho";
 import { centavosParaTexto, recursosDoPlano } from "@/lib/planos";
 import { FormPlano } from "../form";
 
 export const metadata = { title: "Editar plano" };
 
 export default async function EditarPlanoPage({ params }: { params: Promise<{ id: string }> }) {
-  await exigirGestor();
+  await exigirAcesso("planos", "tudo");
   const { id } = await params;
   const p = await prisma.plan.findUnique({ where: { id } });
   if (!p) notFound();
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl">Editar plano</h1>
+    <>
+      <Cabecalho titulo="Editar plano" subtitulo="Ajuste preço, teste grátis e recursos. A Stripe é atualizada ao salvar." />
       <FormPlano
         plano={{
           id: p.id,
@@ -28,6 +29,6 @@ export default async function EditarPlanoPage({ params }: { params: Promise<{ id
           destaque: p.destaque,
         }}
       />
-    </div>
+    </>
   );
 }
