@@ -18,3 +18,4 @@ apps/landing-qa/*.jpg
 apps/landing-qa/*.png
 *.log
 .DS_Store
+.claude/settings.local.json
