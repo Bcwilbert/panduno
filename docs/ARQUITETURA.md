@@ -24,7 +24,7 @@ Tudo do Panduno mora em **uma pasta** e roda em **uma stack**:
 /srv/panduno/
   landing/        arquivos estáticos (rsync de apps/landing)
   stack/          stack.yml + nginx.conf (cópia de infra/)
-  env/            .env da central (fora do git, chmod 600)
+  env/            segredos (pg_password, .env da central), fora do git, chmod 700
   data/postgres/  volume do banco
   backups/        pg_dump diário
 ```

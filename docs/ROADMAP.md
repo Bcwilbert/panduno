@@ -5,7 +5,8 @@
 - [x] Landing no ar
 - [ ] E-mail contato@panduno.com.br (aguardando a verificação da GoDaddy)
 - [x] Repositório no GitHub
-- [ ] Pasta `/srv/panduno` na KVM 2, rede própria e Postgres próprio
+- [x] Pasta `/srv/panduno` na KVM 2, rede `panduno-net` e Postgres 16 próprio (stack `panduno`)
+- [ ] Backup diário do banco (pg_dump em /srv/panduno/backups)
 
 ## Fase 1: Central administrativa v1
 - [ ] Login da equipe
