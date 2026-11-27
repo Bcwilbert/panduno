@@ -9,8 +9,8 @@
 - [ ] Backup diário do banco (pg_dump em /srv/panduno/backups)
 
 ## Fase 1: Central administrativa v1
-- [ ] Login da equipe
-- [ ] Leads: o formulário da landing grava na central, e o painel lista, filtra e marca o status de cada lead
+- [x] Login da equipe (Better Auth, papéis OWNER/ADMIN/SUPPORT, página de usuários)
+- [x] Leads: o formulário da landing grava na central, e o painel lista, filtra e marca o status de cada lead
 - [ ] Clientes (restaurantes)
 - [ ] Planos (cadastro de preço, período e recursos)
 - [ ] Assinaturas (lista e status, por enquanto sem cobrança)

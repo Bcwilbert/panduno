@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+@theme {
+  --color-espresso: #4c3429;
+  --color-marfim: #fff7e8;
+  --color-creme: #faf5eb;
+  --color-salvia: #a8b795;
+  --color-terracota: #c65f49;
+  --color-mel: #efb65b;
+  --font-sans: var(--font-corpo), ui-sans-serif, system-ui, sans-serif;
+  --font-titulo: var(--font-fredoka), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-creme);
+  color: var(--color-espresso);
+  font-family: var(--font-sans);
+}
+
+h1, h2, h3 {
+  font-family: var(--font-titulo);
+  font-weight: 600;
+}
+
+@layer components {
+  .campo {
+    @apply w-full rounded-lg border border-espresso/25 bg-white px-3 py-2 text-sm outline-none transition focus:border-espresso focus:ring-2 focus:ring-mel/60;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center rounded-lg bg-espresso px-4 py-2 text-sm font-medium text-marfim transition hover:bg-espresso/90 disabled:opacity-50;
+  }
+  .btn-sec {
+    @apply inline-flex items-center justify-center rounded-lg border border-espresso/25 bg-white px-3 py-2 text-sm font-medium text-espresso transition hover:bg-marfim disabled:opacity-50;
+  }
+  .cartao {
+    @apply rounded-xl border border-espresso/10 bg-white p-5;
+  }
+}

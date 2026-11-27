@@ -377,9 +377,14 @@
     };
     const say = (text, kind) => { status.textContent = text; status.className = 'form__status' + (kind ? ' is-' + kind : ''); };
 
-    // TODO: destino real dos cadastros (planilha, CRM ou e-mail) ainda não definido pelo Bruno.
-    // Enquanto isso, o envio é simulado e só confirma na tela.
-    const send = async (data) => { void data; return true; };
+    const send = async (data) => {
+      const res = await fetch('https://panduno.center/api/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      return res.ok;
+    };
 
     f.addEventListener('submit', async (e) => {
       e.preventDefault();

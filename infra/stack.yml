@@ -1,4 +1,5 @@
 # Stack do Panduno (central + banco). Tudo isolado em /srv/panduno pra migrar inteiro pra outra KVM.
+# O env_file da central (/srv/panduno/env/admin.env) é lido pelo docker stack deploy no manager.
 # Deploy: cd /srv/panduno/stack && set -a && . ../env/panduno.env && set +a && docker stack deploy -c stack.yml panduno
 services:
   db:
@@ -15,10 +16,34 @@ services:
       restart_policy: {condition: any}
       resources: {limits: {memory: 512M}}
       placement: {constraints: [node.role == manager]}
+  admin:
+    image: ghcr.io/bcwilbert/panduno-admin:latest
+    env_file: /srv/panduno/env/admin.env
+    networks: [panduno-net, GestaoAppNet]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    deploy:
+      restart_policy: {condition: any}
+      resources: {limits: {memory: 512M}}
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=GestaoAppNet
+        - traefik.http.routers.panduno-admin.rule=Host(`panduno.center`)
+        - traefik.http.routers.panduno-admin.entrypoints=websecure
+        - traefik.http.routers.panduno-admin.tls.certresolver=letsencryptresolver
+        - traefik.http.routers.panduno-admin.service=panduno-admin
+        - traefik.http.services.panduno-admin.loadbalancer.server.port=3000
 networks:
   panduno-net:
     driver: overlay
     name: panduno-net
+  GestaoAppNet:
+    external: true
+    name: GestaoAppNet
 secrets:
   pg_password:
     file: /srv/panduno/env/pg_password
