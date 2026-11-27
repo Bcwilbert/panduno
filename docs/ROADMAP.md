@@ -6,11 +6,12 @@
 - [ ] E-mail contato@panduno.com.br (aguardando a verificação da GoDaddy)
 - [x] Repositório no GitHub
 - [x] Pasta `/srv/panduno` na KVM 2, rede `panduno-net` e Postgres 16 próprio (stack `panduno`)
-- [ ] Backup diário do banco (pg_dump em /srv/panduno/backups)
+- [x] Backup diário do banco (cron 6h30 na KVM, `infra/kvm/backup.sh`, guarda 14 dias)
 
 ## Fase 1: Central administrativa v1
 - [x] Login da equipe (Better Auth, papéis OWNER/ADMIN/SUPPORT, página de usuários)
 - [x] Leads: o formulário da landing grava na central, e o painel lista, filtra e marca o status de cada lead
+- [x] Central no ar em https://panduno.center (stack `panduno`, serviço `admin`, imagem GHCR pública)
 - [ ] Clientes (restaurantes)
 - [ ] Planos (cadastro de preço, período e recursos)
 - [ ] Assinaturas (lista e status, por enquanto sem cobrança)
