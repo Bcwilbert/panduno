@@ -3,7 +3,7 @@
 ## Fase 0: Fundação (agora)
 - [x] Domínios panduno.com.br e panduno.center
 - [x] Landing no ar
-- [ ] E-mail contato@panduno.com.br (aguardando a verificação da GoDaddy)
+- [x] E-mail contato@panduno.com.br (GoDaddy/Titan)
 - [x] Repositório no GitHub
 - [x] Pasta `/srv/panduno` na KVM 2, rede `panduno-net` e Postgres 16 próprio (stack `panduno`)
 - [x] Backup diário do banco (cron 6h30 na KVM, `infra/kvm/backup.sh`, guarda 14 dias)
