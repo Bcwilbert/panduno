@@ -48,9 +48,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         prisma.lead.count({ where: { createdAt: { gte: desde }, status: { in: ["DEMO_FEITA", "CONVERTIDO"] } } }),
         prisma.lead.findMany({ where: { status: "NOVO", createdAt: { lt: new Date(agora.getTime() - 2 * DIA_MS) } }, orderBy: { createdAt: "asc" }, take: MAX_ACOES }),
         prisma.lead.findMany({ where: { status: "DEMO_MARCADA", demoEm: { gte: hoje, lt: amanha } }, orderBy: { demoEm: "asc" }, take: MAX_ACOES }),
+        prisma.lead.count({ where: { createdAt: { gte: desde }, status: "CONVERTIDO" } }),
       ])
     : null;
-  const assinaturasNovas = await prisma.subscription.count({ where: { createdAt: { gte: desde } } });
+  const assinaturasNovas = await prisma.subscription.count({ where: { createdAt: { gte: desde }, status: { not: "INCOMPLETE" } } });
 
   // Precisa de ação hoje, por urgência: dinheiro que falhou, demo que acontece hoje, lead esquecido.
   const acoes: Acao[] = [
@@ -85,12 +86,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const [leadsPeriodo, semContato, demos] = leads ? [leads[0], leads[1], leads[2]] : [0, 0, 0];
   const base = Math.max(leadsPeriodo, demos, assinaturasNovas, 1);
   const pct = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 100) : 0);
-  const decada = leadsPeriodo > 0 ? Math.round((assinaturasNovas / leadsPeriodo) * 10) : 0;
+  // A taxa usa só os leads do período que viraram cliente; assinatura que entrou sem lead (direto pelo /assinar) não infla a conversa.
+  const convertidos = leads ? leads[5] : 0;
+  const decada = leadsPeriodo > 0 ? Math.round((convertidos / leadsPeriodo) * 10) : 0;
   const frase =
     leadsPeriodo === 0
       ? "Ainda sem dados no período."
       : decada === 0
-        ? assinaturasNovas > 0
+        ? convertidos > 0
           ? "De cada 10 leads, menos de 1 vira assinatura."
           : "Nenhum lead do período virou assinatura ainda."
         : `De cada 10 leads, ${decada} ${decada === 1 ? "vira" : "viram"} assinatura.`;
