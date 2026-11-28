@@ -27,9 +27,14 @@ if (!senha || senha.length < 8) throw new Error("Defina DEMO_SENHA (8+ caractere
 process.env.MEDIA_ROOT ??= "/data/media";
 const FUSO = "America/Sao_Paulo";
 
-const TITULARES = [
-  { rotulo: "A", email: "ana@demo-panduno.test", nome: "Ana Souza", loja: "Cantina da Praça" },
+type Cantina = { email: string; nome: string; loja: string; carlos: string; marina: string };
+const PADRAO: Cantina = { email: "ana@demo-panduno.test", nome: "Ana Souza", loja: "Cantina da Praça", carlos: "carlos@demo-panduno.test", marina: "marina@demo-panduno.test" };
+// Ambiente que já rodou ensaios na loja A pode ganhar uma segunda Cantina limpa (DEMO_CANTINA_EXTRA, JSON com o mesmo formato).
+const EXTRA: Cantina | null = process.env.DEMO_CANTINA_EXTRA ? (JSON.parse(process.env.DEMO_CANTINA_EXTRA) as Cantina) : null;
+const TITULARES: { rotulo: string; email: string; nome: string; loja: string; cantina?: Cantina }[] = [
+  { rotulo: "A", ...(EXTRA ? { email: PADRAO.email, nome: PADRAO.nome, loja: "Cantina da Praça (ensaio)" } : PADRAO), cantina: PADRAO },
   { rotulo: "B", email: "beto@demo-panduno.test", nome: "Beto Nunes", loja: "Sabor da Vila" },
+  ...(EXTRA ? [{ rotulo: "C", email: EXTRA.email, nome: EXTRA.nome, loja: EXTRA.loja, cantina: EXTRA }] : []),
 ];
 
 const foto = (nome: string, variante = ""): Buffer => {
@@ -119,7 +124,7 @@ async function executarCompleta(ctx: ContextoLoja, executionId: string, opcoes: 
   return enviarExecucao(ctx, executionId, `demo-${executionId}`.slice(0, 60));
 }
 
-async function montarCantina(ana: ContextoLoja, ids: { carlos: string; marina: string }) {
+async function montarCantina(ana: ContextoLoja, ids: { carlos: string; marina: string }, c: Cantina) {
   const db = ana.db;
   const agora = new Date();
   const cozinha = await db.sector.findFirstOrThrow({ where: { nome: "Cozinha" } });
@@ -139,8 +144,8 @@ async function montarCantina(ana: ContextoLoja, ids: { carlos: string; marina: s
   // Histórico: Abertura da cozinha e do salão nos 6 dias anteriores (as duas agendas "nasceram" há 8 dias).
   const aCoz = await agendar(ana, t["Abertura da cozinha"].id, { inicio: hhmm(arred5(new Date(agora.getTime() - 5 * 60_000))), prazo: hhmm(arred5(new Date(agora.getTime() + 25 * 60_000))), responsavelId: ids.carlos, criadaHa: 8 });
   const aSal = await agendar(ana, t["Abertura do salão"].id, { inicio: hhmm(arred5(new Date(agora.getTime() - 20 * 60_000))), prazo: hhmm(arred5(new Date(agora.getTime() + 45 * 60_000))), responsavelId: ids.marina, criadaHa: 8 });
-  const carlos = await ctxDe("carlos@demo-panduno.test", ana.tenantId);
-  const marina = await ctxDe("marina@demo-panduno.test", ana.tenantId);
+  const carlos = await ctxDe(c.carlos, ana.tenantId);
+  const marina = await ctxDe(c.marina, ana.tenantId);
   for (let k = 6; k >= 1; k--) {
     const quando = new Date(agora.getTime() - k * 86_400_000 + 10 * 60_000);
     await materializarLoja(db, quando);
@@ -266,11 +271,11 @@ async function main() {
       await criarEquipamento(ctx, { nome: "Geladeira 1", categoria: "Geladeira", sectorId: cozinha.id });
       await criarEquipamento(ctx, { nome: "Freezer horizontal", categoria: "Freezer", sectorId: cozinha.id });
     }
-    if (t.rotulo === "A") {
-      const carlos = await garantirPessoa(ctx, { nome: "Carlos Lima", email: "carlos@demo-panduno.test", setorIds: [cozinha.id] });
+    if (t.cantina) {
+      const carlos = await garantirPessoa(ctx, { nome: "Carlos Lima", email: t.cantina.carlos, setorIds: [cozinha.id] });
       const salao = await ctx.db.sector.findUniqueOrThrow({ where: { nome: "Salão" } });
-      const marina = await garantirPessoa(ctx, { nome: "Marina Reis", email: "marina@demo-panduno.test", setorIds: [salao.id] });
-      await montarCantina(await ctxDe(t.email, conv.tenantId), { carlos, marina });
+      const marina = await garantirPessoa(ctx, { nome: "Marina Reis", email: t.cantina.marina, setorIds: [salao.id] });
+      await montarCantina(await ctxDe(t.email, conv.tenantId), { carlos, marina }, t.cantina);
       await garantirTroco(await ctxDe(t.email, conv.tenantId), marina);
     } else {
       await garantirPessoa(ctx, { nome: "Bia Santos", email: "bia@demo-panduno.test", setorIds: [cozinha.id], revisor: true });

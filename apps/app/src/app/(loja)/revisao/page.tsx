@@ -100,7 +100,7 @@ export default async function RevisaoPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+      <div className={`flex-col gap-4 lg:flex lg:flex-row lg:items-start lg:justify-between lg:gap-6 ${sel ? "hidden" : "flex"}`}>
         <div className="flex flex-col gap-0.5">
           <h1 className="titulo-pagina">Revisão</h1>
           <p className="text-suave">Confira as respostas e as fotos de cada checklist enviado.</p>

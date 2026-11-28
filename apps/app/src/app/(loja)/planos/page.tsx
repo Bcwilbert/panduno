@@ -189,11 +189,11 @@ export default async function PlanosPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+      <div className={`flex-col gap-4 lg:flex lg:flex-row lg:items-start lg:justify-between lg:gap-6 ${p ? "hidden" : "flex"}`}>
         <div className="flex flex-col gap-0.5"><h1 className="titulo-pagina">Planos de ação</h1><p className="text-suave">Cada correção tem um responsável, um prazo e uma prova.</p></div>
         <div className="hidden lg:block">{mais}</div>
       </div>
-      {abas}
+      <div className={p ? "hidden lg:block" : ""}>{abas}</div>
       {lista.length === 0 ? (
         <p className="cartao text-[15px]">{aba === "concluidos" ? "Nenhum plano concluído ainda." : aba === "conferir" ? "Nenhuma prova esperando conferência." : "Nenhum plano de ação aberto. Quando um item crítico falhar, o plano abre sozinho."}</p>
       ) : (
