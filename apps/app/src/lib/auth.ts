@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 // Identidade do PRODUTO: banco, tabelas e cookie próprios, sem nenhuma relação com o login do Center
 // (panduno.center). Cookie sem domínio = só vale no host do app. Cadastro público desligado: a conta nasce
 // quando a pessoa aceita um convite (src/lib/convites.ts).
-export const PREFIXO_COOKIE = "panduno-app";
+import { PREFIXO_COOKIE } from "@/lib/auth-config";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),

@@ -46,6 +46,7 @@ async function exigirSetoresValidos(ctx: ContextoLoja, setorIds: string[]) {
 export type EntradaConvite = { nome: string; email: string; papel: PapelLoja; revisor: boolean; setorIds: string[] };
 
 export async function convidar(ctx: ContextoLoja, entrada: EntradaConvite) {
+  if (!pode(ctx.ator, "pessoas.convidar")) throw new AcessoNegado();
   const nome = entrada.nome.trim();
   const email = normalizarEmail(entrada.email);
   if (nome.length < 2) throw new ErroDeNegocio("Informe o nome da pessoa.");
