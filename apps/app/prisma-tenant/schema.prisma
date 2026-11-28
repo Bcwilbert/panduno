@@ -10,13 +10,16 @@ datasource db {
 }
 
 model Sector {
-  id           String         @id @default(cuid())
-  nome         String         @unique
-  ativo        Boolean        @default(true)
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  id           String              @id @default(cuid())
+  nome         String              @unique
+  ativo        Boolean             @default(true)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
   membros      SectorMember[]
   equipamentos Equipment[]
+  modelos      ChecklistTemplate[]
+  agendas      Schedule[]
+  execucoes    Execution[]
 }
 
 model Equipment {
@@ -64,4 +67,395 @@ model AuditTrail {
 
   @@index([entidade, entidadeId])
   @@index([em])
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Checklists (Entrega 2). Instantes sempre em UTC; datas civis (dia operacional, exceções) são texto
+// AAAA-MM-DD resolvido no fuso IANA da loja, para que "dia" nunca dependa do fuso do servidor.
+// ---------------------------------------------------------------------------------------------------------
+
+enum EstadoModelo {
+  ATIVO
+  ARQUIVADO
+}
+
+enum TipoItem {
+  SIM_NAO
+  TEXTO
+  ESCOLHA
+  NUMERO
+  CONTAGEM
+  FOTO
+}
+
+enum Exigencia {
+  OBRIGATORIO
+  OPCIONAL
+  CRITICO
+}
+
+// SETOR: um item para a execução toda. EQUIPAMENTO: um item congelado por equipamento ativo da categoria.
+enum Aplicabilidade {
+  SETOR
+  EQUIPAMENTO
+}
+
+enum Recorrencia {
+  PONTUAL
+  DIARIA
+  SEMANAL
+}
+
+enum EstadoExecucao {
+  PREVISTA
+  ABERTA
+  EM_EXECUCAO
+  ENVIADA
+  EM_REVISAO
+  ENCERRADA
+  CANCELADA
+}
+
+enum EstadoResposta {
+  RESPONDIDA
+  EM_BRANCO
+}
+
+enum TipoRevisao {
+  PARECER_FOTO
+  DECISAO_ITEM
+  PEDIDO_FOTO
+}
+
+enum Veredito {
+  PASSED
+  FAILED
+  INCONCLUSIVE
+}
+
+enum EstadoAcao {
+  ABERTA
+  EM_ANDAMENTO
+  AGUARDANDO_CONFERENCIA
+  VERIFICADA
+}
+
+enum TipoEventoAcao {
+  ABERTA
+  INICIADA
+  REATRIBUIDA
+  PROVA_ENVIADA
+  DEVOLVIDA
+  VERIFICADA
+}
+
+model ChecklistTemplate {
+  id          String            @id @default(cuid())
+  nome        String
+  sectorId    String
+  sector      Sector            @relation(fields: [sectorId], references: [id])
+  estado      EstadoModelo      @default(ATIVO)
+  arquivadoEm DateTime?
+  criadoPor   String
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  versoes     TemplateVersion[]
+  agendas     Schedule[]
+
+  @@index([sectorId])
+}
+
+// Versão publicada = imutável. Rascunho = versão sem publicadaEm (no máximo uma por modelo: o número é único).
+model TemplateVersion {
+  id           String            @id @default(cuid())
+  templateId   String
+  template     ChecklistTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  numero       Int
+  nome         String
+  objetivo     String            @default("")
+  publicadaEm  DateTime?
+  publicadaPor String?
+  createdAt    DateTime          @default(now())
+  itens        TemplateItem[]
+  execucoes    Execution[]
+
+  @@unique([templateId, numero])
+}
+
+model TemplateItem {
+  id                String          @id @default(cuid())
+  versionId         String
+  version           TemplateVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  ordem             Int
+  // Nome curto (listas e resumos) e pergunta (tela de resposta). "{equipamento}" vira o nome do equipamento.
+  nome              String
+  titulo            String
+  instrucao         String?
+  tipo              TipoItem
+  exigencia         Exigencia       @default(OBRIGATORIO)
+  // Número: escala (casas decimais), unidade e limites inclusivos. Contagem: limites opcionais, sem casas.
+  unidade           String?
+  casas             Int             @default(0)
+  minimo            Decimal?        @db.Decimal(18, 6)
+  maximo            Decimal?        @db.Decimal(18, 6)
+  // Sim/não: resposta que conta como aprovada. Escolha: opções publicadas e as aceitáveis.
+  esperada          Boolean?
+  opcoes            String[]
+  opcoesAceitas     String[]
+  // Texto (ou item sem regra objetiva): a qualidade depende de julgamento, então vai para a revisão humana.
+  revisaoHumana     Boolean         @default(false)
+  fotoMin           Int             @default(0)
+  fotoMax           Int             @default(0)
+  fotoInstrucao     String?
+  aplicabilidade    Aplicabilidade  @default(SETOR)
+  categoriaEquip    String?
+  // Exclusão explícita vence inclusão.
+  excluiEquipamento String[]
+
+  @@unique([versionId, ordem])
+}
+
+model Schedule {
+  id             String              @id @default(cuid())
+  templateId     String
+  template       ChecklistTemplate   @relation(fields: [templateId], references: [id])
+  sectorId       String
+  sector         Sector              @relation(fields: [sectorId], references: [id])
+  recorrencia    Recorrencia
+  // 0 = domingo ... 6 = sábado (só para SEMANAL).
+  diasSemana     Int[]
+  dataPontual    String?
+  inicioHora     String
+  // Prazo menor ou igual ao início: termina no dia seguinte (virada da noite); o dia operacional é o do início.
+  prazoHora      String
+  fuso           String
+  // Vazio = equipe do setor inteira.
+  responsavelId  String?
+  inicioVigencia String
+  fimVigencia    String?
+  ativa          Boolean             @default(true)
+  criadoPor      String
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  excecoes       ScheduleException[]
+  execucoes      Execution[]
+
+  @@index([templateId])
+  @@index([sectorId])
+}
+
+model ScheduleException {
+  id         String   @id @default(cuid())
+  scheduleId String
+  schedule   Schedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  data       String
+  motivo     String?
+  criadoPor  String
+  createdAt  DateTime @default(now())
+
+  @@unique([scheduleId, data])
+}
+
+// A ocorrência é a própria execução: PREVISTA reserva (agenda, instante previsto); ABERTA congela o modelo.
+model Execution {
+  id                String           @id @default(cuid())
+  scheduleId        String?
+  schedule          Schedule?        @relation(fields: [scheduleId], references: [id])
+  pedidoChave       String?          @unique
+  sectorId          String
+  sector            Sector           @relation(fields: [sectorId], references: [id])
+  templateVersionId String?
+  templateVersion   TemplateVersion? @relation(fields: [templateVersionId], references: [id])
+  // Cópia do que valia na abertura: o modelo pode mudar depois sem mexer aqui.
+  codigo            String?
+  nomeModelo        String?
+  versaoModelo      Int?
+  diaOperacional    String
+  fuso              String
+  previstoEm        DateTime
+  prazoEm           DateTime
+  estado            EstadoExecucao   @default(PREVISTA)
+  responsavelId     String?
+  assumidaPor       String?
+  assumidaEm        DateTime?
+  abertaEm          DateTime?
+  enviadoEm         DateTime?
+  enviadoPor        String?
+  envioChave        String?          @unique
+  encerradoEm       DateTime?
+  atrasadaEm        DateTime?
+  canceladaEm       DateTime?
+  canceladaPor      String?
+  canceladaMotivo   String?
+  resumo            Json?
+  versao            Int              @default(1)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  itens             SnapshotItem[]
+  acoes             Action[]
+
+  @@unique([scheduleId, previstoEm])
+  @@index([estado, prazoEm])
+  @@index([sectorId, diaOperacional])
+}
+
+model SnapshotItem {
+  id                String             @id @default(cuid())
+  executionId       String
+  execution         Execution          @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  sourceItemId      String?
+  ordem             Int
+  nome              String
+  equipmentId       String?
+  equipamentoNome   String?
+  titulo            String
+  instrucao         String?
+  tipo              TipoItem
+  exigencia         Exigencia
+  unidade           String?
+  casas             Int                @default(0)
+  minimo            Decimal?           @db.Decimal(18, 6)
+  maximo            Decimal?           @db.Decimal(18, 6)
+  esperada          Boolean?
+  opcoes            String[]
+  opcoesAceitas     String[]
+  revisaoHumana     Boolean            @default(false)
+  fotoMin           Int                @default(0)
+  fotoMax           Int                @default(0)
+  fotoInstrucao     String?
+  aplicavel         Boolean            @default(true)
+  motivoInaplicavel String?
+  // Trava otimista da resposta: quem salva diz qual versão viu.
+  versaoResposta    Int                @default(0)
+  respostas         ResponseRevision[]
+  evidencias        Evidence[]
+  revisoes          Review[]
+  acao              Action?
+
+  @@unique([executionId, ordem])
+  @@index([equipmentId])
+}
+
+// Histórico completo das respostas; a corrente é a de maior versão (== SnapshotItem.versaoResposta).
+// Zero (inteiro 0), em branco (estado EM_BRANCO) e não se aplica (SnapshotItem.aplicavel = false) são coisas distintas.
+model ResponseRevision {
+  id             String         @id @default(cuid())
+  snapshotItemId String
+  snapshotItem   SnapshotItem   @relation(fields: [snapshotItemId], references: [id], onDelete: Cascade)
+  versao         Int
+  estado         EstadoResposta
+  booleano       Boolean?
+  texto          String?
+  escolha        String?
+  numero         Decimal?       @db.Decimal(18, 6)
+  unidade        String?
+  inteiro        Int?
+  observacao     String?
+  respondidoPor  String
+  respondidoEm   DateTime       @default(now())
+
+  @@unique([snapshotItemId, versao])
+}
+
+model Evidence {
+  id               String       @id @default(cuid())
+  snapshotItemId   String
+  snapshotItem     SnapshotItem @relation(fields: [snapshotItemId], references: [id], onDelete: Cascade)
+  versaoResposta   Int
+  chave            String       @unique
+  mime             String
+  tamanho          Int
+  hashSha256       String
+  enviadoPor       String
+  enviadoEm        DateTime     @default(now())
+  // Foto nova pedida pelo revisor: a anterior fica guardada, mas deixa de contar no veredito.
+  substituidaPorId String?
+  exemplo          Boolean      @default(false)
+  revisoes         Review[]
+
+  @@index([snapshotItemId])
+}
+
+model Review {
+  id               String       @id @default(cuid())
+  snapshotItemId   String
+  snapshotItem     SnapshotItem @relation(fields: [snapshotItemId], references: [id], onDelete: Cascade)
+  tipo             TipoRevisao
+  evidenceId       String?
+  evidence         Evidence?    @relation(fields: [evidenceId], references: [id])
+  versaoResposta   Int
+  decisao          Veredito?
+  // Veredito que as regras davam quando o revisor decidiu: o original nunca é apagado.
+  vereditoOriginal Veredito?
+  motivo           String?
+  instrucao        String?
+  destinatarioId   String?
+  atendidoEm       DateTime?
+  revisorId        String
+  em               DateTime     @default(now())
+
+  @@index([snapshotItemId, em])
+}
+
+model Action {
+  id             String           @id @default(cuid())
+  executionId    String
+  execution      Execution        @relation(fields: [executionId], references: [id])
+  snapshotItemId String           @unique
+  snapshotItem   SnapshotItem     @relation(fields: [snapshotItemId], references: [id])
+  titulo         String
+  problema       String
+  causa          String?
+  automatica     Boolean          @default(false)
+  responsavelId  String
+  prazoEm        DateTime
+  estado         EstadoAcao       @default(ABERTA)
+  abertaPor      String?
+  corretorId     String?
+  intervencao    String?
+  verificadaPor  String?
+  verificadaEm   DateTime?
+  versao         Int              @default(1)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  provas         ActionEvidence[]
+  eventos        ActionEvent[]
+
+  @@unique([executionId, snapshotItemId])
+  @@index([estado, prazoEm])
+}
+
+model ActionEvidence {
+  id         String    @id @default(cuid())
+  actionId   String
+  action     Action    @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  chave      String    @unique
+  mime       String
+  tamanho    Int
+  hashSha256 String
+  enviadoPor String
+  enviadoEm  DateTime  @default(now())
+  // Preenchido quando a prova entra num envio de correção.
+  usadaEm    DateTime?
+  exemplo    Boolean   @default(false)
+
+  @@index([actionId])
+}
+
+// Só se acrescenta. `chave` torna o reenvio técnico do mesmo passo idempotente.
+model ActionEvent {
+  id       String         @id @default(cuid())
+  actionId String
+  action   Action         @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  tipo     TipoEventoAcao
+  atorId   String?
+  texto    String?
+  de       EstadoAcao?
+  para     EstadoAcao
+  versao   Int
+  chave    String?
+  em       DateTime       @default(now())
+
+  @@unique([actionId, chave])
+  @@index([actionId, em])
 }

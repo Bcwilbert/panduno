@@ -2,6 +2,8 @@
 // Uso: npm run worker   (precisa de CENTER_DATABASE_URL, ADMIN_DATABASE_URL, IDENTITY_DATABASE_URL e das chaves)
 import "dotenv/config";
 import { enviarPendentes } from "../src/worker/emails";
+import { atualizarLojasDefasadas } from "../src/worker/atualizar-lojas";
+import { materializarTodasAsLojas } from "../src/worker/turnos";
 import { idDoWorker, processarProximo } from "../src/worker/processar";
 import { encerrarCentro } from "../src/worker/centro";
 import { prisma } from "../src/lib/db";
@@ -22,6 +24,8 @@ async function main() {
         continue;
       }
       await enviarPendentes();
+      for (const r of await atualizarLojasDefasadas()) console.log(`[worker] ${r.tenantId}: schema ${r.ok ? `na versão ${r.para}` : `não migrou (${r.erro})`}`);
+      for (const r of await materializarTodasAsLojas()) if (r.criadas || r.abertas || r.atrasadas) console.log(`[worker] ${r.tenantId}: ${r.criadas} prevista(s), ${r.abertas} aberta(s), ${r.atrasadas} atrasada(s)`);
     } catch (e) {
       console.error("[worker] erro no ciclo:", e instanceof Error ? e.message : e);
     }

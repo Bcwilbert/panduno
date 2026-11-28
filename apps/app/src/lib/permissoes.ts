@@ -26,7 +26,13 @@ export type Acao =
   | "equipamentos.gerir"
   | "checklist.publicar"
   | "checklist.executar"
+  | "modelos.ver"
+  | "agenda.ver"
+  | "turno.supervisionar"
+  | "revisao.ver"
   | "revisao.conferir"
+  | "planos.ver"
+  | "planos.abrir"
   | "chamados.ver_todos";
 
 export type Alvo = { setorId?: string };
@@ -58,9 +64,21 @@ export function pode(a: Ator, acao: Acao, alvo?: Alvo): boolean {
     case "checklist.executar":
       // "Se elegível": a elegibilidade (atribuição, setor) é checada onde a execução existe.
       return true;
+    case "modelos.ver":
+    case "agenda.ver":
+    case "turno.supervisionar":
+      return titular || gerente;
+    // Quem tem a permissão de revisão enxerga a fila inteira dos setores em que atua; decidir exige o setor do alvo.
+    case "revisao.ver":
+      return a.revisor && (titular || a.setorIds.length > 0);
     case "revisao.conferir":
       if (!a.revisor) return false;
       return titular || noSetor(a, alvo);
+    case "planos.ver":
+      return titular || a.setorIds.length > 0;
+    // Abrir plano de ação: gerente ou revisor autorizado, no setor da execução.
+    case "planos.abrir":
+      return titular || (gerente && noSetor(a, alvo)) || (a.revisor && noSetor(a, alvo));
     case "chamados.ver_todos":
       return titular;
   }
@@ -72,10 +90,14 @@ export function podeVerAssinaturaComLojaPausada(papel: Papel): boolean {
   return pode({ identityId: "", papel, revisor: false, setorIds: [] }, "assinatura.ver");
 }
 
-export type ItemMenu = "hoje" | "pessoas" | "setores" | "equipamentos" | "assinatura";
+export type ItemMenu = "hoje" | "revisao" | "planos" | "modelos" | "agenda" | "pessoas" | "setores" | "equipamentos" | "assinatura";
 
 export function menuPara(a: Ator): ItemMenu[] {
   const itens: ItemMenu[] = ["hoje"];
+  if (pode(a, "revisao.ver")) itens.push("revisao");
+  if (pode(a, "planos.ver")) itens.push("planos");
+  if (pode(a, "modelos.ver")) itens.push("modelos");
+  if (pode(a, "agenda.ver")) itens.push("agenda");
   if (pode(a, "pessoas.ver")) itens.push("pessoas");
   if (pode(a, "setores.ver")) itens.push("setores");
   if (pode(a, "equipamentos.ver")) itens.push("equipamentos");

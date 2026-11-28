@@ -21,7 +21,7 @@ test("matriz: colaborador não acessa Pessoas, Setores nem Equipamentos", () => 
   for (const a of ["pessoas.ver", "pessoas.convidar", "setores.ver", "setores.configurar", "equipamentos.ver"] as const) {
     assert.equal(pode(colab, a, { setorId: "cozinha" }), false, a);
   }
-  assert.deepEqual(menuPara(colab), ["hoje"]);
+  assert.deepEqual(menuPara(colab), ["hoje", "planos"], "o colaborador vê Hoje e os planos de ação do próprio setor, nada de gestão");
 });
 
 test("matriz: gerente configura só os setores delegados", () => {
@@ -76,4 +76,27 @@ test("loja pausada: só o titular consulta a assinatura; o rótulo do titular é
 
 test("senha mínima do produto é 8 caracteres", () => {
   assert.equal(SENHA_MINIMA, 8);
+});
+
+test("matriz (checklists): modelos e agenda são de gerente e titular; revisão exige a permissão; planos seguem o setor", () => {
+  for (const a of ["modelos.ver", "agenda.ver", "turno.supervisionar"] as const) {
+    assert.equal(pode(titular, a), true, a);
+    assert.equal(pode(gerente, a), true, a);
+    assert.equal(pode(colab, a), false, a);
+    assert.equal(pode(colabRevisor, a), false, a);
+  }
+  assert.equal(pode(colab, "revisao.ver"), false);
+  assert.equal(pode(colabRevisor, "revisao.ver"), true);
+  assert.equal(pode({ ...titular, revisor: true }, "revisao.ver"), true);
+  assert.equal(pode(titular, "revisao.ver"), false, "titular sem a permissão de revisão não vê a fila");
+  assert.equal(pode(colab, "planos.ver"), true);
+  assert.equal(pode({ ...colab, setorIds: [] }, "planos.ver"), false);
+  assert.equal(pode(colab, "planos.abrir", { setorId: "cozinha" }), false);
+  assert.equal(pode(colabRevisor, "planos.abrir", { setorId: "cozinha" }), true);
+  assert.equal(pode(colabRevisor, "planos.abrir", { setorId: "salao" }), false);
+  assert.equal(pode(gerente, "planos.abrir", { setorId: "cozinha" }), true);
+  assert.equal(pode(gerente, "planos.abrir", { setorId: "salao" }), false);
+  assert.equal(pode(titular, "planos.abrir", { setorId: "qualquer" }), true);
+  assert.deepEqual(menuPara(gerente), ["hoje", "planos", "modelos", "agenda", "pessoas", "setores", "equipamentos"]);
+  assert.deepEqual(menuPara({ ...gerente, revisor: true }).slice(0, 3), ["hoje", "revisao", "planos"]);
 });

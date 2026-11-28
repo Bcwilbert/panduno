@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconeAssinatura, IconeEquipamentos, IconeHoje, IconePessoas, IconeSetores } from "@/components/icones";
+import { IconeAgenda, IconeAssinatura, IconeEquipamentos, IconeHoje, IconeModelos, IconePessoas, IconePlanos, IconeRevisao, IconeSetores } from "@/components/icones";
 import type { ItemMenu } from "@/lib/permissoes";
 
 const ITENS: Record<ItemMenu, { href: string; rotulo: string; icone: React.ReactNode }> = {
   hoje: { href: "/", rotulo: "Hoje", icone: <IconeHoje /> },
+  revisao: { href: "/revisao", rotulo: "Revisão", icone: <IconeRevisao /> },
+  planos: { href: "/planos", rotulo: "Planos de ação", icone: <IconePlanos /> },
+  modelos: { href: "/modelos", rotulo: "Modelos de checklist", icone: <IconeModelos /> },
+  agenda: { href: "/agenda", rotulo: "Agenda", icone: <IconeAgenda /> },
   setores: { href: "/setores", rotulo: "Setores", icone: <IconeSetores /> },
   pessoas: { href: "/pessoas", rotulo: "Pessoas", icone: <IconePessoas /> },
   equipamentos: { href: "/equipamentos", rotulo: "Equipamentos", icone: <IconeEquipamentos /> },
@@ -15,7 +19,7 @@ const ITENS: Record<ItemMenu, { href: string; rotulo: string; icone: React.React
 
 // Ordem das telas de referência, não a de menuPara. `itens` já vem filtrado pelo servidor conforme o papel:
 // aqui só se esconde o que a pessoa não pode abrir. A barreira de verdade fica em cada página e ação.
-const ORDEM: ItemMenu[] = ["hoje", "setores", "pessoas", "equipamentos", "assinatura"];
+const ORDEM: ItemMenu[] = ["hoje", "revisao", "planos", "modelos", "agenda", "setores", "pessoas", "equipamentos", "assinatura"];
 
 export function NavLoja({ itens, variante }: { itens: ItemMenu[]; variante: "lateral" | "inferior" }) {
   const path = usePathname();

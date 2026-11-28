@@ -24,6 +24,39 @@ export const IconeEquipamentos = (p: Props) => (
 export const IconeAssinatura = (p: Props) => (
   <Svg {...p}><rect x="3.5" y="6" width="17" height="12" rx="2" /><path d="M3.5 10h17M7 14.5h3" /></Svg>
 );
+export const IconeRevisao = (p: Props) => (
+  <Svg {...p}><rect x="5.5" y="4.5" width="13" height="16" rx="2" /><path d="M9 4.5h6V7H9zM9 13.5l2 2 4-4" /></Svg>
+);
+export const IconePlanos = (p: Props) => (
+  <Svg {...p}><path d="M6 20.5v-16M6 5h11l-2.5 3.5L17 12H6" /></Svg>
+);
+export const IconeModelos = (p: Props) => (
+  <Svg {...p}><path d="M9 7h10M9 12h10M9 17h10M5 7h.1M5 12h.1M5 17h.1" /></Svg>
+);
+export const IconeAgenda = (p: Props) => (
+  <Svg {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></Svg>
+);
+export const IconeMaisMenu = (p: Props) => (
+  <Svg {...p} traco={p.traco ?? 3}><path d="M5 12h.1M12 12h.1M19 12h.1" /></Svg>
+);
+export const IconeAlerta = (p: Props) => (
+  <Svg {...p} tamanho={p.tamanho ?? 22} traco={p.traco ?? 2.4}><path d="M12 4.5l8.5 15h-17z" /><path d="M12 10.5v4M12 17.2v.1" /></Svg>
+);
+export const IconeCamera = (p: Props) => (
+  <Svg {...p} tamanho={p.tamanho ?? 18}><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z" /><circle cx="12" cy="13.5" r="3.2" /></Svg>
+);
+export const IconeRelogio = (p: Props) => (
+  <Svg {...p} tamanho={p.tamanho ?? 16} traco={p.traco ?? 2.4}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></Svg>
+);
+export const IconeX = (p: Props) => (
+  <Svg {...p} tamanho={p.tamanho ?? 20} traco={p.traco ?? 2.6}><path d="M6 6l12 12M18 6L6 18" /></Svg>
+);
+export const IconeInterrogacao = (p: Props) => (
+  <Svg {...p} tamanho={p.tamanho ?? 20} traco={p.traco ?? 2.6}><path d="M9.2 9a3 3 0 115 2c-.9.8-2.2 1.4-2.2 3M12 17.5v.1" /></Svg>
+);
+export const IconeSeta2 = (p: Props) => (
+  <Svg {...p} tamanho={p.tamanho ?? 20}><path d="M15 6l-6 6 6 6" /></Svg>
+);
 export const IconeSuporte = (p: Props) => (
   <Svg {...p}><path d="M4.5 5.5h15v10.5h-8l-4.5 3.5v-3.5h-2.5z" /></Svg>
 );
