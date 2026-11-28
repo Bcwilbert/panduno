@@ -29,6 +29,8 @@ COPY --from=build --chown=node:node /app/prisma-tenant ./prisma-tenant
 COPY --from=build --chown=node:node /app/prisma.config.ts /app/prisma.tenant.config.ts /app/package.json /app/tsconfig.json ./
 COPY --from=build --chown=node:node /app/scripts ./scripts
 COPY --from=build --chown=node:node /app/src ./src
+# Pasta das fotos privadas: o volume vazio herda dono e permissão daqui; sem isso nasce do root e o app (node) não grava.
+RUN mkdir -p /data/media && chown node:node /data/media
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]
