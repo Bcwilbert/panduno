@@ -1,0 +1,183 @@
+// Banco de identidade do produto (panduno_identity). Guarda quem é quem e a quais lojas cada pessoa
+// tem acesso. Nada operacional mora aqui: setores, equipamentos e o resto ficam no banco de cada loja.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/identity"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PapelLoja {
+  TITULAR
+  GERENTE
+  COLABORADOR
+}
+
+enum EstadoVinculo {
+  CONVIDADO
+  ATIVO
+  REMOVIDO
+}
+
+enum EstadoEmail {
+  PENDENTE
+  ENVIADO
+  FALHOU
+}
+
+// ---- Better Auth (modelName aponta para os nomes abaixo; sessão e cookie são só do produto) ----
+
+model AppIdentity {
+  id            String             @id
+  name          String
+  email         String             @unique
+  emailVerified Boolean            @default(false)
+  image         String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  sessions      AppSession[]
+  accounts      AppAccount[]
+  vinculos      TenantMembership[]
+
+  @@map("app_identity")
+}
+
+model AppSession {
+  id        String      @id
+  expiresAt DateTime
+  token     String      @unique
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      AppIdentity @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("app_session")
+}
+
+model AppAccount {
+  id                    String      @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  AppIdentity @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  @@index([userId])
+  @@map("app_account")
+}
+
+model AppVerification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("app_verification")
+}
+
+// ---- Vínculo pessoa x loja ----
+
+// Uma pessoa tem no máximo um vínculo por loja. O tenantId é o id opaco do TenantRegistry do Center.
+model TenantMembership {
+  id         String        @id @default(cuid())
+  tenantId   String
+  identityId String
+  identity   AppIdentity   @relation(fields: [identityId], references: [id], onDelete: Cascade)
+  papel      PapelLoja
+  // Permissão operacional de revisão: pode ser dada a um gerente (ou ao titular).
+  revisor    Boolean       @default(false)
+  estado     EstadoVinculo @default(CONVIDADO)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@unique([tenantId, identityId])
+  @@index([identityId])
+}
+
+// Convite de uso único com expiração. O link leva o token em claro; aqui fica só o sha256.
+model TenantInvite {
+  id                  String    @id @default(cuid())
+  tenantId            String
+  email               String
+  nome                String
+  papel               PapelLoja
+  revisor             Boolean   @default(false)
+  // Setores (ids do banco da loja) que a pessoa recebe ao aceitar. Validados de novo no aceite.
+  setorIds            String[]
+  tokenHash           String    @unique
+  expiraEm            DateTime
+  usadoEm             DateTime?
+  revogadoEm          DateTime?
+  criadoPorIdentityId String?
+  // Convites gerados pelo provisionamento usam esta chave: refazer o passo não cria outro convite.
+  chaveIdempotencia   String?   @unique
+  createdAt           DateTime  @default(now())
+
+  @@index([tenantId, email])
+}
+
+// ---- Registro privado de conexões e projeções para a loja ----
+
+// Como chegar ao banco de cada loja. A senha da role de execução fica cifrada (AES-256-GCM).
+model TenantConnection {
+  tenantId      String   @id
+  host          String
+  port          Int
+  dbName        String
+  roleName      String
+  passwordEnc   String
+  schemaVersion String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// Cópia de leitura do que o Center decidiu sobre a loja (plano, teste, módulos, política aceita).
+// O produto nunca consulta o banco do Center; o worker atualiza esta projeção.
+model TenantProjection {
+  tenantId         String    @id
+  nomeLoja         String
+  statusLoja       String
+  planoNome        String?
+  assinaturaStatus String?
+  trialFim         DateTime?
+  fidelidadeAte    DateTime?
+  modulos          Json      @default("[]")
+  politica         Json?
+  politicaAceitaEm DateTime?
+  atualizadoEm     DateTime  @default(now()) @updatedAt
+}
+
+// Outbox de e-mail: o convite é gravado junto com o passo do provisionamento e enviado depois.
+model EmailOutbox {
+  id                String      @id @default(cuid())
+  tenantId          String?
+  tipo              String
+  para              String
+  assunto           String
+  // Apagado depois do envio: o corpo carrega o link com o token em claro.
+  corpo             String
+  chaveIdempotencia String      @unique
+  status            EstadoEmail @default(PENDENTE)
+  tentativas        Int         @default(0)
+  ultimoErro        String?
+  createdAt         DateTime    @default(now())
+  enviadoEm         DateTime?
+
+  @@index([status, createdAt])
+}

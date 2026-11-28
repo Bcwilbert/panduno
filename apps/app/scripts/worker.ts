@@ -1,0 +1,34 @@
+// Worker do produto: consome os ProvisioningJob do Center e esvazia a outbox de e-mails.
+// Uso: npm run worker   (precisa de CENTER_DATABASE_URL, ADMIN_DATABASE_URL, IDENTITY_DATABASE_URL e das chaves)
+import "dotenv/config";
+import { enviarPendentes } from "../src/worker/emails";
+import { idDoWorker, processarProximo } from "../src/worker/processar";
+import { encerrarCentro } from "../src/worker/centro";
+import { prisma } from "../src/lib/db";
+
+const INTERVALO_MS = Number(process.env.WORKER_INTERVALO_MS ?? 3000);
+let parar = false;
+for (const sinal of ["SIGINT", "SIGTERM"] as const) process.on(sinal, () => (parar = true));
+
+const dorme = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function main() {
+  console.log(`[worker] ${idDoWorker} no ar`);
+  while (!parar) {
+    try {
+      const r = await processarProximo();
+      if (r) {
+        console.log(`[worker] ${r.tenantId}: ${r.ok ? "loja pronta" : `falhou (${r.erro}); nova tentativa agendada`}`);
+        continue;
+      }
+      await enviarPendentes();
+    } catch (e) {
+      console.error("[worker] erro no ciclo:", e instanceof Error ? e.message : e);
+    }
+    await dorme(INTERVALO_MS);
+  }
+  await encerrarCentro();
+  await prisma.$disconnect();
+}
+
+void main();

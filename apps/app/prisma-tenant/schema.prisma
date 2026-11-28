@@ -1,0 +1,67 @@
+// Banco operacional de UMA loja. O mesmo schema é aplicado em cada banco (panduno_t_<id>), por
+// migrações SQL versionadas em prisma-tenant/migrations, aplicadas pelo worker (src/lib/tenant/migrar.ts).
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/tenant"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Sector {
+  id           String         @id @default(cuid())
+  nome         String         @unique
+  ativo        Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  membros      SectorMember[]
+  equipamentos Equipment[]
+}
+
+model Equipment {
+  id        String   @id @default(cuid())
+  nome      String
+  // Ex.: geladeira, freezer, forno. Usado depois para aplicar itens de checklist por equipamento.
+  categoria String
+  sectorId  String?
+  sector    Sector?  @relation(fields: [sectorId], references: [id], onDelete: SetNull)
+  ativo     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sectorId])
+}
+
+// identityId é o id da pessoa no banco de identidade. Sem chave estrangeira entre bancos: o vínculo
+// é reconciliado por id estável, e desativar a pessoa não apaga a autoria histórica.
+model SectorMember {
+  id         String   @id @default(cuid())
+  sectorId   String
+  sector     Sector   @relation(fields: [sectorId], references: [id], onDelete: Cascade)
+  identityId String
+  createdAt  DateTime @default(now())
+
+  @@unique([sectorId, identityId])
+  @@index([identityId])
+}
+
+model TenantSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// Trilha da operação da loja: quem fez o quê. Só se acrescenta; nunca se edita.
+model AuditTrail {
+  id         String   @id @default(cuid())
+  atorId     String?
+  acao       String
+  entidade   String
+  entidadeId String?
+  detalhe    Json?
+  em         DateTime @default(now())
+
+  @@index([entidade, entidadeId])
+  @@index([em])
+}

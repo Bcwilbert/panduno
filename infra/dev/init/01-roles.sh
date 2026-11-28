@@ -13,4 +13,8 @@ CREATE DATABASE panduno OWNER panduno_center;
 CREATE DATABASE panduno_identity OWNER panduno_identity;
 REVOKE CONNECT ON DATABASE panduno FROM PUBLIC;
 REVOKE CONNECT ON DATABASE panduno_identity FROM PUBLIC;
+-- O banco de manutenção também: senão qualquer role de loja entraria por ele. Só o provisionamento precisa.
+REVOKE CONNECT ON DATABASE postgres FROM PUBLIC;
+REVOKE CONNECT ON DATABASE template1 FROM PUBLIC;
+GRANT CONNECT ON DATABASE postgres TO panduno_prov;
 SQL
