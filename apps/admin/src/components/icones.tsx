@@ -57,6 +57,12 @@ export const IconeAssinaturas = (p: Props) => (
     <path d="M7 14.5h4" />
   </Svg>
 );
+export const IconeChamados = (p: Props) => (
+  <Svg {...p}>
+    <path d="M4.5 4.5h15v11h-8l-4.5 3.5v-3.5h-2.5z" />
+    <path d="M8.5 8.5h7M8.5 11.5h4" />
+  </Svg>
+);
 export const IconeConfig = (p: Props) => (
   <Svg {...p}>
     <path d="M5 7h9M18 7h1M5 17h1M10 17h9" />

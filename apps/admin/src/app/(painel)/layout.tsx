@@ -16,8 +16,12 @@ export default async function PainelLayout({ children }: { children: React.React
   if (podeVer(r, "clientes")) itens.push("clientes");
   if (podeVer(r, "planos")) itens.push("planos");
   if (podeVer(r, "assinaturas")) itens.push("assinaturas");
+  if (podeVer(r, "chamados")) itens.push("chamados");
   if (podeVer(r, "usuarios") || podeVer(r, "pagamentos")) itens.push("config");
-  const leadsNovos = podeVer(r, "leads") ? await prisma.lead.count({ where: { status: "NOVO" } }) : 0;
+  const [leadsNovos, chamadosNaoLidos] = await Promise.all([
+    podeVer(r, "leads") ? prisma.lead.count({ where: { status: "NOVO" } }) : 0,
+    podeVer(r, "chamados") ? prisma.supportTicket.count({ where: { lidoPelaEquipeEm: null } }) : 0,
+  ]);
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
@@ -25,7 +29,7 @@ export default async function PainelLayout({ children }: { children: React.React
         <div className="flex flex-col gap-6 px-4 py-5 md:sticky md:top-0 md:h-screen">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo-horizontal-escuro.svg" alt="Panduno" className="h-[52px] self-start" />
-        <Menu itens={itens} leadsNovos={leadsNovos} />
+        <Menu itens={itens} leadsNovos={leadsNovos} chamadosNaoLidos={chamadosNaoLidos} />
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3 px-3.5">
             <Avatar nome={sessao.name} tamanho={38} />

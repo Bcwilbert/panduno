@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconeAssinaturas, IconeClientes, IconeConfig, IconeLeads, IconePainel, IconePlanos } from "@/components/icones";
+import { IconeAssinaturas, IconeChamados, IconeClientes, IconeConfig, IconeLeads, IconePainel, IconePlanos } from "@/components/icones";
 
 type Item = { href: string; rotulo: string; icone: React.ReactNode; badge?: number };
 
-export type ItemMenu = "painel" | "leads" | "clientes" | "planos" | "assinaturas" | "config";
+export type ItemMenu = "painel" | "leads" | "clientes" | "planos" | "assinaturas" | "chamados" | "config";
 
 const ICONES: Record<ItemMenu, { href: string; rotulo: string; icone: React.ReactNode }> = {
   painel: { href: "/", rotulo: "Painel", icone: <IconePainel /> },
@@ -14,6 +14,7 @@ const ICONES: Record<ItemMenu, { href: string; rotulo: string; icone: React.Reac
   clientes: { href: "/clientes", rotulo: "Clientes", icone: <IconeClientes /> },
   planos: { href: "/planos", rotulo: "Planos", icone: <IconePlanos /> },
   assinaturas: { href: "/assinaturas", rotulo: "Assinaturas", icone: <IconeAssinaturas /> },
+  chamados: { href: "/chamados", rotulo: "Chamados", icone: <IconeChamados /> },
   config: { href: "/configuracoes", rotulo: "Configurações", icone: <IconeConfig /> },
 };
 
@@ -39,9 +40,9 @@ function Link1({ item, path }: { item: Item; path: string }) {
 }
 
 // `itens` já vem filtrado pelo servidor conforme o perfil; `config` fica fixo no rodapé.
-export function Menu({ itens, leadsNovos }: { itens: ItemMenu[]; leadsNovos: number }) {
+export function Menu({ itens, leadsNovos, chamadosNaoLidos }: { itens: ItemMenu[]; leadsNovos: number; chamadosNaoLidos: number }) {
   const path = usePathname();
-  const principais = itens.filter((i) => i !== "config").map((i) => ({ ...ICONES[i], badge: i === "leads" ? leadsNovos : undefined }));
+  const principais = itens.filter((i) => i !== "config").map((i) => ({ ...ICONES[i], badge: i === "leads" ? leadsNovos : i === "chamados" ? chamadosNaoLidos : undefined }));
   const config = itens.includes("config") ? ICONES.config : null;
   return (
     <>
