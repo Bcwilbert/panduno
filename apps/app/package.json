@@ -14,6 +14,7 @@
     "worker": "tsx scripts/worker.ts",
     "test": "node --import tsx --test test/permissoes.test.ts test/storage.test.ts test/visual.test.ts test/checklists.test.ts",
     "demo": "tsx scripts/demo.ts",
+    "popular-loja-modelo": "tsx scripts/popular-loja-modelo.ts",
     "test:integracao": "sh scripts/testar.sh"
   },
   "dependencies": {

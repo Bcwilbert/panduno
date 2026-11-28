@@ -81,7 +81,7 @@ docker exec -it -e MODELO_TENANT_ID=lj_... -e MODELO_FUSO=America/Rio_Branco \
   $(docker ps -qf name=panduno_app) npm run popular-loja-modelo
 ```
 
-O script aceita o convite do titular (link lido da `EmailOutbox`), cria setores, equipamentos, colaboradores, modelos e agendas e imprime uma tabela papel / e-mail / senha. As senhas só existem no terminal: anote na hora. Pode rodar de novo sem duplicar; `MODELO_REDEFINIR_SENHAS=1` gera senhas novas para as contas existentes.
+O script aceita o convite do titular (link lido da `EmailOutbox`), cria setores, equipamentos, colaboradores, modelos e agendas e imprime uma tabela papel / e-mail / senha. As senhas só existem no terminal: anote na hora. Pode rodar de novo sem duplicar; contas que já existem mantêm a senha (para trocar, use a tela de Pessoas ou `definirSenha` de `scripts/comum/cenario.ts`).
 
 ## 7. Conferir
 
