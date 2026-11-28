@@ -11,37 +11,43 @@ import { MAX_ASSUNTO, MAX_TEXTO, ROTULO_TIPO, TIPOS, type Tipo } from "@/lib/cha
 
 // "Falar com o suporte" abre este diálogo por cima da página em que a pessoa está, em qualquer tela.
 // Um provedor só por tela: os botões (menu, rodapé, atalhos) chamam abrir() e o diálogo vive fora deles.
-const Ctx = createContext<(() => void) | null>(null);
+// `predefinido` abre o diálogo já com o tipo e o assunto escolhidos (ex.: "Quero conhecer o módulo X").
+type Predefinido = { tipo?: Tipo; assunto?: string };
+const Ctx = createContext<((p?: Predefinido) => void) | null>(null);
 
 export function SuporteProvider({ nomeLoja, children }: { nomeLoja: string; children: React.ReactNode }) {
   const [aberto, setAberto] = useState(false);
-  const abrir = useCallback(() => setAberto(true), []);
+  const [predefinido, setPredefinido] = useState<Predefinido>({});
+  const abrir = useCallback((p?: Predefinido) => {
+    setPredefinido(p ?? {});
+    setAberto(true);
+  }, []);
   return (
     <Ctx.Provider value={abrir}>
       {children}
       <Dialogo aberto={aberto} aoFechar={() => setAberto(false)} titulo="Falar com o suporte">
-        <Formulario nomeLoja={nomeLoja} aoFechar={() => setAberto(false)} />
+        <Formulario nomeLoja={nomeLoja} predefinido={predefinido} aoFechar={() => setAberto(false)} />
       </Dialogo>
     </Ctx.Provider>
   );
 }
 
-export function BotaoSuporte({ className, children, aoClicar }: { className: string; children: React.ReactNode; aoClicar?: () => void }) {
+export function BotaoSuporte({ className, children, aoClicar, predefinido }: { className: string; children: React.ReactNode; aoClicar?: () => void; predefinido?: Predefinido }) {
   const abrir = useContext(Ctx);
   // Sem provedor (tela sem loja) cai no e-mail: nunca deixa a pessoa sem caminho.
   if (!abrir) return <a href={hrefSuporte()} className={className}>{children}</a>;
   return (
-    <button type="button" className={className} aria-haspopup="dialog" onClick={() => { aoClicar?.(); abrir(); }}>
+    <button type="button" className={className} aria-haspopup="dialog" onClick={() => { aoClicar?.(); abrir(predefinido); }}>
       {children}
     </button>
   );
 }
 
-function Formulario({ nomeLoja, aoFechar }: { nomeLoja: string; aoFechar: () => void }) {
+function Formulario({ nomeLoja, predefinido, aoFechar }: { nomeLoja: string; predefinido: Predefinido; aoFechar: () => void }) {
   const router = useRouter();
   const id = useId();
-  const [tipo, setTipo] = useState<Tipo>("PROBLEMA");
-  const [assunto, setAssunto] = useState("");
+  const [tipo, setTipo] = useState<Tipo>(predefinido.tipo ?? "PROBLEMA");
+  const [assunto, setAssunto] = useState(predefinido.assunto ?? "");
   const [descricao, setDescricao] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");

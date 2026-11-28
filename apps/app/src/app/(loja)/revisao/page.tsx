@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 export default async function RevisaoPage({ searchParams }: { searchParams: Promise<{ e?: string; aba?: string }> }) {
-  const ctx = await exigirAcaoNaPagina("revisao.ver");
+  const ctx = await exigirAcaoNaPagina("revisao.ver", "CHECKLISTS");
   const { e: sel, aba } = await searchParams;
   const revisados = aba === "revisados";
   const execs = await carregarExecucoes(ctx, { estado: revisados ? "ENCERRADA" : "EM_REVISAO", enviadoEm: { not: null } });

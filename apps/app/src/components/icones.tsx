@@ -12,6 +12,9 @@ function Svg({ tamanho = 22, traco = 2, className, children }: Props & { childre
 export const IconeHoje = (p: Props) => (
   <Svg {...p}><rect x="4" y="5.5" width="16" height="14" rx="2" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /><path d="M9 14.5l2 2 4-4" /></Svg>
 );
+export const IconeInicio = (p: Props) => (
+  <Svg {...p}><path d="M4 11l8-6.5 8 6.5" /><path d="M6 9.5V19a1 1 0 001 1h3.5v-5.5h3V20H17a1 1 0 001-1V9.5" /></Svg>
+);
 export const IconePessoas = (p: Props) => (
   <Svg {...p}><circle cx="9" cy="8.5" r="3" /><path d="M3.5 19.5c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5" /><path d="M16 6.2a3 3 0 010 5.6M17.5 14.8c1.7.6 2.7 2.2 3 4.7" /></Svg>
 );
@@ -139,6 +142,9 @@ export const IconeBar = (p: Props) => (
 );
 export const IconeEstoque = (p: Props) => (
   <Svg {...p} tamanho={p.tamanho ?? 26}><path d="M4 8l8-4 8 4v8l-8 4-8-4z" /><path d="M4 8l8 4 8-4M12 12v8" /></Svg>
+);
+export const IconePrecificacao = (p: Props) => (
+  <Svg {...p} tamanho={p.tamanho ?? 26}><path d="M3.5 12.2V4.5a1 1 0 011-1h7.7a1 1 0 01.7.3l7.3 7.3a1 1 0 010 1.4l-7.4 7.4a1 1 0 01-1.4 0L3.8 12.9a1 1 0 01-.3-.7z" /><circle cx="8" cy="8" r="1.4" /></Svg>
 );
 export const IconeDelivery = (p: Props) => (
   <Svg {...p} tamanho={p.tamanho ?? 26}><circle cx="6.5" cy="16.5" r="2.5" /><circle cx="17.5" cy="16.5" r="2.5" /><path d="M9 16.5h6l-2.5-7H9M7 9.5H5M15.5 9.5L17.5 16" /></Svg>

@@ -90,7 +90,7 @@ export function HojeOperador({ hoje, filtro }: { hoje: Hoje; filtro: Filtro }) {
           </p>
         </section>
       )}
-      <Chips rotinas={rotinas} atual={filtro} base="/" />
+      <Chips rotinas={rotinas} atual={filtro} base="/checklists" />
       <div className="flex flex-col gap-4 lg:max-w-2xl">
         {turnos.map((t) => (
           <section key={t} className="flex flex-col gap-2.5">
@@ -192,7 +192,7 @@ export function HojeGerente({ hoje, filtro, ind, precisa }: { hoje: Hoje; filtro
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
         <section className="flex min-w-0 flex-col gap-3" aria-label="Rotinas de hoje">
           <h2 className="text-[21px] lg:text-[22px]">Rotinas de hoje</h2>
-          <Chips rotinas={hoje.rotinas} atual={filtro} base="/" />
+          <Chips rotinas={hoje.rotinas} atual={filtro} base="/checklists" />
           {lista.length === 0 && <p className="cartao text-[15px]">{hoje.rotinas.length === 0 ? "Nenhuma rotina para hoje. Confira a Agenda: sem agenda ativa, nada abre." : "Nenhuma rotina neste filtro."}</p>}
           <div className="hidden overflow-hidden rounded-3xl border-2 border-borda bg-white lg:block">
             {lista.length > 0 && (

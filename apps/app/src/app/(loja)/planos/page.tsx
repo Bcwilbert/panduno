@@ -29,7 +29,7 @@ function Estado({ a, agora }: { a: AcaoView; agora: Date }) {
 }
 
 export default async function PlanosPage({ searchParams }: { searchParams: Promise<{ p?: string; aba?: string }> }) {
-  const ctx = await exigirAcaoNaPagina("planos.ver");
+  const ctx = await exigirAcaoNaPagina("planos.ver", "CHECKLISTS");
   const { p, aba: abaQ } = await searchParams;
   const aba: Aba = abaQ === "conferir" || abaQ === "concluidos" ? abaQ : "abertos";
   const agora = new Date();

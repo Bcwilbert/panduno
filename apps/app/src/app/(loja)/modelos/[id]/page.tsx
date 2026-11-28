@@ -7,7 +7,7 @@ import { publicar, salvar } from "../actions";
 export const metadata = { title: "Modelo de checklist" };
 
 export default async function ModeloPage({ params }: { params: Promise<{ id: string }> }) {
-  const ctx = await exigirAcaoNaPagina("modelos.ver");
+  const ctx = await exigirAcaoNaPagina("modelos.ver", "CHECKLISTS");
   const { id } = await params;
   const m = await obterModelo(ctx, id);
   if (!m) notFound();

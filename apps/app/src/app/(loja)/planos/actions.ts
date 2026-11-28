@@ -8,7 +8,7 @@ import { abrirAcao, devolverAcao, enviarCorrecao, iniciarAcao, reatribuirAcao, v
 const atualizar = () => {
   revalidatePath("/planos");
   revalidatePath("/revisao");
-  revalidatePath("/");
+  revalidatePath("/checklists");
 };
 
 export async function abrir(_: Estado, form: FormData): Promise<Estado> {

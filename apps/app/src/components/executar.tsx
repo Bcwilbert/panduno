@@ -140,7 +140,7 @@ export function Executar(props: {
   const cab = (centro: string, direita: React.ReactNode) => (
     <header className="lg:border-b lg:border-linha lg:bg-white">
       <div className="mx-auto flex h-16 w-full max-w-[1120px] items-center gap-3 px-5 lg:h-[72px] lg:px-0">
-        <Link href="/" aria-label="Sair e continuar depois" className="flex h-11 w-11 flex-none items-center justify-center rounded-xl text-espresso lg:hidden"><IconeX tamanho={24} /></Link>
+        <Link href="/checklists" aria-label="Sair e continuar depois" className="flex h-11 w-11 flex-none items-center justify-center rounded-xl text-espresso lg:hidden"><IconeX tamanho={24} /></Link>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo-horizontal.svg" alt="Panduno" className="hidden h-12 w-[154px] lg:block" />
         <div className="min-w-0 flex-1 text-center">
@@ -162,7 +162,7 @@ export function Executar(props: {
     return (
       <Moldura>
         <div className="mx-auto flex min-h-screen w-full max-w-[640px] flex-col gap-4 px-5 pb-6 pt-4">
-          <Link href="/" className="link-texto -ml-1 self-start text-[15px] no-underline"><span className="rotate-180"><IconeSeta tamanho={18} /></span>Hoje</Link>
+          <Link href="/checklists" className="link-texto -ml-1 self-start text-[15px] no-underline"><span className="rotate-180"><IconeSeta tamanho={18} /></span>Hoje</Link>
           <div className="flex flex-col gap-2">
             <p className="text-sm font-semibold text-suave">{props.setor} · {props.turno}</p>
             <h1 className="text-[30px] leading-tight">{props.nome}</h1>
@@ -209,7 +209,7 @@ export function Executar(props: {
     const faltam = itens.filter((i) => i.obrigatorio && !(local[i.id].estado === "salvo" || (i.tipo === "FOTO" && local[i.id].fotos.length > 0))).length;
     return (
       <Moldura>
-        {cab(`${props.setor} · até ${props.prazo}`, <Link href="/" className="hidden text-[15px] font-semibold underline underline-offset-4 lg:block">Sair e continuar depois</Link>)}
+        {cab(`${props.setor} · até ${props.prazo}`, <Link href="/checklists" className="hidden text-[15px] font-semibold underline underline-offset-4 lg:block">Sair e continuar depois</Link>)}
         {barra}
         <div className="mx-auto flex w-full max-w-[640px] flex-col gap-4 px-5 pb-8 pt-5 lg:max-w-[760px] lg:px-0">
           <div>
@@ -268,7 +268,7 @@ export function Executar(props: {
   const campoFoto = exigeFoto(i) && (
     <BlocoFoto key={i.id} item={i} fotos={l.fotos} executionId={id} aoMudar={(fotos) => muda(i.id, { fotos })} apagar={(fid) => acoes.apagarFoto(id, i.id, fid)} />
   );
-  const direita = <Link href="/" className="hidden text-[15px] font-semibold underline underline-offset-4 lg:block">Sair e continuar depois</Link>;
+  const direita = <Link href="/checklists" className="hidden text-[15px] font-semibold underline underline-offset-4 lg:block">Sair e continuar depois</Link>;
   return (
     <Moldura>
       {cab(`${props.setor} · até ${props.prazo} · item ${passo + 1} de ${total}`, <><span className="text-sm font-bold text-suave lg:hidden">{passo + 1} de {total}</span>{direita}</>)}
@@ -379,7 +379,7 @@ function Aviso({ titulo, texto }: { titulo: string; texto: string }) {
         <Simbolo tamanho={72} />
         <h1 className="text-[30px]">{titulo}</h1>
         <p className="text-[17px]">{texto}</p>
-        <Link href="/" className="btn-cta">Voltar para Hoje</Link>
+        <Link href="/checklists" className="btn-cta">Voltar para Hoje</Link>
       </div>
     </Moldura>
   );
@@ -533,7 +533,7 @@ function Enviado(props: { nome: string; saida: SaidaCliente; itens: ItemCliente[
           </section>
         )}
         <div className="mt-auto flex w-full flex-col items-center gap-3 pt-6">
-          <Link href="/" className="btn-cta btn-cta-lg w-full">Voltar para Hoje</Link>
+          <Link href="/checklists" className="btn-cta btn-cta-lg w-full">Voltar para Hoje</Link>
           <p className="text-[14px] text-suave">Agora a gerência confere as respostas e as fotos.</p>
         </div>
       </div>

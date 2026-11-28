@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { exigirLoja } from "@/lib/loja";
+import { exigirModulo } from "@/lib/loja";
 import { prisma } from "@/lib/db";
 import { pode } from "@/lib/permissoes";
 import { BotaoSuporte } from "@/components/suporte";
@@ -18,7 +18,7 @@ const lista = (nomes: string[]) => (nomes.length <= 1 ? (nomes[0] ?? "") : `${no
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 export default async function HojePage({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
-  const ctx = await exigirLoja();
+  const ctx = await exigirModulo("CHECKLISTS");
   const { f } = await searchParams;
   const filtro: Filtro = FILTROS.some((x) => x.v === f) ? (f as Filtro) : "todas";
   const gestor = pode(ctx.ator, "pessoas.ver");

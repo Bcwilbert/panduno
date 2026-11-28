@@ -28,7 +28,7 @@ export async function salvar(id: string, itemId: string, entrada: EntradaRespost
 export async function enviar(id: string, chave: string): Promise<Estado> {
   return agir(async () => {
     await enviarExecucao(await exigirLoja(), id, chave);
-    revalidatePath("/");
+    revalidatePath("/checklists");
     revalidatePath(`/executar/${id}`);
   });
 }

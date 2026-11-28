@@ -17,7 +17,7 @@ const NOMES_DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta",
 const dataBR = (d: string) => d.split("-").reverse().join("/");
 
 export default async function AgendaPage() {
-  const ctx = await exigirAcaoNaPagina("agenda.ver");
+  const ctx = await exigirAcaoNaPagina("agenda.ver", "CHECKLISTS");
   const [agendas, modelos, fuso] = await Promise.all([listarAgendas(ctx), listarModelos(ctx), fusoDaLoja(ctx)]);
   const publicados = modelos.filter((m) => m.estado === "ATIVO" && m.versaoPublicada && pode(ctx.ator, "checklist.publicar", { setorId: m.setorId }));
   const membros = await ctx.db.sectorMember.findMany({ where: { sectorId: { in: [...new Set(modelos.map((m) => m.setorId))] } } });

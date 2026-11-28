@@ -15,7 +15,7 @@ const semAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLo
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 export default async function ModelosPage({ searchParams }: { searchParams: Promise<{ q?: string; arquivados?: string }> }) {
-  const ctx = await exigirAcaoNaPagina("modelos.ver");
+  const ctx = await exigirAcaoNaPagina("modelos.ver", "CHECKLISTS");
   const { q = "", arquivados } = await searchParams;
   const [modelos, setores] = await Promise.all([listarModelos(ctx), listarSetores(ctx)]);
   const setoresGerenciaveis = setores.filter((s) => s.ativo && pode(ctx.ator, "checklist.publicar", { setorId: s.id }));

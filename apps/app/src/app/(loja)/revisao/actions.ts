@@ -8,7 +8,7 @@ import { decidirItem, pedirNovaFoto, registrarParecerFoto, tentarEncerrarRevisao
 const atualizar = () => {
   revalidatePath("/revisao");
   revalidatePath("/planos");
-  revalidatePath("/");
+  revalidatePath("/checklists");
 };
 
 export async function parecer(evidenceId: string, decisao: "PASSED" | "FAILED" | "INCONCLUSIVE", motivo?: string): Promise<Estado> {

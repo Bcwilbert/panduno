@@ -1,19 +1,28 @@
 import Link from "next/link";
 import type { ContextoLoja } from "@/lib/contexto";
-import { menuPara, pode, ROTULO_PAPEL } from "@/lib/permissoes";
+import { menuPara, modulosAcessiveis, pode, ROTULO_PAPEL, veTelaInicial } from "@/lib/permissoes";
+import { modulosContratados } from "@/lib/loja/assinatura";
 import { contarNaoLidos } from "@/lib/chamados/servico";
 import { Avatar, IniciaisLoja } from "@/components/avatar";
 import { IconeSair, IconeSetaBaixo, IconeSuporte, IconeTrocar } from "@/components/icones";
 import { BotaoSuporte, SuporteProvider } from "@/components/suporte";
 import { MenuConta } from "@/components/menu-conta";
-import { BarraInferior, NavAssinatura, NavChamados, NavLoja, type Contadores } from "@/components/nav-loja";
+import { AtalhosLoja, BarraInferior, NavAssinatura, NavChamados, NavLoja, type Contadores, type NavDados } from "@/components/nav-loja";
+import { SeletorModulo } from "@/components/seletor-modulo";
 import { Sair } from "@/components/sair";
 
 // Moldura das telas da loja. Computador: menu lateral claro. Celular: topo com a loja e o avatar, barra de baixo fixa.
-// O menu só esconde o que a pessoa não pode abrir; cada página e ação confere a permissão de novo no servidor.
+// O menu mostra as páginas do módulo em que a pessoa está (ou o nível da loja) e só esconde o que ela não pode abrir;
+// cada página e ação confere a permissão de novo no servidor.
 export async function CascaLoja({ ctx, varias, contadores = {}, children }: { ctx: ContextoLoja; varias: boolean; contadores?: Contadores; children: React.ReactNode }) {
-  const itens = menuPara(ctx.ator);
-  const principais = itens.filter((i) => i !== "assinatura");
+  const contratados = await modulosContratados(ctx.tenantId);
+  const acessiveis = modulosAcessiveis(ctx.ator, contratados);
+  const nav: NavDados = {
+    modulos: acessiveis.map((m) => ({ chave: m.chave, menu: menuPara(ctx.ator, m.chave) })),
+    loja: menuPara(ctx.ator, null).filter((i) => i !== "assinatura"),
+  };
+  // Seletor de módulo: só para quem passa pela tela inicial (titular, gerente, 2+ módulos). Colaborador com um módulo só não vê.
+  const seletor = acessiveis.length > 0 && veTelaInicial(ctx.ator, contratados) ? acessiveis.map((m) => ({ chave: m.chave, nome: m.nome, inicio: m.inicio })) : null;
   const verAssinatura = pode(ctx.ator, "assinatura.ver");
   const papel = `${ROTULO_PAPEL[ctx.papel]}${ctx.ator.revisor && ctx.papel !== "TITULAR" ? " · Revisor" : ""}`;
   const naoLidos = await contarNaoLidos(ctx.ator.identityId, ctx.tenantId);
@@ -45,8 +54,10 @@ export async function CascaLoja({ ctx, varias, contadores = {}, children }: { ct
           ) : (
             <div className="flex min-h-16 items-center gap-2.5 rounded-2xl border-2 border-borda bg-creme py-2.5 pl-3 pr-2.5">{cartaoLoja}</div>
           )}
-          <NavLoja itens={principais} contadores={contadores} variante="lateral" />
+          {seletor && <SeletorModulo modulos={seletor} variante="lateral" />}
+          <NavLoja nav={nav} contadores={contadores} />
           <div className="mt-auto flex flex-col gap-1 border-t-2 border-linha pt-3.5">
+            <AtalhosLoja nav={nav} />
             {verAssinatura && <NavAssinatura />}
             <NavChamados naoLidos={naoLidos} />
             <BotaoSuporte className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left font-semibold text-menu transition hover:bg-linha/60">
@@ -83,11 +94,16 @@ export async function CascaLoja({ ctx, varias, contadores = {}, children }: { ct
         )}
         <MenuConta {...dadosConta} />
       </header>
+      {seletor && (
+        <div className="mx-auto flex w-full max-w-[640px] flex-col px-5 pb-1 lg:hidden">
+          <SeletorModulo modulos={seletor} variante="topo" />
+        </div>
+      )}
 
       <main className={`min-w-0 flex-1 px-5 pt-2 lg:px-10 lg:pb-10 lg:pt-8 ${barraInferior ? "pb-28" : "pb-8"}`}>
         <div className="mx-auto flex w-full max-w-[640px] flex-col gap-4 lg:max-w-[1120px] lg:gap-6">{children}</div>
       </main>
-      {barraInferior && <BarraInferior itens={principais} contadores={contadores} conta={dadosConta} />}
+      {barraInferior && <BarraInferior nav={nav} contadores={contadores} conta={dadosConta} />}
     </div>
     </SuporteProvider>
   );

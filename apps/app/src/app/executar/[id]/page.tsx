@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { exigirLoja } from "@/lib/loja";
+import { exigirModulo } from "@/lib/loja";
 import { carregarExecucao } from "@/lib/loja/execucoes";
 import { rotinasDeHoje } from "@/lib/loja/hoje";
 import { nomesDe } from "@/lib/loja/escopo";
@@ -14,7 +14,7 @@ export const metadata = { title: "Executar checklist" };
 export const dynamic = "force-dynamic";
 
 export default async function ExecutarPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ item?: string }> }) {
-  const ctx = await exigirLoja();
+  const ctx = await exigirModulo("CHECKLISTS");
   const { id } = await params;
   const { item } = await searchParams;
   const e = await carregarExecucao(ctx, id);
