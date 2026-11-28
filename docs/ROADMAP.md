@@ -35,6 +35,8 @@ Entregas do PRD do ecossistema (seção 23):
 - [ ] Entrega 4: atendimento e piloto (acesso assistido, PWA, ensaios de operação)
 - [ ] Entrega 5: guia e evolução
 
+- [ ] Primeiro deploy do app com a **Loja Modelo** (loja real, sem Stripe, marcada na central): branch `deploy-producao`, passo a passo em `infra/kvm/DEPLOY-APP.md`
+
 Para colocar a Entrega 1 no ar: DNS `app.panduno.com.br`, rota no Traefik, `app.env` e `worker.env`, roles do Postgres, volume de mídia, cron do backup, SMTP, texto das condições no checkout (detalhes no relatório da entrega e em `docs/ARQUITETURA.md`).
 
 ## Fase 4: Maliá

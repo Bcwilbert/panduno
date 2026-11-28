@@ -121,4 +121,6 @@ Cada banco de loja tem `REVOKE CONNECT ... FROM PUBLIC` e uma role própria com 
 
 **Backup e restauração por loja**: `infra/kvm/backup-tenants.sh` e `restore-tenant.sh`; procedimento em `docs/BACKUP-LOJAS.md`.
 
+**Produção do app e Loja Modelo.** O app (`app.panduno.com.br`) e o worker rodam na mesma stack da central (`infra/stack.yml`, serviços `app` e `worker`, imagem `ghcr.io/bcwilbert/panduno-app`). O worker usa no Center a role `panduno_worker_center`, com GRANT só nas tabelas de loja (`infra/kvm/init-producao.sql`), e o provisionamento usa `panduno_prov` (sem superusuário). A **Loja Modelo** é um `Client` com `modelo = true`: loja real, sem assinatura Stripe, sempre `READY` (o passo `pronto` do worker não a suspende), com plano exibido "Loja modelo" e todos os módulos liberados com a origem de direito `MODELO`. A central a marca com o selo "Loja modelo" e a deixa fora de MRR, contadores e conversão. Passo a passo: `infra/kvm/DEPLOY-APP.md`.
+
 **Ambiente local**: `infra/dev/` (Postgres 16, app, worker). `infra/dev/demo.sh` roda a demonstração completa.
