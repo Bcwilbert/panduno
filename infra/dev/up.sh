@@ -15,6 +15,7 @@ if [ ! -f .env ]; then
     echo "CONNECTION_ENCRYPTION_KEY=$(openssl rand -base64 32)"
     echo "MEDIA_SIGNING_KEY=$(openssl rand -base64 32)"
     echo "SETTINGS_ENCRYPTION_KEY=$(openssl rand -base64 32)"
+    echo "DEMO_SENHA=demo-$(r)"
     echo "DEV_DB_PORT=$PORTA"
     echo "DEV_APP_PORT=3100"
     # Dentro da rede do compose (host "db").
@@ -29,6 +30,8 @@ if [ ! -f .env ]; then
   chmod 600 .env
   echo "Criei infra/dev/.env com senhas aleatórias (ignorado pelo git)."
 fi
+# .env criado antes da demonstração: acrescenta a senha das contas de demo.
+grep -q "^DEMO_SENHA=" .env || echo "DEMO_SENHA=demo-$(openssl rand -hex 16)" >> .env
 if [ "${1:-tudo}" = "db" ]; then
   docker compose up -d --wait db
 else

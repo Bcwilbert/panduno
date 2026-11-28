@@ -73,3 +73,52 @@ Em todo evento a central busca o estado atual da assinatura na Stripe em vez de 
 **Customer Portal.** O botão "Abrir portal do cliente" (página do cliente, OWNER/ADMIN) cria uma sessão do portal e abre/copia o link. A configuração do portal é criada pela API na primeira vez (faturas, trocar cartão, cancelar no fim do período) e o id fica em `Setting`.
 
 **Fora do escopo por ora.** Invoicing da Stripe para contratos especiais, emissão de NFS-e (a Stripe não emite nota no Brasil), Pix recorrente, Connect e os eventos de risco (disputa, reembolso, alerta de fraude).
+
+## Ecossistema: app do produto, banco por loja e worker (Entrega 1)
+
+```
+ Stripe -> webhook (Center) -> TenantRegistry + ProvisioningJob (banco do Center)
+                                         |
+                              worker (apps/app, scripts/worker.ts)
+                                         |  cria banco + role, migra, convida o titular
+              +--------------------------+--------------------------+
+              v                                                     v
+   panduno_identity (identidade)                     panduno_t_<id> (um por loja)
+   AppIdentity, TenantMembership, TenantInvite,      Sector, Equipment, SectorMember,
+   TenantConnection, TenantProjection, EmailOutbox   TenantSetting, AuditTrail
+              ^                                                     ^
+              +------------------ app.panduno.com.br ---------------+
+                       (apps/app: sessão -> vínculo -> registro de conexões -> pool da loja)
+```
+
+**Quem fala com quem.** O app do produto só conhece o banco de identidade e, por loja, a role de execução daquela loja. Ele nunca abre o banco do Center. Tudo que o produto precisa saber do lado comercial (plano, teste, módulos liberados, política aceita) chega por uma **projeção** (`TenantProjection`) que o worker grava. Só o worker tem `CENTER_DATABASE_URL` e `ADMIN_DATABASE_URL`.
+
+**Bancos e credenciais** (cluster Postgres único por enquanto; mover uma loja é trocar a linha de `TenantConnection`):
+
+| Banco | Dono / quem acessa | Conteúdo |
+|---|---|---|
+| `panduno` (Center) | role do Center; o worker lê e escreve só as tabelas de loja | leads, clientes, planos, assinaturas, `TenantRegistry`, `ProvisioningJob`, módulos, direitos, política comercial |
+| `panduno_identity` | role de identidade (app e worker) | quem é quem, vínculos pessoa x loja, convites, registro de conexões, projeções, outbox de e-mail |
+| `panduno_t_<hex do id>` | dono: role de provisionamento; execução: `panduno_app_<hex>` | operação de uma loja |
+
+Cada banco de loja tem `REVOKE CONNECT ... FROM PUBLIC` e uma role própria com `CONNECT` só nele, `NOSUPERUSER NOCREATEDB NOCREATEROLE`, limite de conexões e privilégios só de dados (SELECT/INSERT/UPDATE/DELETE), sem DDL e sem acesso a `_panduno_migracoes`. Os bancos fixos (`panduno`, `panduno_identity`, `postgres`, `template1`) também perdem o `CONNECT` público: o teste mostrou que, sem isso, qualquer role de loja entrava pelo banco `postgres`. A identidade de provisionamento/migração (`panduno_prov`: `CREATEDB CREATEROLE`, sem superusuário) é outra credencial, usada só pelo worker. A senha da role de cada loja é gerada uma vez, cifrada (AES-256-GCM, `CONNECTION_ENCRYPTION_KEY`) e guardada em `TenantConnection`; o Center guarda só o destino (`dbName`, `dbHost`, `schemaVersion`).
+
+**Caminho de uma requisição** (`src/lib/contexto.ts`, `src/lib/loja.ts`): sessão do Better Auth -> vínculo `ATIVO` na identidade -> estado da loja (preparando/pronta/suspensa) -> registro de conexões -> pool do banco daquela loja (`src/lib/tenant/pool.ts`: no máximo `TENANT_MAX_POOLS` pools por réplica, `TENANT_POOL_MAX` conexões cada, encerramento do ocioso e revalidação do registro a cada 30 s). O tenant escolhido (cookie `panduno_loja`) é só um palpite: sem vínculo ativo ele é ignorado (cookie) ou negado com mensagem única (parâmetro explícito). Mudar papel, setor ou remover alguém vale na próxima requisição, porque nada disso fica cacheado na sessão.
+
+**Identidade do produto.** Better Auth no banco `panduno_identity`, com as tabelas `app_identity`, `app_session`, `app_account`, `app_verification` e cookie de prefixo `panduno-app`, sem domínio (vale só em `app.panduno.com.br`). Não compartilha usuário, sessão nem cookie com o Center. Cadastro público desligado: a conta nasce no aceite do convite. Convite: token de 32 bytes (só o sha256 fica no banco), 7 dias, uso único (UPDATE condicional), reenvio revoga o anterior. Quem já tem conta precisa entrar com o e-mail do convite para aceitar.
+
+**Permissões** (`src/lib/permissoes.ts`, matriz da seção 07 do PRD): papéis `TITULAR`, `GERENTE`, `COLABORADOR` e a permissão `revisor`, independente do papel. Páginas e ações do servidor chamam `exigirAcao`; o menu só esconde link. `podeConferirCorrecao` compara a identidade real: quem fez a correção não a confere, mesmo acumulando papéis.
+
+**Provisionamento** (`src/worker/`): o webhook do Center grava `TenantRegistry` (id opaco `lj_<24 hex>`, único por cliente) e `ProvisioningJob` (chave única `provision:<tenantId>`) com `INSERT ... ON CONFLICT DO NOTHING`; evento repetido reencontra a mesma loja. O worker reserva o trabalho com `SELECT ... FOR UPDATE SKIP LOCKED` + reserva com prazo (reserva vencida volta à fila) e executa nove passos, cada um anotado em `ProvisioningStep` e idempotente: `criar_banco`, `criar_role`, `migrar`, `configuracoes_minimas`, `vinculo_titular`, `convite`, `marcador_saude`, `projetar_direitos`, `pronto`. Retoma do último passo confirmado; até 6 tentativas com espera crescente; depois `FAILED` e loja em `ERROR`, e um novo evento do Stripe recoloca na fila. No fim, reavalia a assinatura: se caiu durante a preparação a loja fica `SUSPENDED` em vez de `READY`. O e-mail de convite vai para `EmailOutbox` na mesma transação do convite; o envio real só liga com `EMAIL_ENVIO_ATIVO=true` e SMTP configurado, e o corpo (que traz o link) é apagado depois de enviado.
+
+**Migrações por loja** (`prisma-tenant/migrations`, `src/lib/tenant/migrar.ts`): SQL versionado, aplicado banco a banco pelo worker sob lock consultivo, uma transação por migração, registrado em `_panduno_migracoes` (nome + checksum; migração alterada depois de aplicada é recusada). A versão aplicada vai para `TenantRegistry.schemaVersion`. Para evoluir o schema: gerar nova pasta com `prisma migrate diff` e rodar o passo `migrar` nas lojas existentes (primeiro numa loja de teste, depois em lote; o passo é idempotente e reaplica os privilégios).
+
+**Direitos por módulo** (`apps/admin/src/lib/lojas.ts`): `Module` (CHECKLISTS, WHATSAPP) e `ModuleEntitlement` (origem TRIAL/PAGO, início, fim, estado). TRIALING concede Checklists e WhatsApp até o fim do teste; ACTIVE concede Checklists pago e expira o teste; PAST_DUE mantém; CANCELED revoga e suspende a loja. `Client.acessoLiberado` continua sendo recalculado como antes. O WhatsApp pago (adicional de R$ 19,90) fica para a Entrega 3.
+
+**Política comercial** (`apps/admin/src/lib/politica-comercial.ts`): `CommercialPolicy` versionada (v1 criada pela migração), `PolicyAcceptance` por contrato e funções puras `calcularMulta`, `teveAvisoPrevio` e `calcularRetencao`. `ExclusaoProgramada` só agenda e registra: nenhuma exclusão automática existe.
+
+**Mídia privada** (`src/lib/storage`): interface `ArmazenamentoPrivado`; implementação local em disco (`MEDIA_ROOT/<tenantId>/<chave>`, chaves validadas contra `..`) e URL assinada (HMAC, 60 s por padrão) servida por `/api/media/<tenantId>/<chave>` só depois de checar sessão + vínculo com a loja da URL. Trocar por S3/MinIO = nova classe implementando a interface em `armazenamento()`.
+
+**Backup e restauração por loja**: `infra/kvm/backup-tenants.sh` e `restore-tenant.sh`; procedimento em `docs/BACKUP-LOJAS.md`.
+
+**Ambiente local**: `infra/dev/` (Postgres 16, app, worker). `infra/dev/demo.sh` roda a demonstração completa.

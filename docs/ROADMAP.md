@@ -27,8 +27,15 @@
 - [ ] Eventos de risco (`charge.dispute.created`, `charge.refunded`, `radar.early_fraud_warning.created`)
 - [ ] Nota fiscal (NFS-e) e Invoicing da Stripe para contratos especiais: fora do escopo por ora
 
-## Fase 3: Sistema do cliente
-- [ ] App do cliente com o primeiro módulo: Checklists
+## Fase 3: Sistema do cliente (app.panduno.com.br)
+Entregas do PRD do ecossistema (seção 23):
+- [x] **Entrega 1, fundação** (branch `entrega-1-fundacao`, aguardando revisão e publicação): registro de lojas, banco PostgreSQL por loja, identidade própria do produto, papéis e setores, mídia privada, provisionamento por worker, backup e restauração por loja, política comercial configurável
+- [ ] Entrega 2: Checklists (modelos, agenda, execução móvel, fotos, revisão humana e ações corretivas)
+- [ ] Entrega 3: assinatura e avisos (itens por assinatura, aceite do adicional, WhatsApp)
+- [ ] Entrega 4: atendimento e piloto (acesso assistido, PWA, ensaios de operação)
+- [ ] Entrega 5: guia e evolução
+
+Para colocar a Entrega 1 no ar: DNS `app.panduno.com.br`, rota no Traefik, `app.env` e `worker.env`, roles do Postgres, volume de mídia, cron do backup, SMTP, texto das condições no checkout (detalhes no relatório da entrega e em `docs/ARQUITETURA.md`).
 
 ## Fase 4: Maliá
 - [ ] Chat no site que tira dúvidas sobre o sistema, os planos e o pagamento

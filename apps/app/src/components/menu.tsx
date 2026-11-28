@@ -13,11 +13,11 @@ const ITENS: Record<ItemMenu, { href: string; rotulo: string; icone: React.React
   assinatura: { href: "/assinatura", rotulo: "Minha assinatura", icone: <IconeAssinatura /> },
 };
 
-// `itens` já vem filtrado pelo servidor conforme o papel. No celular vira uma faixa rolável.
+// `itens` já vem filtrado pelo servidor conforme o papel. No celular os itens quebram em linhas, sem esconder nenhum.
 export function Menu({ itens }: { itens: ItemMenu[] }) {
   const path = usePathname();
   return (
-    <nav aria-label="Menu principal" className="-mx-1 flex gap-1 overflow-x-auto px-1 md:mx-0 md:flex-col md:overflow-visible md:px-0">
+    <nav aria-label="Menu principal" className="flex flex-wrap gap-1 md:flex-col md:flex-nowrap">
       {itens.map((i) => {
         const item = ITENS[i];
         const ativo = item.href === "/" ? path === "/" : path.startsWith(item.href);
@@ -26,7 +26,7 @@ export function Menu({ itens }: { itens: ItemMenu[] }) {
             key={i}
             href={item.href}
             aria-current={ativo ? "page" : undefined}
-            className={`flex h-12 shrink-0 items-center gap-3 rounded-xl px-3.5 transition ${
+            className={`flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 md:h-12 md:gap-3 md:px-3.5 transition ${
               ativo ? "bg-marfim font-semibold text-espresso" : "font-medium text-marfim hover:bg-marfim/10"
             }`}
           >

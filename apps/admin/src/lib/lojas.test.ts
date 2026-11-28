@@ -87,13 +87,13 @@ test("assinatura ativa vira direito pago e expira o teste; cancelada revoga e su
 
   const ativa = { ...sub, status: "active" as const, trialEnd: null };
   await processarEventoStripe(stripeSintetico([ativa]), eventoAssinatura("customer.subscription.updated", ativa));
-  let d = await prisma.moduleEntitlement.findMany({ where: { tenantId: loja.id }, include: { module: true } });
+  const d = await prisma.moduleEntitlement.findMany({ where: { tenantId: loja.id }, include: { module: true } });
   assert.deepEqual(d.filter((x) => x.estado === "ATIVO").map((x) => `${x.module.chave}:${x.origem}`), ["CHECKLISTS:PAGO"]);
 
   const cancelada = { ...sub, status: "canceled" as const };
   await processarEventoStripe(stripeSintetico([cancelada]), eventoAssinatura("customer.subscription.deleted", cancelada));
-  d = await prisma.moduleEntitlement.findMany({ where: { tenantId: loja.id } });
-  assert.equal(d.filter((x) => x.estado === "ATIVO").length, 0);
+  const depois = await prisma.moduleEntitlement.findMany({ where: { tenantId: loja.id } });
+  assert.equal(depois.filter((x) => x.estado === "ATIVO").length, 0);
   assert.equal((await prisma.tenantRegistry.findUniqueOrThrow({ where: { id: loja.id } })).status, "SUSPENDED");
   assert.equal((await prisma.client.findUniqueOrThrow({ where: { id: client.id } })).acessoLiberado, false);
 });
