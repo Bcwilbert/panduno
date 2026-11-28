@@ -59,3 +59,8 @@ GRANT SELECT, INSERT, UPDATE ON "ProvisioningStep" TO panduno_worker_center;
 -- Só leitura: dados do cliente, assinatura, plano, direitos por módulo e política aceita.
 GRANT SELECT ON "Client", "Subscription", "Plan", "Module", "ModuleEntitlement", "CommercialPolicy", "PolicyAcceptance" TO panduno_worker_center;
 -- Tudo o mais do Center (Setting com chaves da Stripe cifradas, User, Session, Lead...) continua fora do alcance dele.
+-- Chamados de suporte (migração 20261130100000_chamados_suporte do Center): o worker leva os chamados do app para cá e traz de volta
+-- as respostas e o status da equipe. UPDATE nos chamados e nas mensagens serve às bandeiras de cópia e ao status; os prints só entram.
+-- Essas tabelas só existem depois que a central migrou: rode este arquivo de novo logo depois de subir a central nova.
+GRANT SELECT, INSERT, UPDATE ON "SupportTicket", "SupportMessage" TO panduno_worker_center;
+GRANT SELECT, INSERT ON "SupportAttachment" TO panduno_worker_center;
