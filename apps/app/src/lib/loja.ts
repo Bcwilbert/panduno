@@ -1,17 +1,18 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSessao, type Sessao } from "@/lib/sessao";
 import { AcessoNegado, resolverContexto, type ContextoLoja, type Resolucao } from "@/lib/contexto";
-import { pode, type Acao, type Alvo } from "@/lib/permissoes";
+import { pode, podeVerAssinaturaComLojaPausada, type Acao, type Alvo, type Ator } from "@/lib/permissoes";
 
 export const COOKIE_LOJA = "panduno_loja";
 
-export async function lerResolucao(): Promise<{ sessao: Sessao; resolucao: Resolucao } | null> {
+export const lerResolucao = cache(async function lerResolucao(): Promise<{ sessao: Sessao; resolucao: Resolucao } | null> {
   const sessao = await getSessao();
   if (!sessao) return null;
   const escolhida = (await cookies()).get(COOKIE_LOJA)?.value ?? null;
   return { sessao, resolucao: await resolverContexto(sessao, escolhida) };
-}
+});
 
 // Para as páginas da loja: leva para login, seletor ou "preparando" quando for o caso.
 export async function exigirLoja(): Promise<ContextoLoja> {
@@ -38,4 +39,25 @@ export async function exigirAcaoNaPagina(acao: Acao): Promise<ContextoLoja> {
   const ctx = await exigirLoja();
   if (!pode(ctx.ator, acao)) redirect("/");
   return ctx;
+}
+
+// "Minha assinatura": com a loja pronta segue a regra normal (assinatura.ver). Com a loja suspensa, só o titular
+// entra, sem contexto de loja (nenhum banco da loja é aberto). Qualquer outro caso sai para a tela que já existia.
+export type AcessoAssinatura =
+  | { modo: "loja"; ctx: ContextoLoja }
+  | { modo: "pausada"; tenantId: string; nomeLoja: string; nomeUsuario: string; ator: Ator };
+
+export async function exigirAcessoAssinatura(): Promise<AcessoAssinatura> {
+  const r = await lerResolucao();
+  if (!r) redirect("/login");
+  const { resolucao, sessao } = r;
+  if (resolucao.tipo === "ok") {
+    if (!pode(resolucao.ctx.ator, "assinatura.ver")) redirect("/");
+    return { modo: "loja", ctx: resolucao.ctx };
+  }
+  if (resolucao.tipo === "suspensa" && podeVerAssinaturaComLojaPausada(resolucao.papel)) {
+    const ator: Ator = { identityId: sessao.identityId, papel: resolucao.papel, revisor: false, setorIds: [] };
+    return { modo: "pausada", tenantId: resolucao.tenantId, nomeLoja: resolucao.nomeLoja, nomeUsuario: sessao.nome, ator };
+  }
+  redirect(resolucao.tipo === "seletor" ? "/lojas" : "/preparando");
 }

@@ -31,7 +31,7 @@ export type Acao =
 
 export type Alvo = { setorId?: string };
 
-export const ROTULO_PAPEL: Record<Papel, string> = { TITULAR: "Titular", GERENTE: "Gerente", COLABORADOR: "Colaborador" };
+export const ROTULO_PAPEL: Record<Papel, string> = { TITULAR: "Responsável pela loja", GERENTE: "Gerente", COLABORADOR: "Colaborador" };
 
 const noSetor = (a: Ator, alvo?: Alvo) => !!alvo?.setorId && a.setorIds.includes(alvo.setorId);
 
@@ -64,6 +64,12 @@ export function pode(a: Ator, acao: Acao, alvo?: Alvo): boolean {
     case "chamados.ver_todos":
       return titular;
   }
+}
+
+// Único caminho aberto numa loja suspensa: o titular consulta "Minha assinatura" (só leitura) para saber o que
+// regularizar. Nada mais da loja abre. A delegação ao gerente mora no banco da loja, que aqui não é lido: gerente não entra.
+export function podeVerAssinaturaComLojaPausada(papel: Papel): boolean {
+  return pode({ identityId: "", papel, revisor: false, setorIds: [] }, "assinatura.ver");
 }
 
 export type ItemMenu = "hoje" | "pessoas" | "setores" | "equipamentos" | "assinatura";

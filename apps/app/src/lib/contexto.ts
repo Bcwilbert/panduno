@@ -28,8 +28,9 @@ export type Resolucao =
   | { tipo: "ok"; ctx: ContextoLoja }
   | { tipo: "seletor"; lojas: LojaDaPessoa[] }
   | { tipo: "sem_loja" }
-  | { tipo: "preparando"; nomeLoja: string }
-  | { tipo: "suspensa"; nomeLoja: string };
+  | { tipo: "preparando"; nomeLoja: string; tenantId: string }
+  // A suspensa carrega só o que o aviso e a tela "Minha assinatura" precisam: nunca abre o banco da loja.
+  | { tipo: "suspensa"; nomeLoja: string; tenantId: string; papel: PapelLoja };
 
 export async function lojasDaPessoa(identityId: string): Promise<LojaDaPessoa[]> {
   const vinculos = await prisma.tenantMembership.findMany({ where: { identityId, estado: "ATIVO" }, orderBy: { createdAt: "asc" } });
@@ -59,8 +60,8 @@ export async function resolverContexto(
     if (lojas.length > 1) return { tipo: "seletor", lojas };
     alvo = lojas[0];
   }
-  if (alvo.status === "PREPARING") return { tipo: "preparando", nomeLoja: alvo.nome };
-  if (alvo.status !== "READY") return { tipo: "suspensa", nomeLoja: alvo.nome };
+  if (alvo.status === "PREPARING") return { tipo: "preparando", nomeLoja: alvo.nome, tenantId: alvo.tenantId };
+  if (alvo.status !== "READY") return { tipo: "suspensa", nomeLoja: alvo.nome, tenantId: alvo.tenantId, papel: alvo.papel };
 
   const db = await bancoDaLoja(alvo.tenantId);
   const [vinculo, setores, delegacao] = await Promise.all([
@@ -79,4 +80,15 @@ export async function resolverContexto(
     tipo: "ok",
     ctx: { tenantId: alvo.tenantId, nomeLoja: alvo.nome, nomeUsuario: pessoa.nome, email: pessoa.email, papel: vinculo.papel, ator, db },
   };
+}
+
+// Setores onde a pessoa trabalha numa loja pronta, para o seletor de lojas. Falha na loja só omite a lista.
+export async function setoresDaPessoa(tenantId: string, identityId: string): Promise<string[]> {
+  try {
+    const db = await bancoDaLoja(tenantId);
+    const m = await db.sectorMember.findMany({ where: { identityId, sector: { ativo: true } }, select: { sector: { select: { nome: true } } } });
+    return m.map((x) => x.sector.nome).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  } catch {
+    return [];
+  }
 }
