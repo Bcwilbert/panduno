@@ -35,7 +35,7 @@ export async function CascaLoja({ ctx, varias, contadores = {}, children }: { ct
     <SuporteProvider nomeLoja={ctx.nomeLoja}>
     <div className="flex min-h-screen flex-col lg:flex-row">
       <aside className="hidden w-[272px] flex-none border-r-2 border-linha bg-white lg:block">
-        <div className="sticky top-0 flex h-screen flex-col gap-[18px] px-4 pb-4 pt-5">
+        <div className="sticky top-0 flex h-screen flex-col gap-[18px] overflow-y-auto px-4 pb-4 pt-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-horizontal.svg" alt="Panduno" className="-ml-0.5 h-12 w-[154px] self-start" />
           {varias ? (

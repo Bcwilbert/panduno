@@ -34,7 +34,7 @@ export default async function ChamadoPage({ params }: { params: Promise<{ id: st
       </div>
       <Cabecalho titulo={tituloDoChamado(t.assunto, t.mensagens[0]?.texto ?? "")} subtitulo={`${codigoDoChamado(t.numero)} · ${ROTULO_TIPO_CHAMADO[t.tipo]}`}>
         <Pill tom={info.tom} className="h-8">{info.rotulo}</Pill>
-        <MudarStatus id={t.id} status={t.status} />
+        <MudarStatus key={t.status} id={t.id} status={t.status} />
       </Cabecalho>
 
       <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
