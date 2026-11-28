@@ -25,7 +25,7 @@ export async function GET() {
     loja: { id: ctx.tenantId, nome: ctx.nomeLoja },
     papel: ctx.papel,
     revisor: ctx.ator.revisor,
-    menu: menuPara(ctx.ator),
+    menu: [...menuPara(ctx.ator, "CHECKLISTS"), ...menuPara(ctx.ator, null)],
     permissoes: Object.fromEntries(ACOES.map((a) => [a, pode(ctx.ator, a)])),
   });
 }

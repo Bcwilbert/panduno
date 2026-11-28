@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { menuPara, pode, podeConferirCorrecao, podeConvidar, podeVerAssinaturaComLojaPausada, ROTULO_PAPEL, type Ator } from "../src/lib/permissoes";
+import { cartoesDeModulos, menuPara, moduloDireto, modulosAcessiveis, pode, veTelaInicial, podeConferirCorrecao, podeConvidar, podeVerAssinaturaComLojaPausada, ROTULO_PAPEL, type Ator } from "../src/lib/permissoes";
+import { moduloDaRota } from "../src/lib/modulos";
 import { SENHA_MINIMA } from "../src/lib/auth-config";
 
 const titular: Ator = { identityId: "t", papel: "TITULAR", revisor: false, setorIds: [] };
@@ -21,7 +22,7 @@ test("matriz: colaborador não acessa Pessoas, Setores nem Equipamentos", () => 
   for (const a of ["pessoas.ver", "pessoas.convidar", "setores.ver", "setores.configurar", "equipamentos.ver"] as const) {
     assert.equal(pode(colab, a, { setorId: "cozinha" }), false, a);
   }
-  assert.deepEqual(menuPara(colab), ["hoje", "planos"], "o colaborador vê Hoje e os planos de ação do próprio setor, nada de gestão");
+  assert.deepEqual(menuPara(colab, "CHECKLISTS"), ["hoje", "planos"], "o colaborador vê Hoje e os planos de ação do próprio setor, nada de gestão");
 });
 
 test("matriz: gerente configura só os setores delegados", () => {
@@ -97,6 +98,45 @@ test("matriz (checklists): modelos e agenda são de gerente e titular; revisão 
   assert.equal(pode(gerente, "planos.abrir", { setorId: "cozinha" }), true);
   assert.equal(pode(gerente, "planos.abrir", { setorId: "salao" }), false);
   assert.equal(pode(titular, "planos.abrir", { setorId: "qualquer" }), true);
-  assert.deepEqual(menuPara(gerente), ["hoje", "planos", "modelos", "agenda", "pessoas", "setores", "equipamentos"]);
-  assert.deepEqual(menuPara({ ...gerente, revisor: true }).slice(0, 3), ["hoje", "revisao", "planos"]);
+  assert.deepEqual(menuPara(gerente, "CHECKLISTS"), ["hoje", "planos", "modelos", "agenda"]);
+  assert.deepEqual(menuPara(gerente, null), ["pessoas", "setores", "equipamentos"]);
+  assert.deepEqual(menuPara({ ...gerente, revisor: true }, "CHECKLISTS").slice(0, 3), ["hoje", "revisao", "planos"]);
+});
+
+test("módulos: colaborador só acessa o que está contratado e construído; módulo em breve nunca é acessível", () => {
+  assert.deepEqual(modulosAcessiveis(colab, ["CHECKLISTS", "WHATSAPP"]).map((m) => m.chave), ["CHECKLISTS"]);
+  assert.deepEqual(modulosAcessiveis(colab, []).map((m) => m.chave), []);
+  assert.deepEqual(modulosAcessiveis(titular, ["CHECKLISTS", "ESTOQUE"]).map((m) => m.chave), ["CHECKLISTS"], "Estoque ainda não foi construído");
+});
+
+test("módulos: titular e gerente passam pela tela inicial; colaborador com um módulo só entra direto", () => {
+  assert.equal(veTelaInicial(titular, ["CHECKLISTS"]), true);
+  assert.equal(veTelaInicial(gerente, ["CHECKLISTS"]), true);
+  assert.equal(veTelaInicial(colab, ["CHECKLISTS"]), false);
+  assert.equal(moduloDireto(colab, ["CHECKLISTS"])?.inicio, "/checklists");
+  assert.equal(moduloDireto(titular, ["CHECKLISTS"]), null);
+  assert.equal(veTelaInicial(colab, []), true, "sem nenhum módulo a pessoa cai na tela inicial, que explica");
+});
+
+test("módulos: vitrine mostra Não contratado e Em breve só para titular e gerente", () => {
+  const estados = (a: Ator, c: string[]) => cartoesDeModulos(a, c).map((x) => `${x.modulo.chave}:${x.estado}`);
+  assert.deepEqual(estados(titular, ["CHECKLISTS"]), ["CHECKLISTS:CONTRATADO", "ESTOQUE:EM_BREVE", "PRODUCAO:EM_BREVE", "PRECIFICACAO:EM_BREVE"]);
+  assert.deepEqual(estados(gerente, []), ["CHECKLISTS:NAO_CONTRATADO", "ESTOQUE:EM_BREVE", "PRODUCAO:EM_BREVE", "PRECIFICACAO:EM_BREVE"]);
+  assert.deepEqual(estados(colab, []), [], "colaborador nunca vê Não contratado");
+  assert.deepEqual(estados(colab, ["CHECKLISTS"]), ["CHECKLISTS:CONTRATADO"]);
+});
+
+test("módulos: WHATSAPP não é módulo de tela e as rotas pertencem ao módulo certo", () => {
+  assert.ok(!cartoesDeModulos(titular, ["WHATSAPP"]).some((c) => c.modulo.chave === ("WHATSAPP" as string)));
+  for (const r of ["/checklists", "/revisao", "/planos", "/modelos/abc", "/agenda", "/executar/x"]) assert.equal(moduloDaRota(r)?.chave, "CHECKLISTS", r);
+  for (const r of ["/", "/setores", "/pessoas", "/assinatura", "/chamados/1"]) assert.equal(moduloDaRota(r), null, r);
+});
+
+test("menu por módulo: dentro de Checklists só as páginas dele; o nível da loja tem as dela", () => {
+  assert.deepEqual(menuPara(titular, "CHECKLISTS"), ["hoje", "planos", "modelos", "agenda"]);
+  assert.deepEqual(menuPara({ ...titular, revisor: true }, "CHECKLISTS"), ["hoje", "revisao", "planos", "modelos", "agenda"]);
+  assert.deepEqual(menuPara(titular, null), ["pessoas", "setores", "equipamentos", "assinatura"]);
+  assert.deepEqual(menuPara(colab, null), []);
+  assert.deepEqual(menuPara({ ...gerente, gerenteConsultaAssinatura: true }, null), ["pessoas", "setores", "equipamentos", "assinatura"]);
+  assert.deepEqual(menuPara(titular, "ESTOQUE"), [], "módulo sem páginas não inventa menu");
 });

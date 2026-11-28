@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { prisma } from "@/lib/db";
 import type { ContextoLoja } from "@/lib/contexto";
 import { AcessoNegado } from "@/lib/contexto";
@@ -18,3 +19,9 @@ export async function modulosDaLoja(ctx: ContextoLoja) {
   const p = await prisma.tenantProjection.findUnique({ where: { tenantId: ctx.tenantId }, select: { modulos: true } });
   return ((p?.modulos ?? []) as unknown as ModuloProjetado[]).filter((m) => m.estado === "ATIVO");
 }
+
+// Chaves dos módulos ativos da loja, uma leitura por requisição (a casca, a tela inicial e as páginas perguntam).
+export const modulosContratados = cache(async (tenantId: string): Promise<string[]> => {
+  const p = await prisma.tenantProjection.findUnique({ where: { tenantId }, select: { modulos: true } });
+  return ((p?.modulos ?? []) as unknown as ModuloProjetado[]).filter((m) => m.estado === "ATIVO").map((m) => m.chave);
+});

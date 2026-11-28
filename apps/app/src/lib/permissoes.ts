@@ -1,5 +1,6 @@
 // Matriz de permissões da seção 07 do PRD. Fonte única: páginas, ações do servidor e menu leem daqui.
 // Nada aqui toca banco: quem chama já resolveu o vínculo e os setores da pessoa NA LOJA validada.
+import { CATALOGO, moduloPorChave, type Modulo, type ModuloChave } from "@/lib/modulos";
 
 export type Papel = "TITULAR" | "GERENTE" | "COLABORADOR";
 
@@ -92,17 +93,50 @@ export function podeVerAssinaturaComLojaPausada(papel: Papel): boolean {
 
 export type ItemMenu = "hoje" | "revisao" | "planos" | "modelos" | "agenda" | "pessoas" | "setores" | "equipamentos" | "assinatura";
 
-export function menuPara(a: Ator): ItemMenu[] {
-  const itens: ItemMenu[] = ["hoje"];
-  if (pode(a, "revisao.ver")) itens.push("revisao");
-  if (pode(a, "planos.ver")) itens.push("planos");
-  if (pode(a, "modelos.ver")) itens.push("modelos");
-  if (pode(a, "agenda.ver")) itens.push("agenda");
-  if (pode(a, "pessoas.ver")) itens.push("pessoas");
-  if (pode(a, "setores.ver")) itens.push("setores");
-  if (pode(a, "equipamentos.ver")) itens.push("equipamentos");
-  if (pode(a, "assinatura.ver")) itens.push("assinatura");
-  return itens;
+// Menu de uma página: com `modulo`, só as páginas dele; sem (nível da loja), Pessoas, Setores, Equipamentos e a assinatura.
+export function menuPara(a: Ator, modulo: ModuloChave | null): ItemMenu[] {
+  const permitido: Record<ItemMenu, boolean> = {
+    hoje: true,
+    revisao: pode(a, "revisao.ver"),
+    planos: pode(a, "planos.ver"),
+    modelos: pode(a, "modelos.ver"),
+    agenda: pode(a, "agenda.ver"),
+    pessoas: pode(a, "pessoas.ver"),
+    setores: pode(a, "setores.ver"),
+    equipamentos: pode(a, "equipamentos.ver"),
+    assinatura: pode(a, "assinatura.ver"),
+  };
+  const itens: ItemMenu[] = modulo ? (moduloPorChave(modulo)?.menu ?? []) : ["pessoas", "setores", "equipamentos", "assinatura"];
+  return itens.filter((i) => permitido[i]);
+}
+
+// Módulos. `contratados` são as chaves ativas na projeção da loja (direitos que o Center alimenta).
+export type EstadoModulo = "CONTRATADO" | "NAO_CONTRATADO" | "EM_BREVE";
+export type CartaoModulo = { modulo: Modulo; estado: EstadoModulo };
+
+const gestor = (a: Ator) => a.papel === "TITULAR" || a.papel === "GERENTE";
+
+// O que a pessoa pode abrir: módulo já construído e contratado. Dentro dele, cada página ainda confere a sua permissão.
+export function modulosAcessiveis(_a: Ator, contratados: readonly string[]): Modulo[] {
+  return CATALOGO.filter((m) => m.disponivel && contratados.includes(m.chave));
+}
+
+// Cartões da tela inicial. Só titular e gerente veem o que não podem usar (vitrine); colaborador vê só o que usa.
+export function cartoesDeModulos(a: Ator, contratados: readonly string[]): CartaoModulo[] {
+  const cartoes = CATALOGO.map<CartaoModulo>((modulo) => ({
+    modulo,
+    estado: !modulo.disponivel ? "EM_BREVE" : contratados.includes(modulo.chave) ? "CONTRATADO" : "NAO_CONTRATADO",
+  }));
+  return gestor(a) ? cartoes : cartoes.filter((c) => c.estado === "CONTRATADO");
+}
+
+// Titular, gerente e quem tem 2+ módulos passam pela tela inicial; colaborador com um módulo só entra direto nele.
+export function veTelaInicial(a: Ator, contratados: readonly string[]): boolean {
+  return gestor(a) || modulosAcessiveis(a, contratados).length !== 1;
+}
+
+export function moduloDireto(a: Ator, contratados: readonly string[]): Modulo | null {
+  return veTelaInicial(a, contratados) ? null : modulosAcessiveis(a, contratados)[0];
 }
 
 export type PedidoConvite = { papel: Papel; revisor: boolean; setorIds: string[] };

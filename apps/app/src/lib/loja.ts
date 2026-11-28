@@ -1,9 +1,11 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import type { ModuloChave } from "@/lib/modulos";
 import { getSessao, type Sessao } from "@/lib/sessao";
 import { AcessoNegado, resolverContexto, type ContextoLoja, type Resolucao } from "@/lib/contexto";
-import { pode, podeVerAssinaturaComLojaPausada, type Acao, type Alvo, type Ator } from "@/lib/permissoes";
+import { modulosContratados } from "@/lib/loja/assinatura";
+import { modulosAcessiveis, pode, podeVerAssinaturaComLojaPausada, type Acao, type Alvo, type Ator } from "@/lib/permissoes";
 
 export const COOKIE_LOJA = "panduno_loja";
 
@@ -35,8 +37,16 @@ export async function exigirAcao(acao: Acao, alvo?: Alvo): Promise<ContextoLoja>
   return ctx;
 }
 
-export async function exigirAcaoNaPagina(acao: Acao): Promise<ContextoLoja> {
+// Página de módulo: quem chega por URL a um módulo que a loja não contratou (ou que ainda não existe) volta para o início, com aviso.
+export async function exigirModulo(chave: ModuloChave): Promise<ContextoLoja> {
   const ctx = await exigirLoja();
+  const acessiveis = modulosAcessiveis(ctx.ator, await modulosContratados(ctx.tenantId));
+  if (!acessiveis.some((m) => m.chave === chave)) redirect("/?aviso=modulo");
+  return ctx;
+}
+
+export async function exigirAcaoNaPagina(acao: Acao, modulo?: ModuloChave): Promise<ContextoLoja> {
+  const ctx = modulo ? await exigirModulo(modulo) : await exigirLoja();
   if (!pode(ctx.ator, acao)) redirect("/");
   return ctx;
 }
