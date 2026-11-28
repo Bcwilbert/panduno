@@ -18,7 +18,7 @@ DESTINO=${2:-restore_${DB}_$(date +%Y%m%d%H%M%S)}
 case "$DESTINO" in *[!a-z0-9_]*) echo "Nome de banco destino inválido: use só a-z, 0-9 e _." >&2; exit 1;; esac
 MEDIA_DIR=${RESTORE_MEDIA_DIR:-/tmp/panduno-restore}/$DESTINO
 
-psqlc() { docker exec -i "$C" psql -U "$PG_USER" -v ON_ERROR_STOP=1 -At -F '	' "$@"; }
+psqlc() { docker exec "$C" psql -U "$PG_USER" -v ON_ERROR_STOP=1 -At -F '	' "$@"; }
 ERROS=0
 falha() { echo "  FALHOU: $*" >&2; ERROS=$((ERROS + 1)); }
 

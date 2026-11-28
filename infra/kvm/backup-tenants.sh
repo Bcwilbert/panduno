@@ -22,7 +22,7 @@ RETENTION_DAYS=${RETENTION_DAYS:-14}
 C=${PG_CONTAINER:-$(docker ps -q -f name=panduno_db | head -1)}
 [ -n "$C" ] || { echo "container do Postgres não encontrado (defina PG_CONTAINER)" >&2; exit 1; }
 
-psqlc() { docker exec -i "$C" psql -U "$PG_USER" -v ON_ERROR_STOP=1 -At -F '	' "$@"; }
+psqlc() { docker exec "$C" psql -U "$PG_USER" -v ON_ERROR_STOP=1 -At -F '	' "$@"; }
 
 DIA=$(date +%F)
 DEST="$BACKUP_DIR/$DIA"

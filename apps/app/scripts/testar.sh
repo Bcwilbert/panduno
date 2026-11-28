@@ -11,5 +11,10 @@ export ADMIN_DATABASE_URL="$HOST_ADMIN_DATABASE_URL"
 export TENANT_DB_HOST=127.0.0.1 TENANT_DB_PORT="$DEV_DB_PORT"
 export APP_URL=http://localhost:3100 BETTER_AUTH_URL=http://localhost:3100
 export MEDIA_ROOT="${MEDIA_ROOT:-/tmp/panduno-dev-media}"
+# O worker do compose disputaria os trabalhos de provisionamento dos testes: pausa e religa no fim.
+if [ "$(docker inspect -f '{{.State.Running}}' panduno-dev-worker 2>/dev/null)" = "true" ]; then
+  docker stop panduno-dev-worker >/dev/null
+  trap 'docker start panduno-dev-worker >/dev/null' EXIT
+fi
 [ $# -gt 0 ] || set -- "test/**/*.test.ts"
-exec node --import tsx --test --test-force-exit --test-timeout=120000 "$@"
+node --import tsx --test --test-force-exit --test-timeout=120000 "$@"
