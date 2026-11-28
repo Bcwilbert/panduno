@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { prisma } from "@/lib/db";
+import { aplicarEstadoComercial } from "@/lib/lojas";
 import type { SubscriptionStatus } from "@/generated/prisma/enums";
 import type { Tom } from "@/components/pill";
 
@@ -76,7 +77,7 @@ const paraData = (ts: number | null | undefined) => (ts ? new Date(ts * 1000) : 
 
 // Sincroniza uma assinatura da Stripe com o banco. Lê o estado atual direto da Stripe
 // (em vez de confiar no corpo do evento), então eventos fora de ordem não regridem o status.
-export async function sincronizarAssinatura(stripe: Stripe, subscriptionId: string) {
+export async function sincronizarAssinatura(stripe: Pick<Stripe, "subscriptions">, subscriptionId: string) {
   let sub: Stripe.Subscription;
   try {
     sub = await stripe.subscriptions.retrieve(subscriptionId);
@@ -140,4 +141,6 @@ export async function sincronizarAssinatura(stripe: Stripe, subscriptionId: stri
     update: dados,
   });
   await recalcularAcesso(client.id);
+  // Estado elegível enfileira o provisionamento da loja (idempotente) e projeta os direitos por módulo.
+  await aplicarEstadoComercial(client.id);
 }

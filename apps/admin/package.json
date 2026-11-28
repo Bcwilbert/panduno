@@ -10,7 +10,8 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "create-owner": "tsx scripts/create-owner.ts"
+    "create-owner": "tsx scripts/create-owner.ts",
+    "test": "node --import tsx --test src/lib/*.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

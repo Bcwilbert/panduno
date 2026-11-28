@@ -1,0 +1,65 @@
+# Ambiente local de teste da Entrega 1: Postgres 16, app do produto e worker.
+# Não é produção. Suba com infra/dev/up.sh (ele gera o .env com senhas e URLs aleatórias).
+name: panduno-dev
+services:
+  db:
+    image: postgres:16
+    container_name: panduno-dev-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      CENTER_DB_PASSWORD: ${CENTER_DB_PASSWORD}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD}
+      PROV_DB_PASSWORD: ${PROV_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:${DEV_DB_PORT:-54329}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: ../../apps/app
+    container_name: panduno-dev-app
+    depends_on:
+      db: {condition: service_healthy}
+    environment: &envapp
+      NODE_ENV: production
+      PORT: "3000"
+      IDENTITY_DATABASE_URL: ${IDENTITY_DATABASE_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      BETTER_AUTH_URL: http://localhost:${DEV_APP_PORT:-3100}
+      APP_URL: http://localhost:${DEV_APP_PORT:-3100}
+      CONNECTION_ENCRYPTION_KEY: ${CONNECTION_ENCRYPTION_KEY}
+      MEDIA_ROOT: /data/media
+      MEDIA_SIGNING_KEY: ${MEDIA_SIGNING_KEY}
+    volumes:
+      - media:/data/media
+    ports:
+      - "127.0.0.1:${DEV_APP_PORT:-3100}:3000"
+    command: ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node server.js"]
+
+  worker:
+    build: ../../apps/app
+    container_name: panduno-dev-worker
+    depends_on:
+      db: {condition: service_healthy}
+      app: {condition: service_started}
+    environment:
+      <<: *envapp
+      CENTER_DATABASE_URL: ${CENTER_DATABASE_URL}
+      ADMIN_DATABASE_URL: ${ADMIN_DATABASE_URL}
+      TENANT_DB_HOST: db
+      TENANT_DB_PORT: "5432"
+      EMAIL_ENVIO_ATIVO: "false"
+    volumes:
+      - media:/data/media
+    command: ["node_modules/.bin/tsx", "scripts/worker.ts"]
+
+volumes:
+  pgdata:
+  media:

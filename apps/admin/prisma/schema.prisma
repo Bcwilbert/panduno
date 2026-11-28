@@ -127,19 +127,20 @@ model Lead {
 }
 
 model Client {
-  id               String         @id @default(cuid())
+  id               String          @id @default(cuid())
   nome             String
   cnpj             String?
   contato          String
   whatsapp         String
-  email            String?        @unique
+  email            String?         @unique
   leadId           String?
-  lead             Lead?          @relation(fields: [leadId], references: [id], onDelete: SetNull)
-  stripeCustomerId String?        @unique
+  lead             Lead?           @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  stripeCustomerId String?         @unique
   // Derivado das assinaturas pelo webhook da Stripe. É isto que o app do cliente consulta.
-  acessoLiberado   Boolean        @default(false)
-  createdAt        DateTime       @default(now())
+  acessoLiberado   Boolean         @default(false)
+  createdAt        DateTime        @default(now())
   subscriptions    Subscription[]
+  tenantRegistry   TenantRegistry?
 
   @@index([leadId])
 }
@@ -180,6 +181,7 @@ model Subscription {
   fidelidadeAte        DateTime?
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @default(now()) @updatedAt
+  aceitesPolitica      PolicyAcceptance[]
 
   @@index([clientId])
   @@index([planId])
@@ -217,4 +219,179 @@ model Convite {
   createdAt DateTime  @default(now())
 
   @@index([email])
+}
+
+// ---- Ecossistema: lojas, direitos e política comercial (Entrega 1) ----
+
+enum TenantStatus {
+  PREPARING
+  READY
+  ERROR
+  SUSPENDED
+  CLOSED
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+}
+
+enum PassoStatus {
+  PENDING
+  DONE
+  FAILED
+}
+
+enum EntitlementOrigem {
+  TRIAL
+  PAGO
+}
+
+enum EntitlementEstado {
+  ATIVO
+  EXPIRADO
+  REVOGADO
+}
+
+// A loja de um contrato. O id é opaco (nunca aparece o nome do cliente) e é o que o produto e os
+// bancos usam. Um Client tem no máximo uma loja por enquanto (ver docs/DECISOES.md).
+model TenantRegistry {
+  id            String               @id
+  clientId      String               @unique
+  client        Client               @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  status        TenantStatus         @default(PREPARING)
+  // Destino validado. A credencial NÃO fica aqui: mora no registro privado de conexões do produto.
+  dbName        String?
+  dbHost        String?
+  schemaVersion String?
+  readyAt       DateTime?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @default(now()) @updatedAt
+  jobs          ProvisioningJob[]
+  entitlements  ModuleEntitlement[]
+  exclusoes     ExclusaoProgramada[]
+}
+
+// Um trabalho de provisionamento por loja. A chave de idempotência é única: evento repetido reencontra o mesmo.
+model ProvisioningJob {
+  id                 String             @id @default(cuid())
+  tenantId           String
+  tenant             TenantRegistry     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  idempotencyKey     String             @unique
+  status             JobStatus          @default(PENDING)
+  tentativas         Int                @default(0)
+  proximaTentativaEm DateTime           @default(now())
+  // Reserva do worker (lease). Reserva vencida volta a ser elegível.
+  reservadoPor       String?
+  reservadoAte       DateTime?
+  erro               String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @default(now()) @updatedAt
+  passos             ProvisioningStep[]
+
+  @@index([status, proximaTentativaEm])
+  @@index([tenantId])
+}
+
+// Diário recuperável: um registro por passo. O worker retoma do último passo confirmado (DONE).
+model ProvisioningStep {
+  id          String          @id @default(cuid())
+  jobId       String
+  job         ProvisioningJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  passo       String
+  ordem       Int
+  status      PassoStatus     @default(PENDING)
+  execucoes   Int             @default(0)
+  erro        String?
+  iniciadoEm  DateTime?
+  concluidoEm DateTime?
+
+  @@unique([jobId, passo])
+}
+
+model Module {
+  id           String              @id @default(cuid())
+  chave        String              @unique
+  nome         String
+  ativo        Boolean             @default(true)
+  createdAt    DateTime            @default(now())
+  entitlements ModuleEntitlement[]
+}
+
+// Direito de uso de um módulo por loja. Projeção do estado comercial: o Stripe confirma, o Center decide.
+model ModuleEntitlement {
+  id             String            @id @default(cuid())
+  tenantId       String
+  tenant         TenantRegistry    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  moduleId       String
+  module         Module            @relation(fields: [moduleId], references: [id])
+  origem         EntitlementOrigem
+  estado         EntitlementEstado @default(ATIVO)
+  inicio         DateTime
+  // null = sem data final (vale enquanto a assinatura estiver ativa).
+  fim            DateTime?
+  subscriptionId String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @default(now()) @updatedAt
+
+  @@unique([tenantId, moduleId, origem])
+  @@index([tenantId, estado])
+}
+
+// Política comercial versionada. Uma versão nova nunca altera as anteriores: contratos antigos
+// continuam apontando para a versão que aceitaram.
+model CommercialPolicy {
+  id                            String             @id @default(cuid())
+  versao                        Int                @unique
+  ativa                         Boolean            @default(false)
+  multaModo                     String             @default("DESCONTO_MESES_RESTANTES")
+  // Mensalidade do plano Mensal, referência do cálculo da multa (centavos).
+  mensalidadeReferenciaCentavos Int                @default(11990)
+  multaTetoPercentualRestante   Int                @default(50)
+  reembolso                     String             @default("SEM_REEMBOLSO_PROPORCIONAL")
+  avisoPrevioDias               Int                @default(30)
+  retencaoComAvisoDias          Int                @default(30)
+  retencaoSemAvisoDias          Int                @default(0)
+  retencaoFiscalAnos            Int                @default(5)
+  notas                         String?
+  criadaEm                      DateTime           @default(now())
+  aceites                       PolicyAcceptance[]
+}
+
+// Aceite da política por contrato (assinatura). Uma linha por contrato e versão.
+model PolicyAcceptance {
+  id             String           @id @default(cuid())
+  subscriptionId String
+  subscription   Subscription     @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  policyId       String
+  policy         CommercialPolicy @relation(fields: [policyId], references: [id])
+  aceitoEm       DateTime         @default(now())
+  // De onde veio o aceite (ex.: CHECKOUT_STRIPE). Não confundir com leitura confirmada na tela.
+  origem         String
+
+  @@unique([subscriptionId, policyId])
+}
+
+// Agendamento de exclusão de dados da loja. Esta entrega só agenda e registra: nada é apagado sozinho.
+model ExclusaoProgramada {
+  id                   String         @id @default(cuid())
+  tenantId             String
+  tenant               TenantRegistry @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  motivo               String
+  comAviso             Boolean
+  encerramentoEm       DateTime
+  // Fim do acesso operacional e começo da janela só leitura + exportação (se houver).
+  acessoOperacionalAte DateTime
+  exportacaoAte        DateTime?
+  exclusaoEm           DateTime
+  policyId             String
+  status               String         @default("AGENDADA")
+  criadoPor            String
+  createdAt            DateTime       @default(now())
+  canceladaEm          DateTime?
+
+  @@index([tenantId])
+  @@index([status, exclusaoEm])
 }
