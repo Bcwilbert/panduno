@@ -18,3 +18,11 @@ export async function renomear(id: string, _: Estado, form: FormData): Promise<E
     revalidatePath("/setores");
   });
 }
+
+// Atalho "Crie com um clique": mesma regra e mesma permissão de criar setor.
+export async function criarRapido(nome: string): Promise<Estado> {
+  return agir(async () => {
+    await criarSetor(await exigirLoja(), nome);
+    revalidatePath("/setores");
+  });
+}

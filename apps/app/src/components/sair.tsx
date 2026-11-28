@@ -3,18 +3,22 @@
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
-export function Sair() {
+// Encerra a sessão e volta ao login. O visual (ícone, texto, linha de menu) vem de quem usa.
+export function Sair({ className, rotulo, children, aoSair }: { className?: string; rotulo?: string; children: React.ReactNode; aoSair?: () => void }) {
   const router = useRouter();
   return (
     <button
-      className="px-3.5 text-left text-[13px] text-marfim/80 underline underline-offset-2 hover:text-marfim"
+      type="button"
+      className={className}
+      aria-label={rotulo}
       onClick={async () => {
+        aoSair?.();
         await authClient.signOut();
         router.replace("/login");
         router.refresh();
       }}
     >
-      Sair
+      {children}
     </button>
   );
 }

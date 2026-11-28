@@ -19,3 +19,11 @@ export async function alternar(id: string) {
     revalidatePath("/equipamentos");
   });
 }
+
+// Mesma ação de alternar, no formato dos formulários de diálogo (devolve o estado e fecha o diálogo ao concluir).
+export async function alternarNoDialogo(id: string): Promise<Estado> {
+  return agir(async () => {
+    await alternarEquipamento(await exigirLoja(), id);
+    revalidatePath("/equipamentos");
+  });
+}

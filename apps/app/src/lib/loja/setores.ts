@@ -1,4 +1,5 @@
 import { Prisma } from "@/generated/tenant/client";
+import { prisma } from "@/lib/db";
 import type { ContextoLoja } from "@/lib/contexto";
 import { AcessoNegado } from "@/lib/contexto";
 import { pode } from "@/lib/permissoes";
@@ -9,6 +10,27 @@ export async function listarSetores(ctx: ContextoLoja) {
   if (!pode(ctx.ator, "setores.ver")) throw new AcessoNegado();
   const onde = ctx.ator.papel === "TITULAR" ? {} : { id: { in: ctx.ator.setorIds } };
   return ctx.db.sector.findMany({ where: onde, orderBy: { nome: "asc" }, include: { _count: { select: { membros: true, equipamentos: true } } } });
+}
+
+// Quem está em cada setor (só vínculos ativos na loja), para os cartões de Setores. Mesmo escopo de listarSetores:
+// só setores que a pessoa pode ver, então ninguém aparece onde não deveria.
+export async function membrosDosSetores(ctx: ContextoLoja, setorIds: string[]) {
+  if (!pode(ctx.ator, "setores.ver")) throw new AcessoNegado();
+  const visiveis = ctx.ator.papel === "TITULAR" ? setorIds : setorIds.filter((id) => ctx.ator.setorIds.includes(id));
+  const porSetor = new Map<string, { identityId: string; nome: string }[]>(setorIds.map((id) => [id, []]));
+  if (visiveis.length === 0) return porSetor;
+  const membros = await ctx.db.sectorMember.findMany({ where: { sectorId: { in: visiveis } } });
+  const ativos = await prisma.tenantMembership.findMany({
+    where: { tenantId: ctx.tenantId, estado: "ATIVO", identityId: { in: [...new Set(membros.map((m) => m.identityId))] } },
+    include: { identity: { select: { name: true } } },
+  });
+  const nomes = new Map(ativos.map((v) => [v.identityId, v.identity.name]));
+  for (const m of membros) {
+    const nome = nomes.get(m.identityId);
+    if (nome) porSetor.get(m.sectorId)?.push({ identityId: m.identityId, nome });
+  }
+  for (const l of porSetor.values()) l.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  return porSetor;
 }
 
 // Busca por id respeitando o escopo: id de setor fora do alcance da pessoa responde como se não existisse.

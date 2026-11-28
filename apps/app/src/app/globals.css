@@ -19,6 +19,20 @@
   --color-alerta-claro: #fef1f1;
   --color-alerta-borda: #fec8c8;
   --color-alerta-fundo: #ffe2e2;
+  /* Portal da loja (redesign): tons que as telas de referência pedem e a paleta antiga não tinha. */
+  --color-folha: #677b4a;
+  --color-folha-escuro: #4f6234;
+  --color-salvia-borda: #d6e1c8;
+  --color-salvia-fundo: #f3f7ef;
+  --color-salvia-texto: #2a351a;
+  --color-rosa: #ffe4dd;
+  --color-rosa-texto: #8e3d2c;
+  --color-rosa-escuro: #702f21;
+  --color-rosa-iniciais: #ffc9bc;
+  --color-iniciais: #ffd89f;
+  --color-menu: #624637;
+  --color-campo: #8f725f;
+  --color-tracejado: #c7b19d;
   --font-sans: var(--font-corpo), ui-sans-serif, system-ui, sans-serif;
   --font-titulo: var(--font-fredoka), ui-sans-serif, system-ui, sans-serif;
 }
@@ -38,35 +52,51 @@ a { text-underline-offset: 3px; }
 
 @layer components {
   .campo {
-    @apply min-h-11 w-full rounded-xl border-2 border-borda bg-white px-3 py-2 text-[15px] outline-none transition focus:border-espresso focus:ring-2 focus:ring-mel/60 disabled:opacity-60;
+    @apply h-14 w-full rounded-xl border-2 border-campo bg-white px-4 text-[17px] outline-none transition placeholder:text-suave focus:border-espresso focus:ring-2 focus:ring-mel/60 disabled:opacity-60;
   }
+  select.campo { @apply px-3; }
   .btn {
-    @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-espresso px-5 text-[15px] font-semibold text-marfim transition hover:bg-espresso/90 disabled:opacity-50;
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-espresso px-5 text-[16px] font-semibold text-marfim transition hover:bg-espresso/90 disabled:opacity-50;
   }
   .btn-sec {
-    @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl border-2 border-espresso bg-white px-4 text-[15px] font-semibold text-espresso transition hover:bg-marfim disabled:opacity-50;
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl border-2 border-espresso bg-white px-5 text-[16px] font-semibold text-espresso transition hover:bg-marfim disabled:opacity-50;
   }
   .btn-cta {
-    @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-terracota-escuro px-5 text-base font-semibold text-white transition hover:bg-terracota-escuro/90 disabled:opacity-50;
+    @apply inline-flex h-[54px] items-center justify-center gap-2 rounded-xl bg-terracota-escuro px-5 text-[17px] font-semibold text-white transition hover:bg-terracota-escuro/90 disabled:opacity-50;
   }
+  .btn-cta-lg { @apply h-[58px] text-[18px]; }
+  .btn-leve {
+    @apply inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border-2 border-tracejado bg-white px-3.5 text-[15px] font-semibold text-espresso transition hover:bg-marfim disabled:opacity-50;
+  }
+  .chip {
+    @apply inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full border-2 border-tracejado bg-white pl-3 pr-4 text-[15px] font-semibold text-espresso transition hover:bg-marfim disabled:opacity-50;
+  }
+  .link-texto { @apply inline-flex min-h-11 items-center font-semibold underline underline-offset-4; }
   .cartao {
     @apply rounded-[20px] border-2 border-borda bg-white p-6;
   }
   .link-forte {
     @apply font-semibold underline;
   }
+  .rotulo { @apply block text-[15px] font-semibold; }
   .pill {
-    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-semibold;
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-[3px] text-[13px] font-semibold;
   }
   .pill-verde { @apply bg-salvia-claro text-salvia-escuro; }
   .pill-mel { @apply bg-mel-claro text-mel-escuro; }
+  .pill-rosa { @apply bg-rosa text-rosa-escuro; }
   .pill-vermelho { @apply bg-alerta-fundo text-alerta; }
   .pill-bege { @apply bg-linha text-espresso; }
+  .pill-escuro { @apply bg-espresso text-marfim; }
   .pill-neutro { @apply bg-marfim text-espresso ring-1 ring-borda; }
+  .titulo-pagina { @apply text-[30px] leading-[1.15] lg:text-[34px]; }
 
-  .tabela { @apply w-full min-w-[640px] border-collapse text-[15px] tabular-nums; }
-  .tabela th { @apply border-b-2 border-borda py-2.5 pr-3 text-left text-[13px] font-semibold text-suave; }
-  .tabela td { @apply border-b-2 border-linha py-3 pr-3 align-middle; }
-  .tabela tr:last-child td { @apply border-b-0; }
-  .tabela th:last-child, .tabela td:last-child { @apply pr-0; }
 }
+
+:focus-visible { outline: 3px solid var(--color-mel); outline-offset: 2px; }
+
+dialog::backdrop { background: rgb(76 52 41 / 0.45); }
+
+@keyframes gira { to { transform: rotate(360deg); } }
+.gira { animation: gira 1.1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .gira { animation-duration: 3s; } }
