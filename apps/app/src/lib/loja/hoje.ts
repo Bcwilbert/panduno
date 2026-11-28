@@ -168,3 +168,15 @@ export async function precisaDeVoce(ctx: ContextoLoja, hoje: Hoje): Promise<Prec
     atrasadas: hoje.rotinas.filter((r) => r.situacao === "ATRASADA").map((r) => ({ id: r.id, titulo: r.nome, detalhe: r.setor })),
   };
 }
+
+// Contadores do menu: o que espera a pessoa em Revisão e em Planos de ação (críticos ou vencidos).
+export async function contagensMenu(ctx: ContextoLoja): Promise<{ revisao: number; planos: number }> {
+  const setores = ctx.ator.papel === "TITULAR" ? {} : { sectorId: { in: ctx.ator.setorIds } };
+  const [revisao, planos] = await Promise.all([
+    pode(ctx.ator, "revisao.ver") ? ctx.db.execution.count({ where: { estado: "EM_REVISAO", ...setores } }) : 0,
+    pode(ctx.ator, "planos.ver")
+      ? ctx.db.action.count({ where: { estado: { not: "VERIFICADA" }, execution: setores, OR: [{ snapshotItem: { exigencia: "CRITICO" } }, { prazoEm: { lt: new Date() } }] } })
+      : 0,
+  ]);
+  return { revisao, planos };
+}

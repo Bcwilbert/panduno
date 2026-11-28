@@ -188,7 +188,9 @@ export async function anexarProva(ctx: ContextoLoja, acaoId: string, bytes: Buff
   if (a.estado !== "ABERTA" && a.estado !== "EM_ANDAMENTO") throw new ErroDeNegocio("Esse plano não está esperando prova.");
   const limpa = limparImagem(bytes);
   const hash = createHash("sha256").update(limpa.dados).digest("hex");
-  const antigos = [...a.snapshotItem.evidencias.map((f) => f.hashSha256), ...a.provas.map((p) => p.hashSha256)];
+  // Nada que já exista na rotina serve de prova nova: nem a foto do item, nem a de outro item, nem prova anterior.
+  const daRotina = await ctx.db.evidence.findMany({ where: { snapshotItem: { executionId: a.executionId } }, select: { hashSha256: true } });
+  const antigos = [...daRotina.map((f) => f.hashSha256), ...a.provas.map((p) => p.hashSha256)];
   if (antigos.includes(hash)) throw new ErroDeNegocio("Essa foto já foi usada antes. Tire uma foto nova do equipamento.");
   const id = randomUUID().replaceAll("-", "").slice(0, 25);
   const chave = `acoes/${acaoId}/${id}.${limpa.extensao}`;
@@ -214,7 +216,7 @@ export async function enviarCorrecao(ctx: ContextoLoja, id: string, e: { interve
   const v = validarEnvioDeCorrecao({
     intervencao: e.intervencao,
     hashNovo: prova.hashSha256,
-    hashesAnteriores: [...a.snapshotItem.evidencias.map((f) => f.hashSha256), ...a.provas.filter((p) => p.id !== prova.id && p.usadaEm).map((p) => p.hashSha256)],
+    hashesAnteriores: [...(await ctx.db.evidence.findMany({ where: { snapshotItem: { executionId: a.executionId } }, select: { hashSha256: true } })).map((f) => f.hashSha256), ...a.provas.filter((p) => p.id !== prova.id && p.usadaEm).map((p) => p.hashSha256)],
     enviadaDepoisDeAbrir: prova.enviadoEm.getTime() >= a.createdAt.getTime(),
   });
   if (!v.ok) throw new ErroDeNegocio(v.motivo);

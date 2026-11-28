@@ -1,22 +1,23 @@
 import Link from "next/link";
 import type { ContextoLoja } from "@/lib/contexto";
-import { menuPara, pode, ROTULO_PAPEL, type ItemMenu } from "@/lib/permissoes";
+import { menuPara, pode, ROTULO_PAPEL } from "@/lib/permissoes";
 import { hrefSuporte } from "@/lib/suporte";
 import { Avatar, IniciaisLoja } from "@/components/avatar";
 import { IconeSair, IconeSetaBaixo, IconeSuporte, IconeTrocar } from "@/components/icones";
 import { MenuConta } from "@/components/menu-conta";
-import { NavLoja } from "@/components/nav-loja";
+import { BarraInferior, NavAssinatura, NavLoja, type Contadores } from "@/components/nav-loja";
 import { Sair } from "@/components/sair";
 
 // Moldura das telas da loja. Computador: menu lateral claro. Celular: topo com a loja e o avatar, barra de baixo fixa.
 // O menu só esconde o que a pessoa não pode abrir; cada página e ação confere a permissão de novo no servidor.
-export function CascaLoja({ ctx, varias, children }: { ctx: ContextoLoja; varias: boolean; children: React.ReactNode }) {
+export function CascaLoja({ ctx, varias, contadores = {}, children }: { ctx: ContextoLoja; varias: boolean; contadores?: Contadores; children: React.ReactNode }) {
   const itens = menuPara(ctx.ator);
-  const principais = itens.filter((i): i is Exclude<ItemMenu, "assinatura"> => i !== "assinatura");
+  const principais = itens.filter((i) => i !== "assinatura");
   const verAssinatura = pode(ctx.ator, "assinatura.ver");
   const papel = `${ROTULO_PAPEL[ctx.papel]}${ctx.ator.revisor && ctx.papel !== "TITULAR" ? " · Revisor" : ""}`;
   const suporte = hrefSuporte(ctx.nomeLoja);
-  const barraInferior = principais.length > 1;
+  const barraInferior = true;
+  const dadosConta = { nome: ctx.nomeUsuario, papel, loja: ctx.nomeLoja, mostrarAssinatura: verAssinatura, varias, hrefSuporte: suporte };
 
   const cartaoLoja = (
     <>
@@ -42,9 +43,9 @@ export function CascaLoja({ ctx, varias, children }: { ctx: ContextoLoja; varias
           ) : (
             <div className="flex min-h-16 items-center gap-2.5 rounded-2xl border-2 border-borda bg-creme py-2.5 pl-3 pr-2.5">{cartaoLoja}</div>
           )}
-          <NavLoja itens={principais} variante="lateral" />
+          <NavLoja itens={principais} contadores={contadores} variante="lateral" />
           <div className="mt-auto flex flex-col gap-1 border-t-2 border-linha pt-3.5">
-            {verAssinatura && <NavLoja itens={["assinatura"]} variante="lateral" />}
+            {verAssinatura && <NavAssinatura />}
             <a href={suporte} className="flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold text-menu transition hover:bg-linha/60">
               <IconeSuporte />Falar com o suporte
             </a>
@@ -77,13 +78,13 @@ export function CascaLoja({ ctx, varias, children }: { ctx: ContextoLoja; varias
             <span className="truncate">{ctx.nomeLoja}</span>
           </div>
         )}
-        <MenuConta nome={ctx.nomeUsuario} papel={papel} loja={ctx.nomeLoja} mostrarAssinatura={verAssinatura} varias={varias} hrefSuporte={suporte} />
+        <MenuConta {...dadosConta} />
       </header>
 
       <main className={`min-w-0 flex-1 px-5 pt-2 lg:px-10 lg:pb-10 lg:pt-8 ${barraInferior ? "pb-28" : "pb-8"}`}>
         <div className="mx-auto flex w-full max-w-[640px] flex-col gap-4 lg:max-w-[1120px] lg:gap-6">{children}</div>
       </main>
-      {barraInferior && <NavLoja itens={principais} variante="inferior" />}
+      {barraInferior && <BarraInferior itens={principais} contadores={contadores} conta={dadosConta} />}
     </div>
   );
 }
