@@ -3,7 +3,10 @@ import { exigirLoja } from "@/lib/loja";
 import { prisma } from "@/lib/db";
 import { pode } from "@/lib/permissoes";
 import { hrefSuporte } from "@/lib/suporte";
-import { dataPorExtenso, primeiroNome, saudacao } from "@/lib/visual";
+import { primeiroNome, saudacao } from "@/lib/visual";
+import { listarModelos } from "@/lib/loja/modelos";
+import { indicadoresDaLoja, precisaDeVoce, rotinasDeHoje } from "@/lib/loja/hoje";
+import { cabecalhoHoje, FILTROS, HojeGerente, HojeOperador, type Filtro } from "@/components/hoje-turno";
 import { IconeCelular, IconeCheck, IconeSetaDireita } from "@/components/icones";
 import { Simbolo } from "@/components/panda";
 
@@ -14,35 +17,55 @@ type Passo = { feito: boolean; titulo: string; texto: string; resumo?: string; h
 const lista = (nomes: string[]) => (nomes.length <= 1 ? (nomes[0] ?? "") : `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`);
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
-export default async function HojePage() {
+export default async function HojePage({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
   const ctx = await exigirLoja();
+  const { f } = await searchParams;
+  const filtro: Filtro = FILTROS.some((x) => x.v === f) ? (f as Filtro) : "todas";
   const gestor = pode(ctx.ator, "pessoas.ver");
   const agora = new Date();
+  const hoje = await rotinasDeHoje(ctx, { soMinhas: !gestor, agora });
   const suporte = hrefSuporte(ctx.nomeLoja);
   const cabecalho = (
     <div className="flex flex-col gap-0.5">
       <h1 className="titulo-pagina">{saudacao(agora)}, {primeiroNome(ctx.nomeUsuario)}</h1>
-      <p className="text-suave">{dataPorExtenso(agora)}</p>
+      <p className="text-suave">{cabecalhoHoje(agora, hoje.fuso)}</p>
     </div>
   );
   const ajuda = <a href={suporte} className="link-texto text-[15px]">Precisa de ajuda? Falar com o suporte</a>;
 
   if (!gestor) {
     const setores = await ctx.db.sector.findMany({ where: { id: { in: ctx.ator.setorIds }, ativo: true }, orderBy: { nome: "asc" }, select: { nome: true } });
+    if (setores.length === 0) {
+      return (
+        <>
+          {cabecalho}
+          <section className="flex items-center gap-3 rounded-3xl bg-salvia-claro p-5 lg:max-w-2xl lg:p-[22px]">
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <h2 className="text-[21px] leading-[1.15] lg:text-[22px]">Você ainda não tem tarefas</h2>
+              <p className="text-[15px]">Você ainda não está em nenhum setor. Peça ao seu gerente para incluir você.</p>
+            </div>
+            <Simbolo tamanho={84} className="flex-none" />
+          </section>
+          <div className="self-center lg:self-start">{ajuda}</div>
+        </>
+      );
+    }
     return (
       <>
         {cabecalho}
-        <section className="flex items-center gap-3 rounded-3xl bg-salvia-claro p-5 lg:max-w-2xl lg:p-[22px]">
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <h2 className="text-[21px] leading-[1.15] lg:text-[22px]">Você ainda não tem tarefas</h2>
-            <p className="text-[15px]">
-              {setores.length > 0
-                ? `Você faz parte de: ${setores.map((s) => s.nome).join(", ")}. Quando seu gerente publicar uma agenda para o seu setor, a tarefa aparece aqui.`
-                : "Você ainda não está em nenhum setor. Peça ao seu gerente para incluir você."}
-            </p>
-          </div>
-          <Simbolo tamanho={84} className="flex-none" />
-        </section>
+        <HojeOperador hoje={hoje} filtro={filtro} />
+        <div className="self-center lg:self-start">{ajuda}</div>
+      </>
+    );
+  }
+
+  const modelosPublicados = (await listarModelos(ctx)).filter((m) => m.versaoPublicada && m.estado === "ATIVO").length;
+  if (modelosPublicados > 0) {
+    const [ind, precisa] = await Promise.all([indicadoresDaLoja(ctx, agora), precisaDeVoce(ctx, hoje)]);
+    return (
+      <>
+        {cabecalho}
+        <HojeGerente hoje={hoje} filtro={filtro} ind={ind} precisa={precisa} />
         <div className="self-center lg:self-start">{ajuda}</div>
       </>
     );
@@ -84,6 +107,14 @@ export default async function HojePage() {
       acao: "Cadastrar equipamentos",
     },
   ];
+  passos.push({
+    feito: false,
+    titulo: "Montar as rotinas do turno",
+    texto: "Abertura, fechamento e limpeza de cada setor.",
+    href: "/modelos",
+    ver: "Ver modelos",
+    acao: "Montar as rotinas",
+  });
   const feitos = passos.filter((p) => p.feito).length;
   const daVez = passos.findIndex((p) => !p.feito);
 
@@ -147,15 +178,6 @@ export default async function HojePage() {
               </Link>
             ),
           )}
-          <div className="flex items-start gap-3.5 rounded-[20px] border-2 border-dashed border-tracejado px-4 py-3.5 lg:items-center lg:gap-4 lg:px-[18px] lg:py-4">
-            <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-full border-2 border-campo font-bold text-suave lg:h-10 lg:w-10">4</span>
-            <span className="flex min-w-0 flex-1 flex-col items-start gap-1 lg:gap-0">
-              <span className="font-semibold lg:text-[17px]">Montar as rotinas do turno</span>
-              <span className="text-sm text-suave lg:text-[15px]">Abertura, fechamento e limpeza de cada setor.</span>
-              <span className="pill pill-mel mt-1 lg:hidden">Chega em breve</span>
-            </span>
-            <span className="pill pill-mel hidden flex-none lg:inline-flex lg:!px-3.5 lg:!text-sm">Chega em breve</span>
-          </div>
         </section>
         <div className="self-center lg:hidden">{ajuda}</div>
       </div>

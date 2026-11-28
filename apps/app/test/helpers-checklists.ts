@@ -70,3 +70,28 @@ export const agendaDiaria = (templateId: string, extra: Partial<EntradaAgenda> =
 export async function criarAgendaDiaria(ctx: ContextoLoja, templateId: string, extra: Partial<EntradaAgenda> = {}) {
   return criarAgenda(ctx, agendaDiaria(templateId, extra));
 }
+
+import { materializarLoja } from "../src/lib/loja/materializar";
+
+// PNG sintético mínimo (a limpeza não decodifica a imagem): `semente` muda o conteúdo, então muda o hash.
+export function pngDeTeste(semente: string): Buffer {
+  const crc = Buffer.alloc(4);
+  const chunk = (t: string, d: Buffer) => Buffer.concat([Buffer.from([0, 0, d.length >> 8, d.length & 255]), Buffer.from(t, "latin1"), d, crc]);
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", Buffer.alloc(13)), chunk("IDAT", Buffer.from(semente)), chunk("IEND", Buffer.alloc(0))]);
+}
+
+// Abre uma rotina de verdade (via worker, com agenda e modelo publicados) e devolve o id da execução já ABERTA.
+// Datas relativas a "amanhã", com a agenda "nascida" antes: o resultado não depende da hora em que o teste roda.
+export async function abrirRotina(l: Awaited<ReturnType<typeof lojaDeChecklists>>, opcoes: { modelo?: ModeloEditavel; responsavelId?: string; setorId?: string } = {}) {
+  const setorId = opcoes.setorId ?? l.cozinha.id;
+  const t = await publicarAbertura(l.ctxTitular, setorId, opcoes.modelo);
+  const ag = await criarAgendaDiaria(l.ctxTitular, t.id, { responsavelId: opcoes.responsavelId ?? "" });
+  const db = l.ctxTitular.db;
+  const amanha = new Date(Date.now() + 86_400_000);
+  const base = new Date(Date.UTC(amanha.getUTCFullYear(), amanha.getUTCMonth(), amanha.getUTCDate(), 9, 0));
+  await db.schedule.update({ where: { id: ag.id }, data: { createdAt: new Date(base.getTime() - 3 * 3_600_000) } });
+  const agora = new Date(base.getTime() + 65 * 60_000);
+  await materializarLoja(db, agora);
+  const e = await db.execution.findFirstOrThrow({ where: { scheduleId: ag.id, estado: "ABERTA" }, orderBy: { previstoEm: "asc" } });
+  return { executionId: e.id, templateId: t.id, scheduleId: ag.id, agora };
+}
