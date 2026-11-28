@@ -181,3 +181,90 @@ model EmailOutbox {
 
   @@index([status, createdAt])
 }
+
+// ---- Chamados de suporte (app da loja <-> central) ----
+// Nascem aqui, na identidade: o app nunca abre o banco do Center. O worker copia para o Center e traz de volta
+// as respostas e a mudança de status da equipe (src/worker/suporte.ts). Os ids são gerados aqui (ou na central, no
+// caso das respostas da equipe) e mantidos nas duas pontas: é isso que torna a cópia idempotente.
+
+enum TipoChamado {
+  PROBLEMA
+  DUVIDA
+  SUGESTAO
+}
+
+enum StatusChamado {
+  ABERTO
+  EM_ANDAMENTO
+  RESPONDIDO
+  RESOLVIDO
+}
+
+enum AutorChamado {
+  CLIENTE
+  EQUIPE
+}
+
+model SupportTicket {
+  id                  String            @id @default(cuid())
+  // Sequência global; o código legível (SUP-0001) é montado a partir dele.
+  numero              Int               @unique @default(autoincrement())
+  tenantId            String
+  // Sem relação com AppIdentity de propósito: o histórico do chamado sobrevive a quem sai.
+  identityId          String
+  // Congelados na abertura: o chamado conta quem era a pessoa e qual era a loja naquele momento.
+  nomeAutor           String
+  emailAutor          String
+  papelAutor          PapelLoja
+  nomeLoja            String
+  tipo                TipoChamado
+  assunto             String?
+  // Onde a pessoa estava (caminho e query do app) e o aparelho, para a equipe reproduzir o problema.
+  pagina              String
+  userAgent           String?
+  viewport            String?
+  status              StatusChamado     @default(ABERTO)
+  // Quem mudou o status por último vence a cópia entre identidade e Center (comparação por este horário).
+  statusAtualizadoEm  DateTime          @default(now())
+  criadoEm            DateTime          @default(now())
+  atualizadoEm        DateTime          @default(now())
+  lidoPeloClienteEm   DateTime?
+  // Algo mudou aqui e o Center ainda não sabe. O worker zera depois de copiar.
+  pendenteParaCentro  Boolean           @default(true)
+  mensagens           SupportMessage[]
+
+  @@index([tenantId, criadoEm])
+  @@index([identityId, criadoEm])
+  @@index([pendenteParaCentro])
+}
+
+model SupportMessage {
+  id             String              @id @default(cuid())
+  ticketId       String
+  ticket         SupportTicket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  autor          AutorChamado
+  nomeAutor      String
+  texto          String
+  criadoEm       DateTime            @default(now())
+  // Mensagem do cliente: quando foi copiada para o Center. Da equipe: quando chegou aqui. Nula = ainda não copiada.
+  sincronizadoEm DateTime?
+  anexos         SupportAttachment[]
+
+  @@index([ticketId, criadoEm])
+  @@index([autor, sincronizadoEm])
+}
+
+model SupportAttachment {
+  id        String         @id @default(cuid())
+  messageId String
+  message   SupportMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  mime      String
+  tamanho   Int
+  largura   Int
+  altura    Int
+  // Já limpa (sem EXIF/GPS). No volume esperado de prints, bytea no Postgres dispensa um armazenamento a mais.
+  bytes     Bytes
+  criadoEm  DateTime       @default(now())
+
+  @@index([messageId])
+}

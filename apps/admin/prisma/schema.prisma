@@ -276,6 +276,7 @@ model TenantRegistry {
   jobs          ProvisioningJob[]
   entitlements  ModuleEntitlement[]
   exclusoes     ExclusaoProgramada[]
+  chamados      SupportTicket[]
 }
 
 // Um trabalho de provisionamento por loja. A chave de idempotência é única: evento repetido reencontra o mesmo.
@@ -398,4 +399,87 @@ model ExclusaoProgramada {
 
   @@index([tenantId])
   @@index([status, exclusaoEm])
+}
+
+// ---- Chamados de suporte ----
+// Cópia dos chamados abertos no app da loja. O worker grava aqui (role com GRANT só nestas tabelas) com os mesmos ids
+// do banco de identidade, e leva de volta as respostas da equipe e o status. Quem lê e responde é só a equipe logada.
+
+enum TipoChamado {
+  PROBLEMA
+  DUVIDA
+  SUGESTAO
+}
+
+enum StatusChamado {
+  ABERTO
+  EM_ANDAMENTO
+  RESPONDIDO
+  RESOLVIDO
+}
+
+enum AutorChamado {
+  CLIENTE
+  EQUIPE
+}
+
+model SupportTicket {
+  id                 String           @id
+  numero             Int              @unique
+  tenantId           String
+  tenant             TenantRegistry   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  identityId         String
+  nomeAutor          String
+  emailAutor         String
+  papelAutor         String
+  nomeLoja           String
+  tipo               TipoChamado
+  assunto            String?
+  pagina             String
+  userAgent          String?
+  viewport           String?
+  status             StatusChamado    @default(ABERTO)
+  statusAtualizadoEm DateTime         @default(now())
+  criadoEm           DateTime         @default(now())
+  atualizadoEm       DateTime         @default(now())
+  // Nulo = a equipe ainda não viu a última novidade (chamado novo ou resposta do cliente).
+  lidoPelaEquipeEm   DateTime?
+  // Resposta ou status da equipe que o app ainda não recebeu. O worker zera depois de copiar.
+  pendenteParaApp    Boolean          @default(false)
+  mensagens          SupportMessage[]
+
+  @@index([status, atualizadoEm])
+  @@index([lidoPelaEquipeEm])
+  @@index([pendenteParaApp])
+  @@index([tenantId])
+}
+
+model SupportMessage {
+  id             String              @id @default(cuid())
+  ticketId       String
+  ticket         SupportTicket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  autor          AutorChamado
+  nomeAutor      String
+  texto          String
+  criadoEm       DateTime            @default(now())
+  // Mensagem do cliente: já nasce copiada (veio de lá). Da equipe: quando o worker levou para o app. Nula = ainda não levada.
+  sincronizadoEm DateTime?
+  anexos         SupportAttachment[]
+
+  @@index([ticketId, criadoEm])
+  @@index([autor, sincronizadoEm])
+}
+
+model SupportAttachment {
+  id        String         @id
+  messageId String
+  message   SupportMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  mime      String
+  tamanho   Int
+  largura   Int
+  altura    Int
+  bytes     Bytes
+  criadoEm  DateTime       @default(now())
+
+  @@index([messageId])
 }
