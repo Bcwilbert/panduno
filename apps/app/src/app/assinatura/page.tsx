@@ -2,11 +2,11 @@ import Link from "next/link";
 import { exigirAcessoAssinatura } from "@/lib/loja";
 import { lojasDaPessoa } from "@/lib/contexto";
 import { lerAssinatura } from "@/lib/loja/assinatura";
-import { hrefSuporte } from "@/lib/suporte";
 import { CascaLoja } from "@/components/casca-loja";
 import { IconeSetaDireita, IconeSuporte } from "@/components/icones";
 import { Logo } from "@/components/panda";
 import { Sair } from "@/components/sair";
+import { BotaoSuporte, SuporteProvider } from "@/components/suporte";
 
 export const metadata = { title: "Minha assinatura" };
 export const dynamic = "force-dynamic";
@@ -35,6 +35,7 @@ export default async function AssinaturaPage() {
   if (acesso.modo === "loja") return <CascaLoja ctx={acesso.ctx} varias={varias}>{corpo}</CascaLoja>;
   // Loja pausada: layout simples, sem a navegação da loja. Esta é a única página da loja que o titular alcança nesse estado.
   return (
+    <SuporteProvider nomeLoja={base.nomeLoja}>
     <div className="min-h-screen bg-creme">
       <header className="mx-auto flex w-full max-w-[1120px] items-center justify-between gap-3 px-5 pt-4 lg:px-10 lg:pt-6">
         <Logo className="-ml-1.5" />
@@ -42,11 +43,11 @@ export default async function AssinaturaPage() {
       </header>
       <main className="mx-auto flex w-full max-w-[640px] flex-col gap-4 px-5 pb-10 pt-3 lg:max-w-[1120px] lg:gap-6 lg:px-10 lg:pt-6">{corpo}</main>
     </div>
+    </SuporteProvider>
   );
 }
 
 function Corpo({ a, nomeLoja, varias, pausada, agora }: { a: Assinatura | null; nomeLoja: string; varias: boolean; pausada: boolean; agora: Date }) {
-  const suporte = hrefSuporte(nomeLoja);
   return (
     <>
       <div className="flex flex-col gap-0.5">
@@ -66,11 +67,11 @@ function Corpo({ a, nomeLoja, varias, pausada, agora }: { a: Assinatura | null; 
           </div>
           <div className="flex flex-col gap-4 lg:w-[360px] lg:flex-none">
             <Regras a={a} />
-            <BlocoSuporte href={suporte} />
+            <BlocoSuporte />
           </div>
         </div>
       )}
-      {!a && <BlocoSuporte href={suporte} />}
+      {!a && <BlocoSuporte />}
       <div className={`flex flex-col rounded-[20px] border-2 border-borda bg-white px-[18px] lg:max-w-[360px] ${pausada ? "" : "lg:hidden"}`}>
         {pausada && (
           <Link href="/preparando" className="flex min-h-[52px] items-center justify-between gap-3 border-b-2 border-linha font-semibold">
@@ -212,11 +213,11 @@ function Regras({ a }: { a: Assinatura }) {
   );
 }
 
-function BlocoSuporte({ href }: { href: string }) {
+function BlocoSuporte() {
   return (
     <div className="flex flex-col gap-2.5 lg:rounded-[20px] lg:bg-linha lg:p-[18px]">
       <p className="text-[15px] text-suave lg:text-espresso">Mudar de plano, trocar o cartão ou cancelar: por enquanto é pelo suporte.</p>
-      <a href={href} className="btn-sec !h-[54px] !text-[17px]"><IconeSuporte tamanho={20} />Falar com o suporte</a>
+      <BotaoSuporte className="btn-sec !h-[54px] !text-[17px]"><IconeSuporte tamanho={20} />Falar com o suporte</BotaoSuporte>
     </div>
   );
 }

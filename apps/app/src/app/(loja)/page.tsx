@@ -2,7 +2,7 @@ import Link from "next/link";
 import { exigirLoja } from "@/lib/loja";
 import { prisma } from "@/lib/db";
 import { pode } from "@/lib/permissoes";
-import { hrefSuporte } from "@/lib/suporte";
+import { BotaoSuporte } from "@/components/suporte";
 import { primeiroNome, saudacao } from "@/lib/visual";
 import { listarModelos } from "@/lib/loja/modelos";
 import { indicadoresDaLoja, precisaDeVoce, rotinasDeHoje } from "@/lib/loja/hoje";
@@ -24,14 +24,13 @@ export default async function HojePage({ searchParams }: { searchParams: Promise
   const gestor = pode(ctx.ator, "pessoas.ver");
   const agora = new Date();
   const hoje = await rotinasDeHoje(ctx, { soMinhas: !gestor, agora });
-  const suporte = hrefSuporte(ctx.nomeLoja);
   const cabecalho = (
     <div className="flex flex-col gap-0.5">
       <h1 className="titulo-pagina">{saudacao(agora)}, {primeiroNome(ctx.nomeUsuario)}</h1>
       <p className="text-suave">{cabecalhoHoje(agora, hoje.fuso)}</p>
     </div>
   );
-  const ajuda = <a href={suporte} className="link-texto text-[15px]">Precisa de ajuda? Falar com o suporte</a>;
+  const ajuda = <BotaoSuporte className="link-texto text-[15px]">Precisa de ajuda? Falar com o suporte</BotaoSuporte>;
 
   if (!gestor) {
     const setores = await ctx.db.sector.findMany({ where: { id: { in: ctx.ator.setorIds }, ativo: true }, orderBy: { nome: "asc" }, select: { nome: true } });

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { IconeAgenda, IconeAssinatura, IconeEquipamentos, IconeHoje, IconeMaisMenu, IconeModelos, IconePessoas, IconePlanos, IconeRevisao, IconeSetores } from "@/components/icones";
+import { IconeAgenda, IconeAssinatura, IconeChamados, IconeEquipamentos, IconeHoje, IconeMaisMenu, IconeModelos, IconePessoas, IconePlanos, IconeRevisao, IconeSetores } from "@/components/icones";
 import { FolhaConta } from "@/components/menu-conta";
 import type { ItemMenu } from "@/lib/permissoes";
 
@@ -31,9 +31,9 @@ export type Contadores = Partial<Record<ItemMenu, number>>;
 
 const ativoEm = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
 
-function Contador({ n, className = "" }: { n: number | undefined; className?: string }) {
+function Contador({ n, className = "", unidade }: { n: number | undefined; className?: string; unidade?: string }) {
   if (!n) return null;
-  return <span aria-label={`${n} pendente${n === 1 ? "" : "s"}`} className={`flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-terracota-escuro px-1.5 text-[12px] font-bold text-white ${className}`}>{n}</span>;
+  return <span aria-label={unidade ? `${n} ${unidade}${n === 1 ? "" : "s"}` : `${n} pendente${n === 1 ? "" : "s"}`} className={`flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-terracota-escuro px-1.5 text-[12px] font-bold text-white ${className}`}>{n}</span>;
 }
 
 export function NavLoja({ itens, contadores = {}, variante }: { itens: ItemMenu[]; contadores?: Contadores; variante: "lateral" }) {
@@ -71,6 +71,18 @@ export function NavAssinatura() {
   return (
     <Link href="/assinatura" aria-current={on ? "page" : undefined} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 transition ${on ? "bg-rosa font-bold text-rosa-texto" : "font-semibold text-menu hover:bg-linha/60"}`}>
       {ITENS.assinatura.icone}Minha assinatura
+    </Link>
+  );
+}
+
+export function NavChamados({ naoLidos }: { naoLidos: number }) {
+  const path = usePathname();
+  const on = ativoEm(path, "/chamados");
+  return (
+    <Link href="/chamados" aria-current={on ? "page" : undefined} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 transition ${on ? "bg-rosa font-bold text-rosa-texto" : "font-semibold text-menu hover:bg-linha/60"}`}>
+      <IconeChamados />
+      <span className="flex-1">Chamados de suporte</span>
+      <Contador n={naoLidos} unidade="resposta nova" />
     </Link>
   );
 }

@@ -1,23 +1,24 @@
 import Link from "next/link";
 import type { ContextoLoja } from "@/lib/contexto";
 import { menuPara, pode, ROTULO_PAPEL } from "@/lib/permissoes";
-import { hrefSuporte } from "@/lib/suporte";
+import { contarNaoLidos } from "@/lib/chamados/servico";
 import { Avatar, IniciaisLoja } from "@/components/avatar";
 import { IconeSair, IconeSetaBaixo, IconeSuporte, IconeTrocar } from "@/components/icones";
+import { BotaoSuporte, SuporteProvider } from "@/components/suporte";
 import { MenuConta } from "@/components/menu-conta";
-import { BarraInferior, NavAssinatura, NavLoja, type Contadores } from "@/components/nav-loja";
+import { BarraInferior, NavAssinatura, NavChamados, NavLoja, type Contadores } from "@/components/nav-loja";
 import { Sair } from "@/components/sair";
 
 // Moldura das telas da loja. Computador: menu lateral claro. Celular: topo com a loja e o avatar, barra de baixo fixa.
 // O menu só esconde o que a pessoa não pode abrir; cada página e ação confere a permissão de novo no servidor.
-export function CascaLoja({ ctx, varias, contadores = {}, children }: { ctx: ContextoLoja; varias: boolean; contadores?: Contadores; children: React.ReactNode }) {
+export async function CascaLoja({ ctx, varias, contadores = {}, children }: { ctx: ContextoLoja; varias: boolean; contadores?: Contadores; children: React.ReactNode }) {
   const itens = menuPara(ctx.ator);
   const principais = itens.filter((i) => i !== "assinatura");
   const verAssinatura = pode(ctx.ator, "assinatura.ver");
   const papel = `${ROTULO_PAPEL[ctx.papel]}${ctx.ator.revisor && ctx.papel !== "TITULAR" ? " · Revisor" : ""}`;
-  const suporte = hrefSuporte(ctx.nomeLoja);
+  const naoLidos = await contarNaoLidos(ctx.ator.identityId, ctx.tenantId);
   const barraInferior = true;
-  const dadosConta = { nome: ctx.nomeUsuario, papel, loja: ctx.nomeLoja, mostrarAssinatura: verAssinatura, varias, hrefSuporte: suporte };
+  const dadosConta = { nome: ctx.nomeUsuario, papel, loja: ctx.nomeLoja, mostrarAssinatura: verAssinatura, varias, naoLidos };
 
   const cartaoLoja = (
     <>
@@ -31,6 +32,7 @@ export function CascaLoja({ ctx, varias, contadores = {}, children }: { ctx: Con
   );
 
   return (
+    <SuporteProvider nomeLoja={ctx.nomeLoja}>
     <div className="flex min-h-screen flex-col lg:flex-row">
       <aside className="hidden w-[272px] flex-none border-r-2 border-linha bg-white lg:block">
         <div className="sticky top-0 flex h-screen flex-col gap-[18px] px-4 pb-4 pt-5">
@@ -46,9 +48,10 @@ export function CascaLoja({ ctx, varias, contadores = {}, children }: { ctx: Con
           <NavLoja itens={principais} contadores={contadores} variante="lateral" />
           <div className="mt-auto flex flex-col gap-1 border-t-2 border-linha pt-3.5">
             {verAssinatura && <NavAssinatura />}
-            <a href={suporte} className="flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold text-menu transition hover:bg-linha/60">
+            <NavChamados naoLidos={naoLidos} />
+            <BotaoSuporte className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left font-semibold text-menu transition hover:bg-linha/60">
               <IconeSuporte />Falar com o suporte
-            </a>
+            </BotaoSuporte>
             <div className="mt-2 flex items-center gap-2.5 pl-1.5">
               <Avatar nome={ctx.nomeUsuario} tamanho={40} />
               <span className="flex min-w-0 flex-1 flex-col">
@@ -86,5 +89,6 @@ export function CascaLoja({ ctx, varias, contadores = {}, children }: { ctx: Con
       </main>
       {barraInferior && <BarraInferior itens={principais} contadores={contadores} conta={dadosConta} />}
     </div>
+    </SuporteProvider>
   );
 }

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { lerResolucao } from "@/lib/loja";
 import { lojasDaPessoa } from "@/lib/contexto";
 import { podeVerAssinaturaComLojaPausada } from "@/lib/permissoes";
-import { hrefSuporte } from "@/lib/suporte";
+import { BotaoSuporte, SuporteProvider } from "@/components/suporte";
 import { IconeAtualizar, IconeCheck, IconeEscudo, IconeInfo, IconePausa, IconePessoa, IconeSuporteConversa } from "@/components/icones";
 import { Logo, PandaCirculo } from "@/components/panda";
 import { Sair } from "@/components/sair";
@@ -93,6 +93,7 @@ function Pausada({ nomeLoja, titular, varias }: { nomeLoja: string; titular: boo
     <Sair className="link-texto">Sair</Sair>
   );
   return (
+    <SuporteProvider nomeLoja={nomeLoja}>
     <Moldura topoDireita={<div className="hidden lg:block">{saida}</div>}>
       <main className="mx-auto flex w-full max-w-[440px] flex-1 flex-col gap-[18px] px-6 pb-7 pt-4 lg:max-w-[1120px] lg:grid lg:grid-cols-2 lg:content-center lg:gap-x-16 lg:gap-y-5 lg:px-14 lg:pb-16 lg:pt-0">
         <div className="flex flex-col gap-3.5 pt-4 lg:col-start-1 lg:row-start-1 lg:self-end">
@@ -113,7 +114,7 @@ function Pausada({ nomeLoja, titular, varias }: { nomeLoja: string; titular: boo
           </div>
         </div>
         <div className="flex flex-col gap-3 lg:col-start-1 lg:row-start-2 lg:flex-row lg:self-start">
-          <a href={hrefSuporte(nomeLoja)} className="btn-cta btn-cta-lg shrink-0 gap-2.5 whitespace-nowrap lg:px-7"><IconeSuporteConversa />Falar com o suporte</a>
+          <BotaoSuporte className="btn-cta btn-cta-lg shrink-0 gap-2.5 whitespace-nowrap lg:px-7"><IconeSuporteConversa />Falar com o suporte</BotaoSuporte>
           {titular && <Link href="/assinatura" className="btn-sec btn-cta-lg shrink-0 whitespace-nowrap !h-[58px] !text-[18px] lg:px-7">Ver minha assinatura</Link>}
         </div>
         {!titular && (
@@ -125,6 +126,7 @@ function Pausada({ nomeLoja, titular, varias }: { nomeLoja: string; titular: boo
         <div className="mt-auto flex justify-center lg:hidden">{saida}</div>
       </main>
     </Moldura>
+    </SuporteProvider>
   );
 }
 

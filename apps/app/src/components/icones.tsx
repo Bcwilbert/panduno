@@ -63,6 +63,12 @@ export const IconeSuporte = (p: Props) => (
 export const IconeSuporteConversa = (p: Props) => (
   <Svg {...p} traco={2.2}><path d="M4.5 18.5l1.2-3.6A7.5 7.5 0 1 1 9 18l-4.5.5z" /></Svg>
 );
+export const IconeChamados = (p: Props) => (
+  <Svg {...p}><path d="M4.5 4.5h15v11h-8l-4.5 3.5v-3.5h-2.5z" /><path d="M8.5 8.5h7M8.5 11.5h4" /></Svg>
+);
+export const IconeImagem = (p: Props) => (
+  <Svg {...p}><rect x="4" y="5" width="16" height="14" rx="2" /><circle cx="9" cy="10" r="1.5" /><path d="M20 16l-4.5-4.5L7 19" /></Svg>
+);
 export const IconeSair = (p: Props) => (
   <Svg {...p}><path d="M10 4.5H6.5a2 2 0 00-2 2v11a2 2 0 002 2H10" /><path d="M14.5 8l4 4-4 4M18.5 12H9.5" /></Svg>
 );
