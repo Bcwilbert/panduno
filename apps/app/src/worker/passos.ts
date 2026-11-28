@@ -182,13 +182,14 @@ async function marcadorDeSaude(tenantId: string) {
 // Copia para o banco de identidade o que o Center decidiu: plano, teste, direitos por módulo e a política aceita.
 export async function projetarLoja(tenantId: string, statusLoja: string) {
   const loja = await C.lerLoja(tenantId);
-  const sit = await C.situacaoComercial(loja.clientId);
+  // Loja modelo não tem assinatura: o plano é um rótulo fixo e os módulos vêm da cortesia (origem MODELO).
+  const sit = loja.modelo ? null : await C.situacaoComercial(loja.clientId);
   const direitos = await C.direitosDaLoja(tenantId);
   const pol = await C.politicaDaAssinatura(sit?.subscriptionId ?? null);
   const dados = {
     nomeLoja: loja.nomeLoja,
     statusLoja,
-    planoNome: sit?.planoNome ?? null,
+    planoNome: loja.modelo ? "Loja modelo" : (sit?.planoNome ?? null),
     assinaturaStatus: sit?.status ?? null,
     trialFim: sit?.trialEndsAt ?? null,
     fidelidadeAte: sit?.fidelidadeAte ?? null,
@@ -205,11 +206,11 @@ async function projetarDireitosPasso(tenantId: string) {
 
 // ---- 9. pronta ----
 // Reavalia o direito ANTES de abrir: se a assinatura caiu durante a preparação, a loja fica suspensa
-// (dados e estado preservados) em vez de pronta.
+// (dados e estado preservados) em vez de pronta. A loja modelo não depende de assinatura: sempre abre.
 async function pronto(tenantId: string) {
   const loja = await C.lerLoja(tenantId);
-  const sit = await C.situacaoComercial(loja.clientId);
-  const comAcesso = !!sit && ["TRIALING", "ACTIVE", "PAST_DUE"].includes(sit.status);
+  const sit = loja.modelo ? null : await C.situacaoComercial(loja.clientId);
+  const comAcesso = loja.modelo || (!!sit && ["TRIALING", "ACTIVE", "PAST_DUE"].includes(sit.status));
   const status = comAcesso ? "READY" : "SUSPENDED";
   await C.centro().query(
     `UPDATE "TenantRegistry" SET status = $2::"TenantStatus", "readyAt" = CASE WHEN $2 = 'READY' THEN COALESCE("readyAt", now()) ELSE "readyAt" END, "updatedAt" = now() WHERE id = $1`,

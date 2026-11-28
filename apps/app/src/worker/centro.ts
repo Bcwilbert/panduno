@@ -87,11 +87,11 @@ export async function voltarParaPreparando(tenantId: string) {
   await centro().query(`UPDATE "TenantRegistry" SET status = 'PREPARING', "updatedAt" = now() WHERE id = $1 AND status = 'ERROR'`, [tenantId]);
 }
 
-export type LojaCenter = { tenantId: string; clientId: string; nomeLoja: string; contato: string; email: string | null; status: string };
+export type LojaCenter = { tenantId: string; clientId: string; nomeLoja: string; contato: string; email: string | null; status: string; modelo: boolean };
 
 export async function lerLoja(tenantId: string): Promise<LojaCenter> {
   const r = await centro().query<LojaCenter>(
-    `SELECT t.id AS "tenantId", t."clientId", c.nome AS "nomeLoja", c.contato, c.email, t.status
+    `SELECT t.id AS "tenantId", t."clientId", c.nome AS "nomeLoja", c.contato, c.email, t.status, c.modelo
        FROM "TenantRegistry" t JOIN "Client" c ON c.id = t."clientId" WHERE t.id = $1`,
     [tenantId],
   );

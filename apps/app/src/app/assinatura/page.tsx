@@ -90,7 +90,7 @@ function Corpo({ a, nomeLoja, varias, pausada, agora }: { a: Assinatura | null; 
 
 function CartaoPlano({ a, agora }: { a: Assinatura; agora: Date }) {
   const emTeste = a.assinaturaStatus === "TRIALING" && !!a.trialFim;
-  const nomePlano = a.planoNome ? (/^plano\b/i.test(a.planoNome) ? a.planoNome : `Plano ${a.planoNome}`) : "Plano";
+  const nomePlano = a.planoNome ? (/^(plano|loja modelo)\b/i.test(a.planoNome) ? a.planoNome : `Plano ${a.planoNome}`) : "Plano";
   const faltam = emTeste ? Math.max(0, Math.ceil((new Date(a.trialFim!).getTime() - agora.getTime()) / DIA_MS)) : 0;
   // O início do teste vem do direito de módulo em teste (TRIAL); sem ele não dá para desenhar a barra com honestidade.
   const inicios = a.modulos.filter((m) => m.origem === "TRIAL").map((m) => new Date(m.inicio).getTime());
@@ -149,7 +149,7 @@ function Modulos({ a }: { a: Assinatura }) {
             <li key={`${m.chave}-${m.origem}`} className="flex flex-wrap items-center justify-between gap-2 py-3">
               <span className="font-semibold">{m.nome}</span>
               <span className="flex items-center gap-2 text-sm text-suave">
-                {m.origem === "TRIAL" ? `Teste até ${dia(m.fim)}` : "Incluso no plano"}
+                {m.origem === "TRIAL" ? `Teste até ${dia(m.fim)}` : m.origem === "MODELO" ? "Cortesia da loja modelo" : "Incluso no plano"}
                 <span className={`pill ${m.estado === "ATIVO" ? "pill-verde" : "pill-bege"}`}>{m.estado === "ATIVO" ? "Liberado" : m.estado === "EXPIRADO" ? "Expirado" : "Encerrado"}</span>
               </span>
             </li>

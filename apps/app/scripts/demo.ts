@@ -9,9 +9,8 @@ import { crc32 } from "node:zlib";
 import path from "node:path";
 import { prisma } from "../src/lib/db";
 import { aceitarConvite } from "../src/lib/convites";
-import { resolverContexto, type ContextoLoja } from "../src/lib/contexto";
+import type { ContextoLoja } from "../src/lib/contexto";
 import { criarSetor } from "../src/lib/loja/setores";
-import { convidar } from "../src/lib/loja/pessoas";
 import { criarEquipamento } from "../src/lib/loja/equipamentos";
 import { criarModelo, publicarModelo } from "../src/lib/loja/modelos";
 import { criarAgenda } from "../src/lib/loja/agenda";
@@ -19,7 +18,8 @@ import { materializarLoja } from "../src/lib/loja/materializar";
 import { anexarFoto, assumirExecucao, carregarExecucao, enviarExecucao, salvarResposta } from "../src/lib/loja/execucoes";
 import { registrarParecerFoto } from "../src/lib/loja/revisao";
 import { abrirAcao, anexarProva, enviarCorrecao, listarAcoes, verificarAcao } from "../src/lib/loja/acoes";
-import { itemEditavelNovo, type ItemEditavel, type ModeloEditavel } from "../src/lib/checklists/modelo";
+import { itemEditavelNovo, type ModeloEditavel } from "../src/lib/checklists/modelo";
+import { ctxDe, garantirModelo, garantirPessoa as garantirPessoaComum, sn } from "./comum/cenario";
 import { dataNoFuso, horaLocal, somarDias, diaDaSemana } from "../src/lib/checklists/tempo";
 
 const senha = process.env.DEMO_SENHA;
@@ -50,54 +50,7 @@ const foto = (nome: string, variante = ""): Buffer => {
   return Buffer.concat([png.subarray(0, png.length - 12), len, tipo, dados, crc, png.subarray(png.length - 12)]);
 };
 
-const ctxDe = async (email: string, tenantId: string): Promise<ContextoLoja> => {
-  const p = await prisma.appIdentity.findUniqueOrThrow({ where: { email } });
-  const r = await resolverContexto({ identityId: p.id, nome: p.name, email: p.email }, tenantId, { estrito: true });
-  if (r.tipo !== "ok") throw new Error(`Loja não está pronta para ${email}: ${r.tipo}`);
-  return r.ctx;
-};
-
-async function garantirPessoa(titular: ContextoLoja, p: { nome: string; email: string; setorIds: string[]; revisor?: boolean }) {
-  if (!(await prisma.appIdentity.findUnique({ where: { email: p.email } }))) {
-    const c = await convidar(titular, { nome: p.nome, email: p.email, papel: "COLABORADOR", revisor: !!p.revisor, setorIds: p.setorIds });
-    await aceitarConvite(c.token!, { senha });
-    console.log(`${p.nome} entrou (${p.email}).`);
-  }
-  const i = await prisma.appIdentity.update({ where: { email: p.email }, data: { name: p.nome } });
-  await prisma.tenantMembership.updateMany({ where: { tenantId: titular.tenantId, identityId: i.id }, data: { revisor: !!p.revisor } });
-  return i.id;
-}
-
-// ---- modelos ----
-const sn = (nome: string, titulo: string, extra: Partial<ItemEditavel> = {}) => itemEditavelNovo("SIM_NAO", { nome, titulo, ...extra });
-const crit = (categoria: string, maximo: string) =>
-  itemEditavelNovo("NUMERO", { nome: "{equipamento}: temperatura e foto", titulo: "Qual a temperatura da {equipamento}?", exigencia: "CRITICO", unidade: "°C", casas: "1", maximo, fotoMin: "1", fotoMax: "2", fotoInstrucao: "Foto do visor", aplicabilidade: "EQUIPAMENTO", categoriaEquip: categoria });
-
-const MODELOS: Record<string, ItemEditavel[]> = {
-  "Abertura da cozinha": [
-    sn("Bancadas limpas", "As bancadas estão limpas e higienizadas?"),
-    sn("Lixeiras vazias", "As lixeiras estão vazias?"),
-    crit("Geladeira", "5"),
-    crit("Freezer", "-18"),
-    itemEditavelNovo("ESCOLHA", { nome: "Óleo da fritadeira", titulo: "Como está o óleo da fritadeira?", opcoes: ["Bom", "Precisa trocar"], opcoesAceitas: ["Bom"] }),
-    itemEditavelNovo("CONTAGEM", { nome: "Aventais limpos", titulo: "Quantos aventais limpos há?", exigencia: "OPCIONAL" }),
-    itemEditavelNovo("TEXTO", { nome: "Observações do turno", titulo: "Alguma observação sobre o turno?", exigencia: "OPCIONAL" }),
-  ],
-  "Limpeza da chapa e da fritadeira": ["Chapa raspada", "Chapa engraxada", "Fritadeira desligada", "Óleo filtrado", "Coifa limpa", "Piso seco"].map((n) => sn(n, `${n}?`)),
-  "Fechamento da cozinha": ["Fogões desligados", "Gás fechado", "Bancadas limpas", "Geladeiras fechadas", "Lixo retirado", "Piso lavado", "Panos no tanque", "Luzes apagadas", "Porta trancada"].map((n) => sn(n, `${n}?`)),
-  "Abertura do salão": ["Mesas limpas", "Cadeiras no lugar", "Cardápios na mesa", "Banheiro limpo", "Ar-condicionado ligado", "Música ligada", "Luzes acesas"].map((n) => sn(n, `${n}?`)).concat([itemEditavelNovo("CONTAGEM", { nome: "Mesas prontas", titulo: "Quantas mesas estão prontas?", exigencia: "OPCIONAL" })]),
-  "Fechamento do salão": [sn("Mesas organizadas", "As mesas estão organizadas?"), sn("Porta do expositor fecha", "A porta do expositor de bebidas fecha direito?"), sn("Caixa conferido", "O caixa foi conferido?"), itemEditavelNovo("FOTO", { nome: "Foto do salão", titulo: "Fotografe o salão fechado", fotoMin: "1", fotoMax: "2", fotoInstrucao: "Foto do salão" }), sn("Luzes apagadas", "As luzes estão apagadas?")],
-  "Conferência do troco": ["Fundo de troco contado", "Maquininha ligada", "Notas pequenas suficientes", "Moedas suficientes", "Caixa aberto"].map((n) => sn(n, `${n}?`)),
-};
-
-async function garantirModelo(ctx: ContextoLoja, nome: string, setorId: string) {
-  const ja = await ctx.db.checklistTemplate.findFirst({ where: { nome, estado: "ATIVO" } });
-  if (ja) return ja;
-  const m: ModeloEditavel = { nome, setorId, objetivo: "", itens: MODELOS[nome] };
-  const t = await criarModelo(ctx, { nome, setorId });
-  await publicarModelo(ctx, t.id, m);
-  return t;
-}
+const garantirPessoa = (titular: ContextoLoja, p: { nome: string; email: string; setorIds: string[]; revisor?: boolean }) => garantirPessoaComum(titular, p, senha);
 
 const arred5 = (d: Date) => new Date(Math.floor(d.getTime() / 300_000) * 300_000);
 const hhmm = (d: Date) => horaLocal(d, FUSO);

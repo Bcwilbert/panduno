@@ -12,7 +12,13 @@ export const opt = { skip: temBanco ? false : "sem bancos de teste (use npm run 
 
 export type LojaDeTeste = { tenantId: string; clientId: string; email: string; nomeLoja: string; jobId: string };
 
-export async function criarLojaNoCenter(rotulo: string, statusAssinatura: "TRIALING" | "CANCELED" = "TRIALING"): Promise<LojaDeTeste> {
+// semAssinatura: cliente sem nenhuma assinatura. modelo: cliente da loja modelo (sem assinatura, módulos de cortesia).
+export async function criarLojaNoCenter(
+  rotulo: string,
+  statusAssinatura: "TRIALING" | "CANCELED" = "TRIALING",
+  opcoes: { semAssinatura?: boolean; modelo?: boolean } = {},
+): Promise<LojaDeTeste> {
+  const semAssinatura = opcoes.semAssinatura || opcoes.modelo;
   const s = randomBytes(5).toString("hex");
   const c = centro();
   const planId = `plan_${s}`;
@@ -21,13 +27,21 @@ export async function criarLojaNoCenter(rotulo: string, statusAssinatura: "TRIAL
   const jobId = `job_${s}`;
   const email = `${rotulo.toLowerCase()}-${s}@exemplo.test`;
   const nomeLoja = `Loja ${rotulo} ${s}`;
-  await c.query(`INSERT INTO "Plan" (id, nome, slug, "precoCentavos", intervalo, recursos) VALUES ($1, $2, $3, 5990, 'MONTH', '[]'::jsonb)`, [planId, `Plano ${s}`, `plano-${s}`]);
-  await c.query(`INSERT INTO "Client" (id, nome, contato, whatsapp, email) VALUES ($1, $2, $3, '11999990000', $4)`, [clientId, nomeLoja, `Titular ${rotulo}`, email]);
-  await c.query(
-    `INSERT INTO "Subscription" (id, "clientId", "planId", status, "trialEndsAt") VALUES ($1, $2, $3, $4::"SubscriptionStatus", now() + interval '7 days')`,
-    [`sub_${s}`, clientId, planId, statusAssinatura],
-  );
+  await c.query(`INSERT INTO "Client" (id, nome, contato, whatsapp, email, modelo) VALUES ($1, $2, $3, '11999990000', $4, $5)`, [clientId, nomeLoja, `Titular ${rotulo}`, email, !!opcoes.modelo]);
+  if (!semAssinatura) {
+    await c.query(`INSERT INTO "Plan" (id, nome, slug, "precoCentavos", intervalo, recursos) VALUES ($1, $2, $3, 5990, 'MONTH', '[]'::jsonb)`, [planId, `Plano ${s}`, `plano-${s}`]);
+    await c.query(
+      `INSERT INTO "Subscription" (id, "clientId", "planId", status, "trialEndsAt") VALUES ($1, $2, $3, $4::"SubscriptionStatus", now() + interval '7 days')`,
+      [`sub_${s}`, clientId, planId, statusAssinatura],
+    );
+  }
   await c.query(`INSERT INTO "TenantRegistry" (id, "clientId") VALUES ($1, $2)`, [tenantId, clientId]);
+  if (opcoes.modelo) {
+    await c.query(
+      `INSERT INTO "ModuleEntitlement" (id, "tenantId", "moduleId", origem, estado, inicio) SELECT gen_random_uuid()::text, $1, id, 'MODELO', 'ATIVO', now() FROM "Module" WHERE ativo`,
+      [tenantId],
+    );
+  }
   await c.query(`INSERT INTO "ProvisioningJob" (id, "tenantId", "idempotencyKey") VALUES ($1, $2, $3)`, [jobId, tenantId, `provision:${tenantId}`]);
   return { tenantId, clientId, email, nomeLoja, jobId };
 }
