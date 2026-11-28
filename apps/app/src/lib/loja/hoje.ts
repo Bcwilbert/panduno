@@ -150,7 +150,7 @@ export async function indicadoresDaLoja(ctx: ContextoLoja, agora = new Date()): 
     resp += e.resumo.respondidos;
     aprov += e.resumo.aprovados;
   }
-  for (const e of execs) pend += e.resumo.pendenciasCriticas;
+  for (const e of execs.filter(comEnvio)) pend += e.resumo.pendenciasCriticas;
   const todas = await ctx.db.execution.findMany({ where: { diaOperacional: { gte: desde }, estado: { not: "PREVISTA" }, ...(ctx.ator.papel === "TITULAR" ? {} : { sectorId: { in: ctx.ator.setorIds } }) }, select: { prazoEm: true, enviadoEm: true, estado: true } });
   const prazo = cumprimentoNoPrazo(todas.map((t) => ({ prazoEm: t.prazoEm, enviadoEm: t.enviadoEm, cancelada: t.estado === "CANCELADA" })), agora);
   return { respondidos: resp, obrigatorios: obrig, aprovados: aprov, aprovacaoBps: obrig ? Math.round((aprov / obrig) * 10000) : null, noPrazo: prazo.noPrazo, vencidas: prazo.vencidas, pendenciasCriticas: pend };

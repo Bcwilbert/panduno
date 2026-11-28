@@ -5,7 +5,7 @@ import { rotinasDeHoje } from "@/lib/loja/hoje";
 import { nomesDe } from "@/lib/loja/escopo";
 import { armazenamento } from "@/lib/storage";
 import { limiteLegivel, valorLegivel } from "@/lib/checklists/formato";
-import { diaRelativo, horaLocal, restante } from "@/lib/checklists/tempo";
+import { dataNoFuso, diaRelativo, horaLocal, restante } from "@/lib/checklists/tempo";
 import { enviadaComAtraso } from "@/lib/checklists/execucao";
 import { Executar, type ItemCliente, type SaidaCliente } from "@/components/executar";
 import { apagarFoto, assumir, enviar, salvar } from "./actions";
@@ -13,9 +13,10 @@ import { apagarFoto, assumir, enviar, salvar } from "./actions";
 export const metadata = { title: "Executar checklist" };
 export const dynamic = "force-dynamic";
 
-export default async function ExecutarPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ExecutarPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ item?: string }> }) {
   const ctx = await exigirLoja();
   const { id } = await params;
+  const { item } = await searchParams;
   const e = await carregarExecucao(ctx, id);
   if (!e) notFound();
   const agora = new Date();
@@ -59,9 +60,17 @@ export default async function ExecutarPage({ params }: { params: Promise<{ id: s
   const saida: SaidaCliente = {
     enviadoEm: e.enviadoEm ? horaLocal(e.enviadoEm, e.fuso) : null,
     atraso: enviadaComAtraso(e.enviadoEm, e.prazoEm),
-    planos: e.itens.filter((i) => i.acao && i.critico).map((i) => ({ id: i.acao!.id, titulo: `${i.equipamentoNome ?? i.nome} ${i.avaliacao.motivo === "ACIMA_DO_LIMITE" ? "acima do limite" : i.avaliacao.motivo === "ABAIXO_DO_LIMITE" ? "abaixo do limite" : "com falha"}`, marcou: valorLegivel(i, i.resposta), limite: limiteLegivel(i) })),
+    planos: e.itens.filter((i) => i.acao && i.critico).map((i) => ({ responsavel: "", prazo: "", id: i.acao!.id, titulo: `${i.equipamentoNome ?? i.nome} ${i.avaliacao.motivo === "ACIMA_DO_LIMITE" ? "acima do limite" : i.avaliacao.motivo === "ABAIXO_DO_LIMITE" ? "abaixo do limite" : "com falha"}`, marcou: valorLegivel(i, i.resposta), limite: limiteLegivel(i) })),
     proxima: proxima ? { nome: proxima.nome, quando: `${proxima.situacao === "PREVISTA" ? `Abre às ${horaLocal(proxima.previstoEm, proxima.fuso)}` : "Pode começar"} · até ${horaLocal(proxima.prazoEm, proxima.fuso)}` } : null,
   };
+  const acoes = await ctx.db.action.findMany({ where: { executionId: e.id } });
+  const nomesAcao = await nomesDe(ctx, acoes.map((a) => a.responsavelId));
+  for (const p of saida.planos) {
+    const a = acoes.find((x) => x.id === p.id);
+    if (!a) continue;
+    p.responsavel = a.responsavelId === ctx.ator.identityId ? "Você" : (nomesAcao.get(a.responsavelId) ?? "");
+    p.prazo = dataNoFuso(a.prazoEm, e.fuso) === dataNoFuso(agora, e.fuso) ? `Hoje, até ${horaLocal(a.prazoEm, e.fuso)}` : `${diaRelativo(a.prazoEm, agora, e.fuso)}, ${horaLocal(a.prazoEm, e.fuso)}`;
+  }
   return (
     <Executar
       id={e.id}
@@ -77,6 +86,7 @@ export default async function ExecutarPage({ params }: { params: Promise<{ id: s
       assumidaPor={e.assumidaPor}
       assumidaPorNome={e.assumidaPor ? (nomes.get(e.assumidaPor) ?? "outra pessoa") : null}
       itens={itens}
+      passoInicial={item ? Number(item) - 1 : undefined}
       saida={saida}
       acoes={{ assumir, salvar, enviar, apagarFoto }}
     />

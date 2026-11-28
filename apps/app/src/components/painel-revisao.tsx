@@ -72,7 +72,7 @@ function CartaoFoto({ item, acoes, executionId }: { item: ItemRev; acoes: Acoes;
           {item.falha && item.critico && <span className="rounded-full bg-alerta px-3 py-1 text-[13px] font-bold text-white">Falha crítica</span>}
           {item.falha && !item.critico && <span className="pill pill-vermelho !py-1">Fora do esperado</span>}
         </div>
-        <p className="flex flex-wrap items-baseline gap-x-3"><span className={`font-titulo text-[40px] font-semibold leading-none ${item.falha ? "text-alerta" : ""}`}>{item.valor}</span>{item.limite && <span className="text-[16px] text-suave">O limite é {item.limite}</span>}</p>
+        <p className="flex flex-wrap items-baseline gap-x-3"><span className={`font-titulo font-semibold leading-none ${/^\d+ fotos?$/.test(item.valor) ? "text-[30px]" : "text-[40px]"} ${item.falha ? "text-alerta" : ""}`}>{/^\d+ fotos?$/.test(item.valor) ? item.nome : item.valor}</span>{item.limite && <span className="text-[16px] text-suave">O limite é {item.limite}</span>}</p>
         {item.acao && <Link href={`/planos?p=${item.acao.id}`} className="flex items-center justify-between rounded-xl bg-alerta-claro px-4 py-3 text-[16px] font-bold text-alerta">{item.acao.texto}<IconeSetaDireita /></Link>}
         {item.pedidoAberto && <p className="rounded-xl bg-mel-claro p-3 text-[15px] text-mel-escuro"><strong>Nova foto pedida:</strong> {item.pedidoAberto}. Aguardando {item.primeiroNomeAutor}.</p>}
         {item.podeDecidir && (
@@ -82,7 +82,7 @@ function CartaoFoto({ item, acoes, executionId }: { item: ItemRev; acoes: Acoes;
               {DECISOES.map((d) => {
                 const on = (escolha ?? foto.parecer) === d.v;
                 return (
-                  <button key={d.v} type="button" aria-pressed={on} disabled={pendente} onClick={() => { setEscolha(d.v); setMsg(""); if (d.v === "PASSED") rodar(() => acoes.parecer(foto.id, "PASSED")); }} className={`flex min-h-[64px] flex-col items-center justify-center gap-0.5 rounded-2xl border-[3px] px-1 text-[15px] font-bold lg:min-h-14 lg:flex-row lg:gap-2 ${on ? "border-espresso bg-espresso text-marfim" : "border-campo bg-white"}`}>{d.i}{d.r}</button>
+                  <button key={d.v} type="button" aria-pressed={on} disabled={pendente} onClick={() => { setEscolha(d.v); setMsg(""); if (d.v === "PASSED") rodar(() => acoes.parecer(foto.id, "PASSED")); }} className={`flex min-h-[64px] flex-col items-center justify-center gap-0.5 rounded-2xl border-[3px] px-1 text-[14px] font-bold lg:min-h-14 lg:flex-row lg:gap-1.5 ${on ? "border-espresso bg-espresso text-marfim" : "border-campo bg-white"}`}>{d.i}{d.r}</button>
                 );
               })}
             </div>

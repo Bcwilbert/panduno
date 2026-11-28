@@ -16,7 +16,7 @@ export type ItemCliente = {
   fotoMin: number; fotoMax: number; fotoInstrucao: string | null; equipamentoNome: string | null; limite: string | null; versao: number; resposta: Resposta | null; observacao: string | null;
   resumoValor: string; fotos: FotoCliente[]; pedido: { instrucao: string } | null; acao: { id: string } | null;
 };
-export type SaidaCliente = { enviadoEm: string | null; atraso: boolean; planos: { id: string; titulo: string; marcou: string; limite: string | null }[]; proxima: { nome: string; quando: string } | null };
+export type SaidaCliente = { enviadoEm: string | null; atraso: boolean; planos: { id: string; titulo: string; marcou: string; limite: string | null; responsavel: string; prazo: string }[]; proxima: { nome: string; quando: string } | null };
 
 type Acoes = {
   assumir: (id: string) => Promise<Estado>;
@@ -56,15 +56,18 @@ function avaliarLocal(i: ItemCliente, l: Local) {
 
 export function Executar(props: {
   id: string; nome: string; versaoModelo: number | null; setor: string; turno: string; estado: string; prazo: string; falta: string; vencida: boolean; sou: string;
-  assumidaPor: string | null; assumidaPorNome: string | null; itens: ItemCliente[]; saida: SaidaCliente; acoes: Acoes;
+  assumidaPor: string | null; assumidaPorNome: string | null; itens: ItemCliente[]; passoInicial?: number; saida: SaidaCliente; acoes: Acoes;
 }) {
   const { itens, acoes, id } = props;
   const enviada = ["ENVIADA", "EM_REVISAO", "ENCERRADA"].includes(props.estado);
-  const [passo, setPasso] = useState<number>(() => {
-    if (props.estado !== "EM_EXECUCAO") return -1;
+  const primeiroPasso = () => {
+    if (props.passoInicial !== undefined && props.passoInicial >= 0 && props.passoInicial <= itens.length) return props.passoInicial;
     const faltando = itens.findIndex((i) => !i.resposta && i.obrigatorio);
     return faltando === -1 ? itens.length : faltando;
-  });
+  };
+  // -1 = ainda não começou. Se o servidor já mudou para "em execução" (assumir), a tela entra no primeiro item sem recarregar.
+  const [escolhido, setPasso] = useState<number>(() => (props.estado === "EM_EXECUCAO" ? primeiroPasso() : -1));
+  const passo = escolhido < 0 && props.estado === "EM_EXECUCAO" ? primeiroPasso() : escolhido;
   const [local, setLocal] = useState<Record<string, Local>>(() => Object.fromEntries(itens.map((i) => [i.id, iniciarLocal(i)])));
   const [erroGeral, setErroGeral] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -135,7 +138,7 @@ export function Executar(props: {
   const total = itens.length;
   const emExecucao = props.estado === "EM_EXECUCAO" && props.assumidaPor === props.sou;
   const cab = (centro: string, direita: React.ReactNode) => (
-    <header className="border-b-2 border-linha bg-white lg:border-b">
+    <header className="lg:border-b lg:border-linha lg:bg-white">
       <div className="mx-auto flex h-16 w-full max-w-[1120px] items-center gap-3 px-5 lg:h-[72px] lg:px-0">
         <Link href="/" aria-label="Sair e continuar depois" className="flex h-11 w-11 flex-none items-center justify-center rounded-xl text-espresso lg:hidden"><IconeX tamanho={24} /></Link>
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -335,7 +338,7 @@ export function Executar(props: {
 
           <div className="lg:hidden">{campoFoto}</div>
 
-          {(i.tipo === "SIM_NAO" || i.tipo === "NUMERO" || i.tipo === "CONTAGEM" || i.tipo === "ESCOLHA" || i.tipo === "FOTO") && <Observacao item={i} valor={l.observacao} aoMudar={(v) => muda(i.id, { observacao: v })} aoSair={() => void (l.estado === "salvo" ? salvarItem(i, l) : undefined)} aberto={!!l.observacao || exigeFoto(i)} />}
+          {(i.tipo === "SIM_NAO" || i.tipo === "NUMERO" || i.tipo === "CONTAGEM" || i.tipo === "ESCOLHA" || i.tipo === "FOTO") && <Observacao key={i.id} item={i} valor={l.observacao} aoMudar={(v) => muda(i.id, { observacao: v })} aoSair={() => void (l.estado === "salvo" ? salvarItem(i, l) : undefined)} aberto={!!l.observacao || exigeFoto(i)} />}
 
           <p className="flex min-h-6 items-center gap-1.5 text-[14px] font-semibold text-salvia-escuro" role="status">
             {l.estado === "salvo" && <><IconeCheck tamanho={16} />{l.fotos.length > 0 ? "Resposta e foto salvas" : "Resposta salva"}</>}
@@ -515,6 +518,10 @@ function Enviado(props: { nome: string; saida: SaidaCliente; itens: ItemCliente[
                 <span className="text-sm text-suave">Marcou {p.marcou}.{p.limite ? ` O limite é ${p.limite}.` : ""}</span>
               </div>
             </div>
+            <dl className="flex flex-col gap-2 border-t-2 border-alerta-borda pt-3 text-[15px]">
+              <div className="flex justify-between"><dt className="text-suave">Responsável</dt><dd className="font-bold">{p.responsavel}</dd></div>
+              <div className="flex justify-between"><dt className="text-suave">Prazo para corrigir</dt><dd className="font-bold">{p.prazo}</dd></div>
+            </dl>
             <Link href={`/planos?p=${p.id}`} className="btn-sec w-full">Ver o plano de ação</Link>
           </section>
         ))}
