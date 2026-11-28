@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import type { SubscriptionStatus } from "@/generated/prisma/enums";
+import type { SubscriptionStatus, TenantStatus } from "@/generated/prisma/enums";
+import type { Tom } from "@/components/pill";
 import { calcularRetencao, type PoliticaParametros } from "@/lib/politica-comercial";
 
 type Tx = Prisma.TransactionClient;
@@ -11,6 +12,15 @@ export const novoIdLoja = () => `lj_${randomBytes(12).toString("hex")}`;
 export const chaveProvisionamento = (tenantId: string) => `provision:${tenantId}`;
 
 const ELEGIVEIS: SubscriptionStatus[] = ["TRIALING", "ACTIVE"];
+
+// Situação da loja como a equipe lê na central.
+export const STATUS_LOJA: Record<TenantStatus, { rotulo: string; tom: Tom }> = {
+  PREPARING: { rotulo: "Preparando", tom: "mel" },
+  READY: { rotulo: "Pronta", tom: "verde" },
+  SUSPENDED: { rotulo: "Suspensa", tom: "bege" },
+  ERROR: { rotulo: "Erro", tom: "vermelho" },
+  CLOSED: { rotulo: "Encerrada", tom: "bege" },
+};
 
 // Resume as assinaturas do cliente num estado só: a melhor situação vence.
 export function estadoEfetivo(statuses: SubscriptionStatus[]): SubscriptionStatus | null {
@@ -60,30 +70,41 @@ export async function projetarDireitos(
   await tx.moduleEntitlement.updateMany({ where: { tenantId, estado: "ATIVO" }, data: { estado: "REVOGADO", fim: agora } });
 }
 
+// Garante a loja do cliente e o trabalho de provisionamento (chave provision:<tenantId>). Caminho único do webhook
+// e do script da loja modelo; repetir não duplica nada.
+export async function garantirLojaEProvisionamento(tx: Tx, clientId: string) {
+  // skipDuplicates = ON CONFLICT DO NOTHING: dois eventos simultâneos não geram duas lojas.
+  await tx.tenantRegistry.createMany({ data: [{ id: novoIdLoja(), clientId }], skipDuplicates: true });
+  const tenant = await tx.tenantRegistry.findUniqueOrThrow({ where: { clientId } });
+  await tx.provisioningJob.createMany({
+    data: [{ tenantId: tenant.id, idempotencyKey: chaveProvisionamento(tenant.id) }],
+    skipDuplicates: true,
+  });
+  // Evento repetido depois de uma falha definitiva recoloca o trabalho na fila.
+  await tx.provisioningJob.updateMany({
+    where: { tenantId: tenant.id, status: "FAILED" },
+    data: { status: "PENDING", tentativas: 0, proximaTentativaEm: new Date(), erro: null },
+  });
+  return tenant;
+}
+
 // Chamado depois de cada sincronização de assinatura (webhook). Idempotente: repetir o evento
 // reencontra a mesma loja, o mesmo trabalho e os mesmos direitos.
 export async function aplicarEstadoComercial(clientId: string): Promise<{ tenantId: string | null }> {
   return prisma.$transaction(async (tx) => {
+    // Loja modelo não tem assinatura: o estado comercial nunca a suspende nem mexe nos direitos dela.
+    const cliente = await tx.client.findUnique({ where: { id: clientId }, select: { modelo: true } });
+    if (cliente?.modelo) {
+      const t = await tx.tenantRegistry.findUnique({ where: { clientId }, select: { id: true } });
+      return { tenantId: t?.id ?? null };
+    }
     const subs = await tx.subscription.findMany({ where: { clientId }, orderBy: { createdAt: "asc" } });
     const efetivo = estadoEfetivo(subs.map((s) => s.status));
     const principal = subs.find((s) => s.status === efetivo) ?? subs[0] ?? null;
     let tenant = await tx.tenantRegistry.findUnique({ where: { clientId } });
 
     if (efetivo && ELEGIVEIS.includes(efetivo)) {
-      if (!tenant) {
-        // skipDuplicates = ON CONFLICT DO NOTHING: dois eventos simultâneos não geram duas lojas.
-        await tx.tenantRegistry.createMany({ data: [{ id: novoIdLoja(), clientId }], skipDuplicates: true });
-        tenant = await tx.tenantRegistry.findUniqueOrThrow({ where: { clientId } });
-      }
-      await tx.provisioningJob.createMany({
-        data: [{ tenantId: tenant.id, idempotencyKey: chaveProvisionamento(tenant.id) }],
-        skipDuplicates: true,
-      });
-      // Evento repetido depois de uma falha definitiva recoloca o trabalho na fila.
-      await tx.provisioningJob.updateMany({
-        where: { tenantId: tenant.id, status: "FAILED" },
-        data: { status: "PENDING", tentativas: 0, proximaTentativaEm: new Date(), erro: null },
-      });
+      tenant = await garantirLojaEProvisionamento(tx, clientId);
       if (tenant.status === "SUSPENDED" && tenant.schemaVersion) {
         tenant = await tx.tenantRegistry.update({ where: { id: tenant.id }, data: { status: "READY" } });
       }
@@ -119,6 +140,8 @@ export async function agendarExclusao(input: {
   encerramentoEm: Date;
   criadoPor: string;
 }) {
+  const dono = await prisma.tenantRegistry.findUniqueOrThrow({ where: { id: input.tenantId }, select: { client: { select: { modelo: true } } } });
+  if (dono.client.modelo) throw new Error("A loja modelo não tem contrato: não pode ter exclusão programada.");
   const politica = await prisma.commercialPolicy.findFirstOrThrow({ where: { ativa: true }, orderBy: { versao: "desc" } });
   const r = calcularRetencao(politica as PoliticaParametros, input.comAviso, input.encerramentoEm);
   return prisma.exclusaoProgramada.create({

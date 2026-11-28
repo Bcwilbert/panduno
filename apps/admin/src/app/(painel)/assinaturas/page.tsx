@@ -14,7 +14,7 @@ export default async function AssinaturasPage({ searchParams }: { searchParams: 
   const { status = "" } = await searchParams;
   const filtro = STATUS_ASSINATURA.find((s) => s.valor === status)?.valor as SubscriptionStatus | undefined;
   const lista = await prisma.subscription.findMany({
-    where: filtro ? { status: filtro } : {},
+    where: { client: { modelo: false }, ...(filtro ? { status: filtro } : {}) },
     orderBy: { createdAt: "desc" },
     take: 200,
     include: { client: true, plan: true },

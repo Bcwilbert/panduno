@@ -14,6 +14,8 @@ export const metadata = { title: "Painel" };
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 const MAX_ACOES = 6;
+// Loja modelo não tem cobrança: fica fora de MRR, contadores, atrasos e conversão.
+const REAL = { client: { modelo: false } };
 
 type Acao = { chave: string; tom: "vermelho" | "mel" | "verde"; titulo: string; detalhe: string; href: string; rotuloLink: string };
 
@@ -29,12 +31,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const verPagamentos = podeVer(eu.role, "pagamentos");
 
   const [ativasMrr, novasMrr, ativas, ativasNovas, emAtraso, recentes, secreta, modo] = await Promise.all([
-    prisma.subscription.findMany({ where: { status: "ACTIVE" }, select: { plan: { select: { precoCentavos: true, intervalo: true } } } }),
-    prisma.subscription.findMany({ where: { status: "ACTIVE", createdAt: { gte: desde } }, select: { plan: { select: { precoCentavos: true, intervalo: true } } } }),
-    prisma.subscription.count({ where: { status: { in: ["ACTIVE", "TRIALING"] } } }),
-    prisma.subscription.count({ where: { status: { in: ["ACTIVE", "TRIALING"] }, createdAt: { gte: desde } } }),
-    prisma.subscription.findMany({ where: { status: "PAST_DUE" }, orderBy: { updatedAt: "asc" }, include: { client: { select: { id: true, nome: true } }, plan: { select: { nome: true } } } }),
-    prisma.subscription.findMany({ orderBy: { createdAt: "desc" }, take: 5, include: { client: { select: { id: true, nome: true } }, plan: true } }),
+    prisma.subscription.findMany({ where: { ...REAL, status: "ACTIVE" }, select: { plan: { select: { precoCentavos: true, intervalo: true } } } }),
+    prisma.subscription.findMany({ where: { ...REAL, status: "ACTIVE", createdAt: { gte: desde } }, select: { plan: { select: { precoCentavos: true, intervalo: true } } } }),
+    prisma.subscription.count({ where: { ...REAL, status: { in: ["ACTIVE", "TRIALING"] } } }),
+    prisma.subscription.count({ where: { ...REAL, status: { in: ["ACTIVE", "TRIALING"] }, createdAt: { gte: desde } } }),
+    prisma.subscription.findMany({ where: { ...REAL, status: "PAST_DUE" }, orderBy: { updatedAt: "asc" }, include: { client: { select: { id: true, nome: true } }, plan: { select: { nome: true } } } }),
+    prisma.subscription.findMany({ where: REAL, orderBy: { createdAt: "desc" }, take: 5, include: { client: { select: { id: true, nome: true } }, plan: true } }),
     lerChaveStripe("secreta"),
     getModo(),
   ]);
@@ -51,7 +53,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         prisma.lead.count({ where: { createdAt: { gte: desde }, status: "CONVERTIDO" } }),
       ])
     : null;
-  const assinaturasNovas = await prisma.subscription.count({ where: { createdAt: { gte: desde }, status: { not: "INCOMPLETE" } } });
+  const assinaturasNovas = await prisma.subscription.count({ where: { ...REAL, createdAt: { gte: desde }, status: { not: "INCOMPLETE" } } });
 
   // Precisa de ação hoje, por urgência: dinheiro que falhou, demo que acontece hoje, lead esquecido.
   const acoes: Acao[] = [

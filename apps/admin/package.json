@@ -11,6 +11,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "create-owner": "tsx scripts/create-owner.ts",
+    "loja-modelo": "tsx scripts/criar-loja-modelo.ts",
     "test": "node --import tsx --test src/lib/*.test.ts",
     "demo:entrega1": "tsx scripts/demo-entrega1.ts"
   },

@@ -138,6 +138,8 @@ model Client {
   stripeCustomerId String?         @unique
   // Derivado das assinaturas pelo webhook da Stripe. É isto que o app do cliente consulta.
   acessoLiberado   Boolean         @default(false)
+  // Loja modelo: cliente interno, sem assinatura Stripe, usado para validar o produto. Fica fora das métricas comerciais.
+  modelo           Boolean         @default(false)
   createdAt        DateTime        @default(now())
   subscriptions    Subscription[]
   tenantRegistry   TenantRegistry?
@@ -247,6 +249,8 @@ enum PassoStatus {
 enum EntitlementOrigem {
   TRIAL
   PAGO
+  // Cortesia da loja modelo: sem assinatura e sem data final.
+  MODELO
 }
 
 enum EntitlementEstado {

@@ -6,6 +6,7 @@ import { podeEditar } from "@/lib/permissoes";
 import { formatarData, formatarWhatsapp } from "@/lib/leads";
 import { formatarDia, precoPorExtenso, rotuloStatus } from "@/lib/assinaturas";
 import { linkDashboard } from "@/lib/stripe";
+import { STATUS_LOJA } from "@/lib/lojas";
 import { Cabecalho, VazioExplicado } from "@/components/cabecalho";
 import { Pill } from "@/components/pill";
 import { BotaoPortal } from "./botao-portal";
@@ -15,7 +16,7 @@ export const metadata = { title: "Cliente" };
 export default async function ClientePage({ params }: { params: Promise<{ id: string }> }) {
   const eu = await exigirAcesso("clientes");
   const { id } = await params;
-  const c = await prisma.client.findUnique({ where: { id }, include: { subscriptions: { orderBy: { createdAt: "desc" }, include: { plan: true } } } });
+  const c = await prisma.client.findUnique({ where: { id }, include: { tenantRegistry: true, subscriptions: { orderBy: { createdAt: "desc" }, include: { plan: true } } } });
   if (!c) notFound();
   const stripeUrl = c.stripeCustomerId ? await linkDashboard(`customers/${c.stripeCustomerId}`) : null;
   const dados: [string, React.ReactNode][] = [
@@ -23,6 +24,7 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
     ["E-mail", c.email ?? "—"],
     ["WhatsApp", formatarWhatsapp(c.whatsapp)],
     ["CNPJ", c.cnpj ?? "—"],
+    ["Loja", c.tenantRegistry ? <span key="l"><Pill tom={STATUS_LOJA[c.tenantRegistry.status].tom}>{STATUS_LOJA[c.tenantRegistry.status].rotulo}</Pill> <span className="ml-1 text-sm font-normal text-suave">{c.tenantRegistry.id}</span></span> : "ainda sem loja"],
     ["Stripe", stripeUrl ? <a key="s" href={stripeUrl} target="_blank" rel="noopener noreferrer" className="underline">{c.stripeCustomerId}</a> : "ainda sem cadastro"],
   ];
   return (
@@ -31,6 +33,7 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
         <Link href="/clientes" className="text-sm text-suave hover:underline">← Clientes</Link>
       </div>
       <Cabecalho titulo={c.nome} subtitulo={`Cliente desde ${formatarData(c.createdAt)}`}>
+        {c.modelo && <Pill tom="mel" className="h-8">Loja modelo</Pill>}
         <Pill tom={c.acessoLiberado ? "verde" : "vermelho"} className="h-8">Acesso {c.acessoLiberado ? "liberado" : "bloqueado"}</Pill>
       </Cabecalho>
 
@@ -55,7 +58,7 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
             </thead>
             <tbody>
               {c.subscriptions.length === 0 && (
-                <tr><td colSpan={5}><VazioExplicado titulo="Sem assinaturas">Este cliente ainda não tem assinatura. Ela aparece aqui quando o checkout for concluído.</VazioExplicado></td></tr>
+                <tr><td colSpan={5}><VazioExplicado titulo="Sem assinaturas">{c.modelo ? "Loja modelo: não tem assinatura nem cobrança. Os módulos são cortesia." : "Este cliente ainda não tem assinatura. Ela aparece aqui quando o checkout for concluído."}</VazioExplicado></td></tr>
               )}
               {c.subscriptions.map((s) => {
                 const st = rotuloStatus(s.status);

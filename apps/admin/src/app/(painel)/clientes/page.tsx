@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { exigirAcesso } from "@/lib/sessao";
 import { formatarWhatsapp } from "@/lib/leads";
 import { rotuloStatus } from "@/lib/assinaturas";
+import { STATUS_LOJA } from "@/lib/lojas";
 import { Cabecalho, VazioExplicado } from "@/components/cabecalho";
 import { Pill } from "@/components/pill";
 
@@ -18,7 +19,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
       : {},
     orderBy: { createdAt: "desc" },
     take: 200,
-    include: { subscriptions: { orderBy: { createdAt: "desc" }, take: 1, include: { plan: true } } },
+    include: { tenantRegistry: { select: { id: true, status: true } }, subscriptions: { orderBy: { createdAt: "desc" }, take: 1, include: { plan: true } } },
   });
   return (
     <>
@@ -37,13 +38,14 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
               <th>WhatsApp</th>
               <th>Plano</th>
               <th>Assinatura</th>
+              <th>Loja</th>
               <th>Acesso</th>
             </tr>
           </thead>
           <tbody>
             {clientes.length === 0 && (
               <tr>
-                <td colSpan={6}>
+                <td colSpan={7}>
                   <VazioExplicado titulo={termo ? "Nenhum cliente encontrado" : "Ainda não há clientes"}>
                     {termo
                       ? "Confira a grafia ou limpe a busca."
@@ -55,13 +57,24 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
             {clientes.map((c) => {
               const s = c.subscriptions[0];
               const st = s ? rotuloStatus(s.status) : null;
+              const loja = c.tenantRegistry;
               return (
                 <tr key={c.id}>
-                  <td className="font-semibold"><Link href={`/clientes/${c.id}`} className="underline decoration-espresso/30 hover:decoration-espresso">{c.nome}</Link></td>
+                  <td className="font-semibold"><Link href={`/clientes/${c.id}`} className="underline decoration-espresso/30 hover:decoration-espresso">{c.nome}</Link>{c.modelo && <Pill tom="mel" className="ml-2">Loja modelo</Pill>}</td>
                   <td>{c.contato}<div className="text-sm text-suave">{c.email}</div></td>
                   <td>{formatarWhatsapp(c.whatsapp)}</td>
-                  <td>{s?.plan.nome ?? "—"}</td>
-                  <td>{st ? <Pill tom={st.tom}>{st.rotulo}</Pill> : "—"}</td>
+                  <td>{c.modelo ? "Loja modelo" : (s?.plan.nome ?? "—")}</td>
+                  <td>{c.modelo ? "Sem assinatura" : st ? <Pill tom={st.tom}>{st.rotulo}</Pill> : "—"}</td>
+                  <td>
+                    {loja ? (
+                      <>
+                        <Pill tom={STATUS_LOJA[loja.status].tom}>{STATUS_LOJA[loja.status].rotulo}</Pill>
+                        <div className="text-sm text-suave">{loja.id}</div>
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
                   <td><Pill tom={c.acessoLiberado ? "verde" : "vermelho"}>{c.acessoLiberado ? "Liberado" : "Bloqueado"}</Pill></td>
                 </tr>
               );
