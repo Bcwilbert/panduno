@@ -20,3 +20,4 @@ apps/landing-qa/*.png
 .DS_Store
 .claude/settings.local.json
 apps/admin/AGENTS.md
+apps/app/AGENTS.md
