@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { SENHA_MINIMA } from "@/lib/auth-config";
+import { CampoSenha } from "@/components/campo-senha";
 import { aceitarConvite } from "./actions";
 
-// `modo`: "criar" (primeiro acesso, define a senha) ou "confirmar" (já logado com a conta do convite).
-export function FormConvite({ token, email, modo }: { token: string; email: string; modo: "criar" | "confirmar" }) {
+// `modo`: "criar" (primeiro acesso: nome e senha) ou "confirmar" (já logado com a conta do convite).
+export function FormConvite({ token, email, nome, modo }: { token: string; email: string; nome: string; modo: "criar" | "confirmar" }) {
   const router = useRouter();
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(false);
@@ -35,24 +37,18 @@ export function FormConvite({ token, email, modo }: { token: string; email: stri
   }
 
   return (
-    <form onSubmit={enviar} className="space-y-4">
+    <form onSubmit={enviar} className="flex flex-col gap-[18px]">
       {modo === "criar" && (
         <>
-          <label className="block text-sm font-semibold">
-            Crie sua senha
-            <input name="senha" type="password" autoComplete="new-password" minLength={10} required className="campo mt-1 font-normal" />
-            <span className="mt-1 block text-xs font-normal text-suave">No mínimo 10 caracteres.</span>
-          </label>
-          <label className="block text-sm font-semibold">
-            Repita a senha
-            <input name="confirmar" type="password" autoComplete="new-password" minLength={10} required className="campo mt-1 font-normal" />
-          </label>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="convite-nome" className="rotulo">Seu nome</label>
+            <input id="convite-nome" name="nome" type="text" autoComplete="name" defaultValue={nome} placeholder="Como a equipe chama você" required minLength={2} maxLength={80} className="campo" />
+          </div>
+          <CampoSenha rotulo="Crie uma senha" autoComplete="new-password" minLength={SENHA_MINIMA} dica={`Use pelo menos ${SENHA_MINIMA} caracteres.`} />
         </>
       )}
-      {erro && <p role="alert" className="text-sm text-alerta">{erro}</p>}
-      <button className="btn-cta w-full" disabled={carregando}>
-        {carregando ? "Entrando..." : modo === "criar" ? "Criar senha e entrar" : "Aceitar convite"}
-      </button>
+      {erro && <p role="alert" className="text-[15px] font-semibold text-alerta">{erro}</p>}
+      <button className="btn-cta btn-cta-lg mt-1" disabled={carregando}>{carregando ? "Entrando..." : "Aceitar convite e entrar"}</button>
     </form>
   );
 }

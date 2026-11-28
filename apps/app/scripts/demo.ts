@@ -11,7 +11,7 @@ import { convidar } from "../src/lib/loja/pessoas";
 import { criarEquipamento } from "../src/lib/loja/equipamentos";
 
 const senha = process.env.DEMO_SENHA;
-if (!senha || senha.length < 10) throw new Error("Defina DEMO_SENHA (10+ caracteres). O infra/dev/demo.sh faz isso.");
+if (!senha || senha.length < 8) throw new Error("Defina DEMO_SENHA (8+ caracteres). O infra/dev/demo.sh faz isso.");
 
 const TITULARES = [
   { rotulo: "A", email: "ana@demo-panduno.test", colab: { nome: "Carlos Cozinha", email: "carlos@demo-panduno.test" } },

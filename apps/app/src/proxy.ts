@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 import { PREFIXO_COOKIE } from "@/lib/auth-config";
 
-// Barreira rápida: sem cookie de sessão do produto, vai para /login. /login e /convite são públicos.
+// Barreira rápida: sem cookie de sessão do produto, vai para /login. /login, /esqueci-senha, /redefinir-senha e /convite são públicos.
 // A validação real (sessão, vínculo, permissão) acontece nas páginas e nas ações do servidor.
 export function proxy(req: NextRequest) {
   if (!getSessionCookie(req, { cookiePrefix: PREFIXO_COOKIE })) {
@@ -14,5 +14,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next|login|convite(?:/|$)|favicon.ico|.*\\..*).*)"],
+  matcher: ["/((?!api|_next|login|esqueci-senha|redefinir-senha|convite(?:/|$)|favicon.ico|.*\\..*).*)"],
 };

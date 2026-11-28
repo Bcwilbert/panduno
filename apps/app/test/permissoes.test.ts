@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { menuPara, pode, podeConferirCorrecao, podeConvidar, type Ator } from "../src/lib/permissoes";
+import { menuPara, pode, podeConferirCorrecao, podeConvidar, podeVerAssinaturaComLojaPausada, ROTULO_PAPEL, type Ator } from "../src/lib/permissoes";
+import { SENHA_MINIMA } from "../src/lib/auth-config";
 
 const titular: Ator = { identityId: "t", papel: "TITULAR", revisor: false, setorIds: [] };
 const gerente: Ator = { identityId: "g", papel: "GERENTE", revisor: false, setorIds: ["cozinha"] };
@@ -64,4 +65,15 @@ test("quem corrigiu não confere a própria correção, nem acumulando papéis",
   assert.equal(r.ok, false);
   assert.equal(podeConferirCorrecao({ corrigidoPorIdentityId: "c", conferenteIdentityId: "g", conferenteRevisor: true }).ok, true);
   assert.equal(podeConferirCorrecao({ corrigidoPorIdentityId: "c", conferenteIdentityId: "g", conferenteRevisor: false }).ok, false);
+});
+
+test("loja pausada: só o titular consulta a assinatura; o rótulo do titular é o da interface", () => {
+  assert.equal(podeVerAssinaturaComLojaPausada("TITULAR"), true);
+  assert.equal(podeVerAssinaturaComLojaPausada("GERENTE"), false);
+  assert.equal(podeVerAssinaturaComLojaPausada("COLABORADOR"), false);
+  assert.equal(ROTULO_PAPEL.TITULAR, "Responsável pela loja");
+});
+
+test("senha mínima do produto é 8 caracteres", () => {
+  assert.equal(SENHA_MINIMA, 8);
 });

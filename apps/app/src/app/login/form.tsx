@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { CampoSenha } from "@/components/campo-senha";
 
 // Só caminhos internos: evita mandar a pessoa para outro site depois do login.
 const destinoSeguro = (p?: string) => (p && p.startsWith("/") && !p.startsWith("//") ? p : "/");
@@ -28,17 +29,14 @@ export function FormLogin({ proximo }: { proximo?: string }) {
   }
 
   return (
-    <form onSubmit={enviar} className="space-y-4">
-      <label className="block text-sm font-semibold">
-        E-mail
-        <input name="email" type="email" autoComplete="username" required className="campo mt-1 font-normal" />
-      </label>
-      <label className="block text-sm font-semibold">
-        Senha
-        <input name="senha" type="password" autoComplete="current-password" required className="campo mt-1 font-normal" />
-      </label>
-      {erro && <p role="alert" className="text-sm text-alerta">{erro}</p>}
-      <button className="btn-cta w-full" disabled={carregando}>{carregando ? "Entrando..." : "Entrar"}</button>
+    <form onSubmit={enviar} className="flex flex-col gap-[18px]">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="login-email" className="rotulo">E-mail</label>
+        <input id="login-email" name="email" type="email" autoComplete="email" placeholder="voce@exemplo.com" required className="campo" />
+      </div>
+      <CampoSenha autoComplete="current-password" />
+      {erro && <p role="alert" className="text-[15px] font-semibold text-alerta">{erro}</p>}
+      <button className="btn-cta btn-cta-lg mt-1" disabled={carregando}>{carregando ? "Entrando..." : "Entrar"}</button>
     </form>
   );
 }

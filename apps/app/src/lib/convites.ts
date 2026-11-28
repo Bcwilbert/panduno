@@ -3,6 +3,7 @@ import { hashPassword } from "better-auth/crypto";
 import { Prisma } from "@/generated/identity/client";
 import type { PapelLoja } from "@/generated/identity/enums";
 import { prisma } from "@/lib/db";
+import { SENHA_MINIMA } from "@/lib/auth-config";
 import { bancoDaLoja } from "@/lib/tenant/pool";
 
 export const VALIDADE_CONVITE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -103,9 +104,13 @@ export async function situacaoDoConvite(token: string) {
     select: { id: true, accounts: { where: { providerId: "credential", password: { not: null } }, select: { id: true } } },
   });
   const projecao = await prisma.tenantProjection.findUnique({ where: { tenantId: c.tenantId }, select: { nomeLoja: true } });
+  const quemConvidou = c.criadoPorIdentityId
+    ? (await prisma.appIdentity.findUnique({ where: { id: c.criadoPorIdentityId }, select: { name: true } }))?.name ?? null
+    : null;
   return {
     convite: c,
     nomeLoja: projecao?.nomeLoja ?? "sua loja",
+    quemConvidou,
     identityId: identidade?.id ?? null,
     temSenha: (identidade?.accounts.length ?? 0) > 0,
   };
@@ -120,6 +125,9 @@ export async function aceitarConvite(
   const s = await situacaoDoConvite(token);
   if (!s) throw new ErroConvite("Este convite não vale mais. Peça um novo a quem convidou você.");
   const { convite } = s;
+  // O nome é de quem aceita: pode corrigir o que o convite trouxe. Só vale para conta nova.
+  const nome = (entrada.nome ?? convite.nome).trim().replace(/\s+/g, " ");
+  if (!s.identityId && (nome.length < 2 || nome.length > 80)) throw new ErroConvite("Informe o seu nome (entre 2 e 80 letras).");
 
   let identityId = s.identityId ?? crypto.randomUUID();
   let senhaHash: string | null = null;
@@ -128,7 +136,7 @@ export async function aceitarConvite(
       throw new ErroConvite("Entre com a conta deste e-mail para aceitar o convite.", "ENTRAR_PRIMEIRO");
     }
   } else {
-    if (!entrada.senha || entrada.senha.length < 10) throw new ErroConvite("A senha precisa ter pelo menos 10 caracteres.", "SENHA");
+    if (!entrada.senha || entrada.senha.length < SENHA_MINIMA) throw new ErroConvite(`A senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.`, "SENHA");
     senhaHash = await hashPassword(entrada.senha);
   }
 
@@ -149,7 +157,7 @@ export async function aceitarConvite(
 
     const existente = await tx.appIdentity.findUnique({ where: { email: convite.email }, select: { id: true } });
     if (existente) identityId = existente.id;
-    else await tx.appIdentity.create({ data: { id: identityId, email: convite.email, name: (entrada.nome ?? convite.nome).trim(), emailVerified: true } });
+    else await tx.appIdentity.create({ data: { id: identityId, email: convite.email, name: nome, emailVerified: true } });
     if (senhaHash) {
       await tx.appAccount.create({ data: { id: crypto.randomUUID(), userId: identityId, accountId: identityId, providerId: "credential", password: senhaHash } });
       await tx.appIdentity.update({ where: { id: identityId }, data: { emailVerified: true } });
@@ -166,4 +174,16 @@ export async function aceitarConvite(
     data: { atorId: identityId, acao: "convite.aceito", entidade: "pessoa", entidadeId: identityId, detalhe: { papel: convite.papel, setorIds: convite.setorIds } },
   });
   return { tenantId: convite.tenantId, identityId, email: convite.email };
+}
+
+// Nomes dos setores do convite, para mostrar a quem vai aceitar. Falha na loja não impede o aceite: só omite a lista.
+export async function nomesDosSetoresDoConvite(tenantId: string, setorIds: string[]): Promise<string[]> {
+  if (setorIds.length === 0) return [];
+  try {
+    const db = await bancoDaLoja(tenantId);
+    const setores = await db.sector.findMany({ where: { id: { in: setorIds }, ativo: true }, orderBy: { nome: "asc" }, select: { nome: true } });
+    return setores.map((x) => x.nome);
+  } catch {
+    return [];
+  }
 }

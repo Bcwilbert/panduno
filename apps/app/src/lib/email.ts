@@ -16,6 +16,15 @@ export function montarConvite(c: CorpoConvite) {
   };
 }
 
+export function montarRedefinicao(c: { nome: string; link: string }) {
+  const abertura = "Recebemos um pedido para criar uma nova senha no Panduno. O link vale por 1 hora:";
+  const rodape = "Se não foi você, pode ignorar este e-mail: a sua senha continua a mesma.";
+  return {
+    texto: `Olá, ${c.nome}!\n\n${abertura}\n\n${c.link}\n\n${rodape}\n`,
+    html: `<p>Olá, ${esc(c.nome)}!</p><p>${esc(abertura)}</p><p><a href="${esc(c.link)}">${esc(c.link)}</a></p><p>${esc(rodape)}</p>`,
+  };
+}
+
 // Só envia se as variáveis SMTP_* estiverem definidas; quem chama decide o que fazer com "nao_configurado".
 export async function enviarEmail(input: { para: string; assunto: string; texto: string; html: string }): Promise<ResultadoEmail> {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;

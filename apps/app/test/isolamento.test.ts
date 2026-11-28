@@ -77,7 +77,7 @@ test("convite é de uso único, o reenvio invalida o anterior e a expiração va
   assert.ok(await buscarConviteValido(dois.token!));
   await assert.rejects(() => aceitarConvite(um.token!, { senha: "senha-qualquer-123" }), ErroConvite);
 
-  await assert.rejects(() => aceitarConvite(dois.token!, { senha: "curta" }), /10 caracteres/);
+  await assert.rejects(() => aceitarConvite(dois.token!, { senha: "curta" }), /8 caracteres/);
   await aceitarConvite(dois.token!, { senha: "senha-da-ana-123" });
   await assert.rejects(() => aceitarConvite(dois.token!, { senha: "senha-da-ana-123" }), ErroConvite, "uso único");
 
