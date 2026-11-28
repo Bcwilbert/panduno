@@ -9,7 +9,7 @@
 set -eu
 PASTA=${1:?Uso: restore-tenant.sh <pasta-do-backup-da-loja> [banco-destino]}
 PG_USER=${PG_USER:-panduno}
-C=${PG_CONTAINER:-$(docker ps -q -f name=panduno_db | head -1)}
+C=${PG_CONTAINER:?Defina PG_CONTAINER (ex.: o container do Postgres de produção ou panduno-dev-db): o script não escolhe sozinho}
 [ -n "$C" ] || { echo "container do Postgres não encontrado (defina PG_CONTAINER)" >&2; exit 1; }
 [ -f "$PASTA/meta.env" ] || { echo "$PASTA não parece uma pasta de backup de loja (sem meta.env)" >&2; exit 1; }
 . "$PASTA/meta.env"

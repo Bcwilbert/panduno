@@ -23,7 +23,7 @@ Agendar na KVM (cron do host, depois do `backup.sh` das 6h30):
 45 6 * * * PG_USER=panduno /srv/panduno/stack/backup-tenants.sh >> /srv/panduno/backups/tenants.log 2>&1
 ```
 
-Variáveis: `PG_CONTAINER`, `PG_USER`, `IDENTITY_DB`, `MEDIA_ROOT`, `BACKUP_DIR`, `RETENTION_DAYS` (padrão 14). Se o dump de uma loja falhar, o script termina com código 2 e lista a loja em `falhas.txt`.
+Variáveis: `PG_CONTAINER` (obrigatória, sem padrão), `PG_USER`, `IDENTITY_DB`, `MEDIA_ROOT`, `BACKUP_DIR`, `RETENTION_DAYS` (padrão 14). Se o dump de uma loja falhar, o script termina com código 2 e lista a loja em `falhas.txt`.
 
 ## Ensaio de restauração (UMA loja, em banco isolado)
 

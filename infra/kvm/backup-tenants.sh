@@ -4,7 +4,7 @@
 # registro de conexões. Roda no host da KVM e fala com o Postgres pelo container (docker exec).
 #
 # Variáveis (todas opcionais):
-#   PG_CONTAINER   container do Postgres (padrão: o primeiro que casa com panduno_db)
+#   PG_CONTAINER   container do Postgres (obrigatório: sem padrão, pra nunca cair no banco errado)
 #   PG_USER        usuário com leitura em todos os bancos (padrão: panduno)
 #   IDENTITY_DB    banco de identidade (padrão: panduno_identity)
 #   MEDIA_ROOT     raiz da mídia privada (padrão: /srv/panduno/media)
@@ -19,7 +19,7 @@ IDENTITY_DB=${IDENTITY_DB:-panduno_identity}
 MEDIA_ROOT=${MEDIA_ROOT:-/srv/panduno/media}
 BACKUP_DIR=${BACKUP_DIR:-/srv/panduno/backups/tenants}
 RETENTION_DAYS=${RETENTION_DAYS:-14}
-C=${PG_CONTAINER:-$(docker ps -q -f name=panduno_db | head -1)}
+C=${PG_CONTAINER:?Defina PG_CONTAINER (ex.: o container do Postgres de produção ou panduno-dev-db): o script não escolhe sozinho}
 [ -n "$C" ] || { echo "container do Postgres não encontrado (defina PG_CONTAINER)" >&2; exit 1; }
 
 psqlc() { docker exec "$C" psql -U "$PG_USER" -v ON_ERROR_STOP=1 -At -F '	' "$@"; }
