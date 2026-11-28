@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { documentoValido } from "@/lib/documentos";
 import { limitar } from "@/lib/ratelimit";
 import { getStripe, StripeNaoConfigurada, urlBase } from "@/lib/stripe";
 
@@ -21,7 +22,8 @@ const schema = z.object({
     .max(30)
     .optional()
     .transform((v) => (v ?? "").replace(/\D/g, ""))
-    .pipe(z.union([z.literal(""), z.string().length(14)])),
+    // CPF (11) ou CNPJ (14), com dígito verificador; vazio vale (opcional).
+    .refine(documentoValido, "CPF ou CNPJ inválido."),
   website: z.string().optional(),
 });
 
