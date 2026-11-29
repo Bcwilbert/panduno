@@ -755,3 +755,127 @@ button { font: inherit; color: inherit; }
 
 /* v2.1: a faixa inclinada passava da largura e o celular ganhava rolagem pros lados */
 main { overflow-x: hidden; overflow-x: clip; }
+
+/* ============================================================
+   v3 (scroll-craft): o pico da página = a abertura sendo feita
+   ============================================================ */
+.run { background: var(--marfim); }
+.run__pin { min-height: 100svh; display: flex; align-items: center; padding: calc(var(--nav-h) + 24px) 0 56px; }
+.run__grid { width: 100%; display: grid; grid-template-columns: 0.9fr 1.1fr; gap: clamp(32px, 6vw, 96px); align-items: center; }
+.run__copy { display: flex; flex-direction: column; gap: 20px; max-width: 30ch; }
+.run__copy .h2 { font-size: clamp(36px, 4.4vw, 64px); }
+.run__lead { margin: 0; font-size: 20px; line-height: 1.55; color: #5A4033; max-width: 34ch; text-wrap: pretty; }
+.run__hint { margin: 0; font-size: 15px; font-weight: 600; color: var(--cafe-claro); }
+.run__card {
+  position: relative;
+  width: 100%; max-width: 560px; justify-self: end;
+  padding: clamp(22px, 2.6vw, 34px);
+  border: 3px solid var(--espresso);
+  border-radius: 30px;
+  background: #fff;
+  box-shadow: 10px 10px 0 var(--espresso);
+}
+.run__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.run__store { font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: var(--cafe-claro); }
+.run__title { margin: 4px 0 0; font-family: var(--f-display); font-weight: 600; font-size: clamp(24px, 2.2vw, 30px); line-height: 1.1; }
+.run__meter { margin-top: 22px; height: 10px; border-radius: 99px; background: var(--salvia-xl); border: 2px solid var(--espresso); overflow: hidden; }
+.run__meter i { display: block; height: 100%; width: 100%; background: var(--salvia); transform-origin: left; transform: scaleX(0); transition: transform 380ms var(--ease-out); }
+.run__count { margin: 10px 0 18px; font-size: 15px; font-weight: 600; color: var(--cafe-claro); font-variant-numeric: tabular-nums; }
+.run__count b { color: var(--espresso); }
+.run__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.step {
+  width: 100%;
+  display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 14px;
+  padding: 12px 14px;
+  border: 2px solid var(--linha);
+  border-radius: 18px;
+  background: var(--creme);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 220ms var(--ease-out), border-color 220ms var(--ease-out), transform 140ms var(--ease-out);
+}
+.step:active { transform: scale(0.98); }
+.step:focus-visible { outline: 3px solid var(--terracota-ink); outline-offset: 3px; }
+.step__box { width: 34px; height: 34px; border-radius: 11px; border: 2px solid var(--espresso); background: #fff; display: grid; place-items: center; transition: background-color 220ms var(--ease-out); }
+.step__box svg { width: 20px; height: 20px; fill: none; stroke: var(--espresso); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset 360ms var(--ease-out) 60ms; }
+.step__txt b { display: block; font-weight: 700; font-size: 16px; line-height: 1.3; }
+.step__txt small { display: block; font-size: 13.5px; color: var(--cafe-claro); opacity: 0; transform: translateY(4px); transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out); }
+.step__time { font-size: 13px; font-weight: 700; color: var(--salvia-ink); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity 260ms var(--ease-out); }
+.step.is-done { background: var(--salvia-xl); border-color: var(--salvia); }
+.step.is-done .step__box { background: var(--salvia); }
+.step.is-done .step__box svg { stroke-dashoffset: 0; }
+.step.is-done .step__txt small, .step.is-done .step__time { opacity: 1; transform: none; }
+@media (hover: hover) and (pointer: fine) { .step:not(.is-done):hover { border-color: var(--espresso); } }
+.run__stamp {
+  position: absolute; right: -18px; bottom: -26px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 18px 12px 12px;
+  border: 3px solid var(--espresso); border-radius: 20px;
+  background: var(--sol);
+  rotate: -4deg;
+  opacity: 0; transform: scale(0.92) translateY(10px);
+  transition: opacity 300ms var(--ease-out), transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+}
+.run__stamp img { width: 44px; height: 44px; }
+.run__stamp b { display: block; font-family: var(--f-display); font-weight: 600; font-size: 20px; line-height: 1.1; }
+.run__stamp small { display: block; font-size: 13px; font-weight: 600; color: #5A4033; }
+.run__card.is-complete .run__stamp { opacity: 1; transform: none; }
+@media (max-width: 899px) {
+  .run__pin { min-height: 100svh; padding: calc(var(--nav-h) + 8px) 0 48px; }
+  .run__grid { grid-template-columns: 1fr; gap: 22px; }
+  .run__copy { max-width: none; gap: 10px; }
+  .run__copy .h2 { font-size: 32px; }
+  .run__lead { font-size: 16px; }
+  .run__hint { font-size: 14px; }
+  .run__card { justify-self: stretch; box-shadow: 6px 6px 0 var(--espresso); padding: 18px; }
+  .step { padding: 10px 12px; gap: 12px; grid-template-columns: 32px 1fr auto; }
+  .step__box { width: 30px; height: 30px; }
+  .step__txt b { font-size: 15px; }
+  .run__stamp { right: 8px; bottom: -22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .run__pin { min-height: 0; padding: 96px 0; }
+  .step__box svg, .run__meter i, .run__stamp { transition-duration: 1ms; }
+}
+
+/* v3: no celular o panda continua abrindo o hero (pedido dele), mas menor,
+   pra o título e o botão caberem na primeira tela */
+@media (max-width: 899px) {
+  .hero { padding-top: calc(var(--nav-h) + 4px); padding-bottom: 56px; }
+  .hero__grid { gap: 14px; }
+  .hero__art { max-width: min(250px, 30svh); }
+  .hero__copy { gap: 16px; }
+  .hero__pill { font-size: 13px; padding: 5px 12px; }
+  .hero__title { font-size: clamp(34px, 9.6vw, 44px); }
+  .hero__lead { font-size: 17px; }
+  .chip { padding: 7px 11px 7px 7px; gap: 8px; border-radius: 14px; }
+  .chip b { font-size: 12px; } .chip small { display: none; }
+  .chip__ico { width: 24px; height: 24px; font-size: 13px; border-radius: 8px; }
+  .chip--a { left: -16%; } .chip--b { right: -18%; } .chip--c { left: -12%; }
+  .hero__caption { font-size: 11px; right: -14%; }
+}
+/* v3: no celular a seção travada precisa caber inteira numa tela */
+@media (max-width: 899px) {
+  .run__pin { padding: calc(var(--nav-h) + 4px) 0 28px; }
+  .run__lead { display: none; }
+  .run__copy .h2 { font-size: clamp(26px, 7.4vw, 32px); }
+  .run__grid { gap: 14px; }
+  .run__card { padding: 14px 14px 18px; border-radius: 24px; }
+  .run__store { white-space: nowrap; font-size: 12px; }
+  .run__title { font-size: 21px; }
+  .run__top .tag { font-size: 11.5px; padding: 4px 10px; }
+  .run__meter { margin-top: 12px; height: 8px; }
+  .run__count { margin: 6px 0 10px; font-size: 13.5px; }
+  .run__list { gap: 7px; }
+  .step { padding: 8px 10px; gap: 10px; grid-template-columns: 28px 1fr auto; border-radius: 14px; }
+  .step__box { width: 26px; height: 26px; border-radius: 8px; }
+  .step__box svg { width: 16px; height: 16px; }
+  .step__txt b { font-size: 14px; }
+  .step__txt small { font-size: 12.5px; }
+  .step__time { font-size: 12px; }
+  .run__stamp { padding: 8px 14px 8px 8px; bottom: -20px; }
+  .run__stamp img { width: 34px; height: 34px; }
+  .run__stamp b { font-size: 17px; }
+}
+@media (max-width: 899px) { .run__stamp { bottom: -52px; right: 12px; } }

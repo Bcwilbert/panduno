@@ -123,8 +123,8 @@
     const ems = $$('.hero__title em');
 
     if (reduce) {
-      gsap.set([heroTitle, '.hero__pill', '.hero__lead', '.hero__ctas', '.hero__note', panda, sun, chips, '.hero__scroll'], { opacity: 0 });
-      tl.to([heroTitle, '.hero__pill', '.hero__lead', '.hero__ctas', '.hero__note', sun, panda, chips, '.hero__scroll'], { opacity: 1, duration: 0.5, ease: 'power1.out' });
+      gsap.set([heroTitle, '.hero__pill', '.hero__lead', '.hero__ctas', panda, sun, chips], { opacity: 0 });
+      tl.to([heroTitle, '.hero__pill', '.hero__lead', '.hero__ctas', sun, panda, chips], { opacity: 1, duration: 0.5, ease: 'power1.out' });
       return tl;
     }
 
@@ -140,13 +140,11 @@
       // Apoio: texto e botões sobem menos que o título
       .from('.hero__lead', { opacity: 0, y: 14, duration: 0.8 }, 0.32)
       .from('.hero__ctas', { opacity: 0, y: 10, duration: 0.8 }, 0.42)
-      .from('.hero__note', { opacity: 0, duration: 0.6, ease: 'power1.out' }, 0.55)
       // A arte: o sol cresce de 0.9 (nunca de zero), o panda assenta
       .from(sun, { opacity: 0, scale: 0.9, duration: 1.2 }, 0.1)
       .from(panda, { opacity: 0, y: 40, scale: 0.96, duration: 1.2 }, 0.18)
       // Os cards chegam por último, em tempos diferentes
-      .from(chips, { opacity: 0, yPercent: 30, scale: 0.95, duration: 0.9, stagger: { each: 0.1, ease: 'power1.in' } }, 0.6)
-      .from('.hero__scroll', { opacity: 0, duration: 0.6, ease: 'power1.out' }, 1.1);
+      .from(chips, { opacity: 0, yPercent: 30, scale: 0.95, duration: 0.9, stagger: { each: 0.1, ease: 'power1.in' } }, 0.6);
     return tl;
   }
 
@@ -176,7 +174,13 @@
     }
 
     // Rolagem: a arte sobe mais devagar que o texto
-    gsap.to(art, { yPercent: -10, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+    // v3: cada camada anda no seu ritmo (sol devagar, panda no meio, cards na
+    // frente mais rápidos). Usa a propriedade translate, que soma com o x/y do mouse.
+    const rated = $$('[data-scroll-rate]', art).map((el) => ({ el, r: parseFloat(el.dataset.scrollRate) }));
+    ScrollTrigger.create({
+      trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true,
+      onUpdate: (st) => rated.forEach(({ el, r }) => { el.style.translate = '0 ' + (-st.progress * r * 110).toFixed(1) + 'px'; }),
+    });
     gsap.to('.hero__copy', { y: -60, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
   }
 
@@ -482,6 +486,75 @@
     }
   }
 
+  /* ---------------- v3: o pico, a abertura sendo feita ----------------
+     Checklist de verdade (dados de exemplo, marcado como Demonstração):
+     a rolagem marca as etapas em ordem; tocar numa etapa também marca. */
+  function run() {
+    const card = $('[data-run]');
+    if (!card) return;
+    const STEPS = [
+      { t: 'Equipamentos ligados e conferidos', who: 'Carla', note: 'forno, chapa e coifa ok', time: '06:40' },
+      { t: 'Temperatura das geladeiras', who: 'Carla', note: '3 °C, dentro do limite', time: '06:44' },
+      { t: 'Gás e fogões conferidos', who: 'Rafael', note: 'registros e mangueiras ok', time: '06:48' },
+      { t: 'Bancadas higienizadas', who: 'Rafael', note: 'foto anexada', time: '06:53' },
+    ];
+    const list = $('[data-run-list]');
+    const bar = $('[data-run-bar]');
+    const doneEl = $('[data-run-done]');
+    const stampTime = $('[data-run-stamp-time]');
+    const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    const done = STEPS.map(() => false);
+
+    STEPS.forEach((st, i) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'step';
+      b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = '<span class="step__box">' + tick + '</span>' +
+        '<span class="step__txt"><b></b><small></small></span>' +
+        '<span class="step__time"></span>';
+      $('b', b).textContent = st.t;
+      $('small', b).textContent = st.who + ' · ' + st.note;
+      $('.step__time', b).textContent = st.time;
+      b.addEventListener('click', () => { done[i] = !done[i]; paint(); });
+      li.appendChild(b);
+      list.appendChild(li);
+    });
+    const btns = $$('.step', list);
+
+    function paint() {
+      const n = done.filter(Boolean).length;
+      btns.forEach((b, i) => { b.classList.toggle('is-done', done[i]); b.setAttribute('aria-pressed', String(done[i])); });
+      bar.style.transform = 'scaleX(' + (n / STEPS.length) + ')';
+      doneEl.textContent = n;
+      const all = n === STEPS.length;
+      card.classList.toggle('is-complete', all);
+      if (all) stampTime.textContent = STEPS.length + ' de ' + STEPS.length + ' · concluída às ' + STEPS[STEPS.length - 1].time;
+    }
+    paint();
+
+    if (reduce) return; // sem travar a tela: a pessoa marca tocando
+
+    // A rolagem dirige: trava a seção e marca uma etapa a cada trecho.
+    // O último trecho é só o selo de concluída, com espaço pra respirar.
+    let last = -1;
+    ScrollTrigger.create({
+      trigger: '.run',
+      start: 'top top',
+      end: '+=260%',
+      pin: true,
+      anticipatePin: 1,
+      onUpdate: (st) => {
+        const n = Math.min(STEPS.length, Math.floor(st.progress * (STEPS.length + 1.4)));
+        if (n === last) return;
+        last = n;
+        done.forEach((_, i) => { done[i] = i < n; });
+        paint();
+      },
+    });
+  }
+
   /* ---------------- Rodapé ---------------- */
   function footer() {
     const word = $('[data-foot-word]');
@@ -532,6 +605,7 @@
   Promise.all([fontsReady]).then(() => {
     marquee();
     dores();
+    run();
     reveals();
     eco();
     why();
