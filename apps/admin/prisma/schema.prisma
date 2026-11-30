@@ -525,6 +525,20 @@ model AiConfigMudanca {
 // Resumo do consumo de IA por loja, dia (São Paulo) e função, levado pelo worker a partir do app (onboarding-ia,
 // ticket 04). Sem texto nem dossiê: só números. O worker grava o total do dia (não soma), então repetir a cópia não
 // duplica nada. Custos em micro-dólares.
+// Recusa por teto anotada pelo app e trazida pelo worker (escopo "loja:<tenantId>" ou "mes:<AAAA-MM>"). O app para a loja
+// antes de 100% (a próxima estimativa não cabe); com esta anotação a página marca "Teto atingido" enquanto o necessário
+// passar do teto atual (subir o teto desfaz o selo sozinho). Só números.
+model AiTetoRecusa {
+  escopo          String   @id
+  tenantId        String?
+  mes             String?
+  necessarioMicro BigInt
+  recusadoEm      DateTime
+  atualizadoEm    DateTime @default(now())
+
+  @@index([tenantId])
+}
+
 model AiConsumoDia {
   tenantId      String
   dia           String

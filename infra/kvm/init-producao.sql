@@ -70,3 +70,5 @@ GRANT SELECT, INSERT ON "SupportAttachment" TO panduno_worker_center;
 GRANT SELECT ON "AiConfig" TO panduno_worker_center;
 -- Consumo de IA (migração 20261201110000_ia_consumo do Center): o worker grava o resumo por loja e por dia, só números.
 GRANT SELECT, INSERT, UPDATE ON "AiConsumoDia" TO panduno_worker_center;
+-- Recusa por teto (migração 20261201130000_ia_teto_recusa do Center): o worker leva a anotação do app, só números.
+GRANT SELECT, INSERT, UPDATE ON "AiTetoRecusa" TO panduno_worker_center;
