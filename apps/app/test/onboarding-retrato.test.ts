@@ -67,3 +67,13 @@ test("C1 (estrito): resumo da IA só com palavras dos fatos confirmados ou de li
   ];
   for (const l of inventadas) assert.equal(resumoDaIaEhFiel([...honesta.slice(0, 2), l], d), false, l);
 });
+
+test("C1 (estrito): outro alfabeto, dígito de largura total, linha vazia de palavras e negação de fato não passam; lacuna escrita passa", () => {
+  const c = (item: string, valor: string) => ({ item, valor, situacao: "CONFIRMADO", mensagemId: "m1", trecho: valor });
+  const d = { tipo_operacao: c("tipo_operacao", "doceria"), dias_funcionamento: c("dias_funcionamento", "terça a domingo") } as Parameters<typeof resumoDaIaEhFiel>[1];
+  const ok = "A loja é uma doceria.";
+  for (const l of ["Магазин открыт.", "商店开门", "🙂🙂", "A loja tem ３.", "A loja tem ٣.", "A loja não é uma doceria.", "A loja não atende de terça a domingo."]) {
+    assert.equal(resumoDaIaEhFiel([ok, l], d), false, l);
+  }
+  assert.equal(resumoDaIaEhFiel([ok, "O horário de atendimento não foi informado."], d), true);
+});

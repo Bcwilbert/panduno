@@ -70,7 +70,7 @@ export const RESUMO_DA_IA = z.object({ linhas: z.array(z.string().trim().min(3).
 const PERMITIDAS = new Set(
   (
     "a o as os um uma e ou de da do das dos em no na nos nas com sem para pra por pelo pela pelos pelas ao aos que quem se ja " +
-    "tambem nao sim voce voces sua seu suas seus loja e sao esta estao fica ficam tem foi foram fica " +
+    "tambem voce voces sua seu suas seus loja e sao esta estao fica ficam tem foi foram fica " +
     "abre abrem abrimos aberto aberta abertos abertas abertura atende atendem atendimento funciona funcionam " +
     "horario horarios caixa equipe chega chegam chegada comeca comecam comeco primeiro primeira atividade " +
     "movimento aperta pico mais forte informado informada informados informadas ate entre depois antes"
@@ -80,9 +80,17 @@ const palavrasDe = (t: string) => semAcento(t).replace(/[^a-z0-9]+/g, " ").split
 
 // C1: o resumo da IA só vale se cada palavra de cada linha for conhecida: vem dos valores confirmados (palavra inteira,
 // número igual) ou da lista curta de ligação. O resumo do código sempre existe, então este pode ser estrito.
+// "Não" só na lacuna escrita ("não foi informado"); negar um fato confirmado não é resumo fiel. Letra ou dígito fora de
+// a-z e 0-9 (outro alfabeto, dígito de largura total) também reprova: não dá para conferir.
+const LACUNA = /\bnao (foi|foram) informad[oa]s?\b/g;
 export function resumoDaIaEhFiel(linhas: string[], d: Dossie): boolean {
   const conhecidas = new Set(Object.values(d).filter((f) => f?.situacao === "CONFIRMADO" && f.valor).flatMap((f) => palavrasDe(f!.valor!)));
-  return linhas.every((l) => palavrasDe(l).every((w) => conhecidas.has(w) || (PERMITIDAS.has(w) && !/\d/.test(w))));
+  return linhas.every((l) => {
+    const t = semAcento(l);
+    if (/[\p{L}\p{N}]/u.test(t.replace(/[a-z0-9]/g, ""))) return false;
+    const palavras = palavrasDe(t.replace(LACUNA, "foi informado"));
+    return palavras.length > 0 && palavras.every((w) => conhecidas.has(w) || (PERMITIDAS.has(w) && !/\d/.test(w)));
+  });
 }
 
 // Instruções do resumo final (uma chamada, na confirmação do retrato). Só os fatos confirmados vão.
