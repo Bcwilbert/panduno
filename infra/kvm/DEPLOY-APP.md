@@ -19,7 +19,7 @@ docker exec -i -e SENHA_IDENTITY -e SENHA_PROV -e SENHA_WORKER_CENTER $(docker p
   psql -U panduno -d postgres -v ON_ERROR_STOP=1 -f - < infra/kvm/init-producao.sql
 ```
 
-Guarde as três senhas (cofre de senhas) para montar os env files do passo 2. O script cria `panduno_identity`, `panduno_prov` e `panduno_worker_center`, o banco `panduno_identity`, fecha o `CONNECT` de `PUBLIC` e dá ao worker só os GRANTs das tabelas de loja do Center, mais SELECT em `AiConfig` e SELECT/INSERT/UPDATE em `AiConsumoDia` (inteligência artificial). Rode de novo depois de cada central nova com tabela nova.
+Guarde as três senhas (cofre de senhas) para montar os env files do passo 2. O script cria `panduno_identity`, `panduno_prov` e `panduno_worker_center`, o banco `panduno_identity`, fecha o `CONNECT` de `PUBLIC` e dá ao worker só os GRANTs das tabelas de loja do Center, mais SELECT em `AiConfig` e SELECT/INSERT/UPDATE em `AiConsumoDia` e `AiTetoRecusa` (inteligência artificial). Rode de novo depois de cada central nova com tabela nova.
 
 ## 2. Env files (`/srv/panduno/env/`, `chmod 600`, dono root)
 
