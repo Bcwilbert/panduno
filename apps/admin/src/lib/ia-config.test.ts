@@ -165,3 +165,20 @@ test("chave que não abre (IA_ENCRYPTION_KEY trocada) conta como ausente: a tela
     process.env.IA_ENCRYPTION_KEY = original;
   }
 });
+
+test("o resultado de um teste em andamento não vale para a configuração trocada no meio dele", opt, async () => {
+  const { prisma, salvarConfigIa, testarConexaoIa } = await carregar();
+  await prisma.aiConfig.deleteMany();
+  assert.ok((await salvarConfigIa(dono, entrada({ chave: CANARIO_A }))).ok);
+  const t = await testarConexaoIa(dono, {
+    transporte: async () => {
+      // o Dono troca de fornecedor enquanto o teste espera a resposta da Anthropic
+      assert.ok((await salvarConfigIa(dono, entrada({ fornecedor: "openai", modelo: "gpt-6-luna", chave: CANARIO_B }))).ok);
+      return { status: 200 };
+    },
+  });
+  assert.ok(t.ok && t.fornecedor === "anthropic");
+  const l = await prisma.aiConfig.findUniqueOrThrow({ where: { id: "principal" } });
+  assert.equal(l.fornecedor, "openai");
+  assert.equal(l.ultimoTesteResultado, null, "o teste da Anthropic não aparece como teste da OpenAI");
+});
