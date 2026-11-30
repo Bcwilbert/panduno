@@ -4,6 +4,7 @@ import { AcessoNegado } from "@/lib/contexto";
 import { ErroDeNegocio } from "@/lib/loja/erros";
 import { ImagemInvalida } from "@/lib/storage/imagem";
 import { MAX_ANEXOS, MAX_BYTES_ANEXO, prepararAnexos, type AnexoPronto } from "./anexos";
+import { registrarErro } from "@/lib/log";
 
 // Folga para os campos de texto e as bordas do multipart.
 export const MAX_CORPO = MAX_ANEXOS * MAX_BYTES_ANEXO + 256 * 1024;
@@ -34,6 +35,6 @@ export async function lerForm(req: NextRequest): Promise<{ form: FormData; anexo
 export function respostaDeErro(e: unknown): NextResponse {
   if (e instanceof ImagemInvalida || e instanceof ErroDeNegocio) return NextResponse.json({ erro: e.message }, { status: 422 });
   if (e instanceof AcessoNegado) return NextResponse.json({ erro: "Você não tem permissão para isto." }, { status: 403 });
-  console.error("[app] chamado:", e);
+  registrarErro("[app] chamado:", e);
   return NextResponse.json({ erro: "Não foi possível enviar agora. Tente de novo em instantes." }, { status: 500 });
 }

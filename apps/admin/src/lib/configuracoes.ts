@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { cifrar, decifrar } from "@/lib/cripto";
+import { registrarErro } from "@/lib/log";
 
 export async function lerConfig(chave: string): Promise<string | null> {
   const s = await prisma.setting.findUnique({ where: { key: chave } });
@@ -7,7 +8,7 @@ export async function lerConfig(chave: string): Promise<string | null> {
   try {
     return decifrar(s.value);
   } catch (e) {
-    console.error(`[config] não foi possível decifrar "${chave}":`, e instanceof Error ? e.message : e);
+    registrarErro(`[config] não foi possível decifrar "${chave}":`, e);
     return null;
   }
 }

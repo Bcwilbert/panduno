@@ -7,6 +7,7 @@
 import { prisma } from "@/lib/db";
 import type { StatusChamado } from "@/generated/identity/enums";
 import { centro } from "./centro";
+import { descreverErro } from "@/lib/log";
 
 const LOTE = 25;
 
@@ -80,7 +81,7 @@ async function levarParaCentro(r: ResultadoSuporte) {
       r.enviados += 1;
       r.mensagensEnviadas += mensagens.length;
     } catch (e) {
-      r.erros.push(`levar ${t.id}: ${e instanceof Error ? e.message : String(e)}`);
+      r.erros.push(`levar ${t.id}: ${descreverErro(e)}`);
     }
   }
 }
@@ -125,7 +126,7 @@ async function trazerDoCentro(r: ResultadoSuporte) {
       await centro().query(`UPDATE "SupportTicket" SET "pendenteParaApp" = false WHERE id = $1 AND "atualizadoEm" = ${NO_BANCO(2)}`, [t.id, t.atualizadoEm.toISOString()]);
       r.recebidas += msgs.rows.length;
     } catch (e) {
-      r.erros.push(`trazer ${t.id}: ${e instanceof Error ? e.message : String(e)}`);
+      r.erros.push(`trazer ${t.id}: ${descreverErro(e)}`);
     }
   }
 }

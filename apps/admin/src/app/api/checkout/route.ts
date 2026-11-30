@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { documentoValido } from "@/lib/documentos";
 import { limitar } from "@/lib/ratelimit";
 import { getStripe, StripeNaoConfigurada, urlBase } from "@/lib/stripe";
+import { registrarErro } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -130,7 +131,7 @@ export async function POST(req: NextRequest) {
     if (!sessao.url) throw new Error("A Stripe não devolveu a URL do checkout.");
     return NextResponse.json({ ok: true, url: sessao.url });
   } catch (e) {
-    console.error("[checkout] falha ao criar sessão:", e);
+    registrarErro("[checkout] falha ao criar sessão:", e);
     return erro("Não foi possível iniciar o pagamento. Tente novamente em instantes.", 502);
   }
 }
