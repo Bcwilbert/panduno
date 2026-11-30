@@ -9,6 +9,8 @@ import { salvarIa, testarIa, type EstadoSalvar, type RespostaTeste } from "./act
 
 export type DadosPagina = {
   cifraOk: boolean;
+  chaveIlegivel: boolean;
+  simulado: boolean;
   salvo: {
     ligada: boolean;
     fornecedor: string | null;
@@ -64,6 +66,18 @@ export function PaginaIa({ dados }: { dados: DadosPagina }) {
         <div role="alert" className="bb-aviso bb-aviso-erro">
           <IconeAlerta />
           <span>A variável IA_ENCRYPTION_KEY não está configurada no servidor, então não dá para salvar nem testar. Gere uma com <code>openssl rand -base64 32</code> e coloque no admin.env e no app.env.</span>
+        </div>
+      )}
+      {dados.simulado && (
+        <div role="status" className="bb-aviso bb-aviso-atencao">
+          <IconeAlerta />
+          <span><strong>Fornecedor simulado ligado.</strong> O teste de conexão não chama o fornecedor de verdade (IA_FORNECEDOR_SIMULADO). Desligue antes de usar com lojas.</span>
+        </div>
+      )}
+      {cifraOk && dados.chaveIlegivel && (
+        <div role="alert" className="bb-aviso bb-aviso-erro">
+          <IconeAlerta />
+          <span>A chave salva não pôde ser lida. Isso acontece quando a IA_ENCRYPTION_KEY do servidor muda. Cole a chave da API de novo e salve.</span>
         </div>
       )}
       {estado.ok && (
@@ -240,7 +254,17 @@ export function PaginaIa({ dados }: { dados: DadosPagina }) {
       </form>
 
       <TesteConexao
-        bloqueio={!cifraOk ? "Configure a IA_ENCRYPTION_KEY antes de testar." : !salvo.chaveFim ? "Salve a chave antes de testar." : trocouFornecedor ? "Salve a configuração nova antes de testar." : null}
+        bloqueio={
+          !cifraOk
+            ? "Configure a IA_ENCRYPTION_KEY antes de testar."
+            : dados.chaveIlegivel
+              ? "Cole a chave de novo e salve antes de testar."
+              : !salvo.chaveFim
+                ? "Salve a chave antes de testar."
+                : trocouFornecedor
+                  ? "Salve a configuração nova antes de testar."
+                  : null
+        }
         ultimo={dados.ultimoTeste}
       />
     </div>
@@ -366,6 +390,8 @@ function TesteConexao({ bloqueio, ultimo }: { bloqueio: string | null; ultimo: D
             <span>
               {resposta.motivo === "sem_config"
                 ? "Salve o fornecedor, o modelo e a chave antes de testar."
+                : resposta.motivo === "chave_ilegivel"
+                  ? "A chave salva não pôde ser lida. Cole a chave da API de novo e salve."
                 : resposta.motivo === "sem_cifra"
                   ? "A variável IA_ENCRYPTION_KEY não está configurada no servidor."
                   : resposta.motivo === "sem_permissao"

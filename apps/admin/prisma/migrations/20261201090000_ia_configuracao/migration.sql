@@ -16,7 +16,9 @@ CREATE TABLE "AiConfig" (
     "ultimoTesteModelo" TEXT,
     "atualizadoEm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "AiConfig_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "AiConfig_pkey" PRIMARY KEY ("id"),
+    -- Linha única de verdade, não só por convenção: o worker lê sempre "principal".
+    CONSTRAINT "AiConfig_linha_unica" CHECK ("id" = 'principal')
 );
 
 -- CreateTable

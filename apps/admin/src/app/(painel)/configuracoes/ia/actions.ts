@@ -51,7 +51,7 @@ export async function salvarIa(anterior: EstadoSalvar, form: FormData): Promise<
 
 export type RespostaTeste =
   | { ok: true; resultado: ResultadoTeste; fornecedor: string; modelo: string; quando: string; por: string }
-  | { ok: false; motivo: "sem_config" | "sem_cifra" | "sem_permissao" | "falhou" };
+  | { ok: false; motivo: "sem_config" | "sem_cifra" | "chave_ilegivel" | "sem_permissao" | "falhou" };
 
 export async function testarIa(): Promise<RespostaTeste> {
   let sessao;
