@@ -1,0 +1,94 @@
+# Verificações leves em cada pull request: testes, lint e tipos do app da loja e testes e lint do Center.
+# Só lê o código. Não recebe segredo, não escreve no repositório, não publica imagem e não roda em push.
+# A suíte de integração (Postgres + Docker) fica fora: ela precisa de serviços próprios.
+name: verificacoes-pr
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+# Só leitura de conteúdo. Declarar uma permissão desliga todas as outras.
+permissions:
+  contents: read
+
+# Um push novo no mesmo PR cancela a rodada antiga, que já não vale para a revisão atual.
+concurrency:
+  group: verificacoes-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: App da loja (apps/app)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        # shell: bash explícito liga o pipefail: a falha do npm test não some no tee.
+        shell: bash
+        working-directory: apps/app
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          # Mesma linha das imagens (node:22-alpine), no mínimo 22.12.
+          node-version: "22.x"
+          # Sem cache: cada rodada instala do zero pelo lockfile.
+          package-manager-cache: false
+      - name: Instalar dependências (npm ci; o postinstall gera os clientes Prisma)
+        id: instalar
+        run: npm ci
+      - name: Testes (npm test)
+        run: npm test 2>&1 | tee "$RUNNER_TEMP/testes.txt"
+      - name: Lint (npm run lint)
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: npm run lint
+      - name: Tipos (npm run typecheck)
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: npm run typecheck
+      - name: Resumo dos testes
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: |
+          {
+            echo "### App da loja: npm test"
+            echo '```'
+            grep -E '^(# |ℹ )(tests|pass|fail|cancelled|skipped|todo) ' "$RUNNER_TEMP/testes.txt" || echo "sem resumo (veja o log da etapa Testes)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  center:
+    name: Center (apps/admin)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        # shell: bash explícito liga o pipefail: a falha do npm test não some no tee.
+        shell: bash
+        working-directory: apps/admin
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.x"
+          package-manager-cache: false
+      - name: Instalar dependências (npm ci; o postinstall gera o cliente Prisma)
+        id: instalar
+        run: npm ci
+      # Sem DATABASE_URL os testes de integração do Center (lojas.test.ts) se declaram pulados: o resumo mostra quantos.
+      - name: Testes (npm test)
+        run: npm test 2>&1 | tee "$RUNNER_TEMP/testes.txt"
+      - name: Lint (npm run lint)
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: npm run lint
+      - name: Resumo dos testes
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: |
+          {
+            echo "### Center: npm test"
+            echo '```'
+            grep -E '^(# |ℹ )(tests|pass|fail|cancelled|skipped|todo) ' "$RUNNER_TEMP/testes.txt" || echo "sem resumo (veja o log da etapa Testes)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
