@@ -49,7 +49,7 @@ env:
   # uma segunda loja para o limite de turnos e uma terceira para a troca de fornecedor e o conflito com o pico).
   MANIFESTO_FATIA_A: |
     [
-      {"superficie": "center", "estado": "configuracoes-usuarios", "grupo": "obrigatorio", "textos": ["Usuários do painel"], "enquadramento": "topo", "textosNaPagina": ["O que cada perfil pode fazer"]},
+      {"superficie": "center", "estado": "configuracoes-usuarios", "grupo": "obrigatorio", "textos": ["Configurações"], "enquadramento": "topo", "textosNaPagina": ["Usuários do painel", "O que cada perfil pode fazer"]},
       {"superficie": "center", "estado": "ia-configurada", "grupo": "obrigatorio", "textos": ["Conexão com o fornecedor", "Conexão funcionando."], "enquadramento": "topo"},
       {"superficie": "center", "estado": "ia-testando", "grupo": "obrigatorio", "textos": ["Testando…"], "enquadramento": {"rolar_ate": "Testar conexão"}},
       {"superficie": "center", "estado": "ia-foco", "grupo": "obrigatorio", "textos": ["Chave da API"], "enquadramento": {"rolar_ate": "Chave da API"}},
@@ -417,13 +417,15 @@ jobs:
           // Clica com o alvo no meio da tela: no celular, barras fixas cobrem o que fica na borda.
           async function clicar(alvo) {
             await alvo.first().evaluate((el) => el.scrollIntoView({ block: "center" })).catch(() => {});
-            if (await alvo.first().isDisabled().catch(() => false)) throw new Error("o botão está desativado");
+            await ate(async () => !(await alvo.first().isDisabled()), 10000, "o botão continuou desativado");
             await alvo.first().click({ timeout: 15000 });
           }
 
           async function ir(page, url) {
             const resposta = await page.goto(url, { waitUntil: "domcontentloaded" });
             if (resposta && resposta.status() >= 400) throw new Error(`${new URL(url).pathname} respondeu HTTP ${resposta.status()} (erro no lugar do estado)`);
+            // Antes de interagir, a página precisa estar hidratada: clique antes disso não faz nada.
+            await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
           }
 
           async function enquadrar(page, enq, topoFixo) {
@@ -593,6 +595,12 @@ jobs:
             }
             throw new Error("a tecla Tab não chegou ao elemento esperado");
           }
+          // O login cai no Início, que leva o titular elegível ao aviso uma vez só (a primeira passagem marca a apresentação).
+          async function chegarAoAviso(page, falha) {
+            const ok = await page.waitForURL((u) => u.pathname === "/conhecer-a-loja", { timeout: 20000 }).then(() => true, () => false);
+            if (!ok) throw new Error(`${falha} (${await diagnostico(page)})`);
+            await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
+          }
           async function conversaAberta(page) {
             await ir(page, LOJA + "/conhecer-a-loja");
             await page.getByPlaceholder(/Escreva sua resposta|Espere a resposta do Panduno/).first().waitFor({ timeout: ESPERA_MS }).catch(() => {});
@@ -666,7 +674,7 @@ jobs:
               emUso.page = t.page;
               await entrar(t.page, LOJA, process.env.TITULAR_EMAIL, process.env.SENHA_LOJA);
               // A projeção da IA chega pelo worker: a primeira visita ao Início leva ao aviso quando a loja está habilitada.
-              await ate(async () => { await ir(t.page, LOJA + "/"); return new URL(t.page.url()).pathname === "/conhecer-a-loja"; }, 60000, "o Início não levou o titular ao aviso (loja habilitada?)");
+              await chegarAoAviso(t.page, "o Início não levou o titular ao aviso (loja habilitada?)");
               let p = t.page;
               emUso.page = p;
               await foto(p, "loja__aviso");
@@ -810,7 +818,7 @@ jobs:
               const p = t.page;
               emUso.page = p;
               await entrar(p, LOJA, process.env.TITULAR2_EMAIL, process.env.SENHA_LOJA);
-              await ate(async () => { await ir(p, LOJA + "/"); return new URL(p.url()).pathname === "/conhecer-a-loja"; }, 60000, "o Início não levou o segundo titular ao aviso");
+              await chegarAoAviso(p, "o Início não levou o segundo titular ao aviso");
               await clicar(p.getByRole("button", { name: "Começar conversa" }));
               await p.getByPlaceholder("Escreva sua resposta").waitFor({ timeout: ESPERA_MS });
               roteiro(fala("E aí tem abertura de caixa?", [["tipo_operacao", "cantina", "Somos uma cantina"]]));
@@ -837,7 +845,7 @@ jobs:
               const p = t.page;
               emUso.page = p;
               await entrar(p, LOJA, process.env.TITULAR3_EMAIL, process.env.SENHA_LOJA);
-              await ate(async () => { await ir(p, LOJA + "/"); return new URL(p.url()).pathname === "/conhecer-a-loja"; }, 60000, "o Início não levou o terceiro titular ao aviso");
+              await chegarAoAviso(p, "o Início não levou o terceiro titular ao aviso");
               await clicar(p.getByRole("button", { name: "Começar conversa" }));
               await p.getByPlaceholder("Escreva sua resposta").waitFor({ timeout: ESPERA_MS });
               roteiro(fala("Entendi.", [["tipo_operacao", "lanchonete", "Somos uma lanchonete"], ["tem_caixa", "sim", "tem abertura de caixa"]]));
