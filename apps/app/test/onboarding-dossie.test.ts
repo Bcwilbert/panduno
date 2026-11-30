@@ -50,7 +50,7 @@ test("B3: uma resposta com dias, horários e tipo preenche os itens certos, com 
 
 test("fato confirmado não é sobrescrito pela conversa: a nova versão vira mudança a confirmar", () => {
   const d: Dossie = { tipo_operacao: { item: "tipo_operacao", valor: "doceria", situacao: "CONFIRMADO", mensagemId: "m1", trecho: "Somos uma doceria" } };
-  const { aceitos } = conferirFatos([{ item: "tipo_operacao", valor: "padaria", mensagemId: "m1", trecho: "Somos" }], msgs, d);
+  const { aceitos } = conferirFatos([{ item: "tipo_operacao", valor: "padaria", mensagemId: "m4", trecho: "somos uma padaria" }], new Map([...msgs, ["m4", "Na verdade somos uma padaria."]]), d);
   assert.equal(aceitos.length, 1);
   assert.equal(aceitos[0].proposta, true);
 });
