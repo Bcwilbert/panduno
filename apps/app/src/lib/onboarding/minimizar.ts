@@ -21,7 +21,8 @@ function luhnOk(digitos: string): boolean {
 
 const REGRAS: [RegExp, string | ((trecho: string) => string)][] = [
   // e-mail
-  [/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g, "[e-mail]"],
+  // Quantificadores limitados (64 e 63, os máximos do formato): sem limite, texto longo sem @ custava tempo quadrático.
+  [/[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})*\.[A-Za-z]{2,}/g, "[e-mail]"],
   // senha dita no texto
   [/\b(senha|password|pin)(\s*(?:é|e|:|=)\s*)\S+/gi, "$1$2[oculto]"],
   // CNPJ (com ou sem pontuação) antes do CPF, para não ser cortado ao meio
@@ -33,11 +34,12 @@ const REGRAS: [RegExp, string | ((trecho: string) => string)][] = [
   // telefone brasileiro: (11) 99999-9999, 11 99999 9999, +55 11 999999999, 9999-9999
   [/(?:\+?55\s?)?(?:\(?\b\d{2}\)?\s?)?\b9?\d{4}[-\s]?\d{4}\b/g, (t) => (t.replace(/\D/g, "").length >= 8 ? "[telefone]" : t)],
   // matrícula, crachá ou registro de funcionário com número
-  [/\b(matr[íi]cula|crach[áa]|registro|re)(\s*(?:n[º°o.]?\s*|:|é\s*)?)\d[\d.-]*/gi, "$1$2[número]"],
+  [/\b(matr[íi]cula|crach[áa]|registro|re)(\s*(?:n[º°o.]?\s*|:\s*|é\s*)?)\d[\d.-]*/gi, "$1$2[número]"],
 ];
 
 export function minimizarTexto(texto: string, nomesDaEquipe: readonly string[] = []): string {
-  let t = texto;
+  // NFC: com acento decomposto (NFD, comum ao colar do Mac), os índices dos nomes da equipe deixavam de bater.
+  let t = texto.normalize("NFC");
   for (const [r, troca] of REGRAS) t = typeof troca === "string" ? t.replace(r, troca) : t.replace(r, troca);
   // Nomes de quem tem vínculo com a loja: o nome completo e o primeiro nome (com 3 letras ou mais), sem diferenciar acento.
   const nomes = new Set<string>();

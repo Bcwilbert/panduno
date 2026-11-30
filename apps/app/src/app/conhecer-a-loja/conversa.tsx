@@ -12,7 +12,7 @@ import { IconeAlerta, IconeCheck, IconeLapis, IconeRelogio, IconeSeta } from "@/
 import { ProgressoDaConversa } from "./progresso";
 import { enviar } from "./actions";
 
-type Pendente = { chave: string; texto: string; estado: "enviando" | "falhou" | "demorando" };
+type Pendente = { chave: string; texto: string; estado: "enviando" | "falhou" | "demorando" | "esgotado" };
 
 const RESPOSTAS_RAPIDAS = ["Não sei", "Prefiro não dizer", "Depois eu vejo"];
 // Tempos da espera (declarados no PR): "Ainda pensando…" aos 10 s; "Está demorando" aos 30 s (o tempo limite da chamada).
@@ -139,10 +139,11 @@ export function Conversa({
           const res = r.resultado;
           if (res.ok) setPendente(null);
           else if (res.motivo === "limite") setPendente(null);
-          else if (res.motivo === "pausada" || res.motivo === "tentativas_esgotadas") {
+          else if (res.motivo === "pausada") {
             setPendente(null);
             setPausada(true);
-          } else if (res.motivo === "ciencia") router.refresh();
+          } else if (res.motivo === "tentativas_esgotadas") setPendente({ chave, texto: conteudo, estado: "esgotado" });
+          else if (res.motivo === "ciencia") router.refresh();
           else if (res.motivo === "demora") setPendente({ chave, texto: conteudo, estado: "demorando" });
           else if (res.motivo === "em_andamento") {
             // Outra aba ou um toque duplo já está processando este turno: busca de novo daqui a pouco.
@@ -236,7 +237,13 @@ export function Conversa({
           })}
           {pendente && (
             <li className="flex flex-col items-end gap-1">
-              <p className={`bb-balao-titular ${pendente.estado === "falhou" ? "bb-falhou" : ""}`}>{pendente.texto}</p>
+              <p className={`bb-balao-titular ${pendente.estado === "falhou" || pendente.estado === "esgotado" ? "bb-falhou" : ""}`}>{pendente.texto}</p>
+              {pendente.estado === "esgotado" && (
+                <span className="flex flex-wrap items-center justify-end gap-1 text-[15px]" role="alert">
+                  Não consegui enviar agora. Sua mensagem está guardada; tente de novo em alguns minutos.
+                  <button type="button" className="bb-btn bb-btn-terciario bb-btn-aux" onClick={() => mandar(pendente.chave, pendente.texto)}>Tentar de novo</button>
+                </span>
+              )}
               {pendente.estado === "falhou" && (
                 <span className="flex items-center gap-1 text-[15px]" role="alert">
                   Não foi enviada.
