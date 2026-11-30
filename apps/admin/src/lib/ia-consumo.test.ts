@@ -107,9 +107,6 @@ test("recusa por teto trazida pelo worker: a loja e o geral ficam em 'atingido' 
   } finally {
     await prisma.aiTetoRecusa.deleteMany({ where: { escopo: { in: [`loja:${loja}`, `mes:${mes}`] } } });
     await prisma.aiConsumoDia.deleteMany({ where: { tenantId: loja } });
-    if (antes) {
-      const { id, ...resto } = antes;
-      await prisma.aiConfig.update({ where: { id }, data: resto });
-    }
+    if (antes) await prisma.aiConfig.update({ where: { id: "principal" }, data: { tetoLevantamentoCentavos: antes.tetoLevantamentoCentavos, tetoMensalCentavos: antes.tetoMensalCentavos } });
   }
 });
