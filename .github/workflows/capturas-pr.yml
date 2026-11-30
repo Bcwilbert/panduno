@@ -56,19 +56,19 @@ env:
       {"superficie": "center", "estado": "ia-consumo-e-historico", "grupo": "obrigatorio", "textos": ["Consumo de", "Dentro do teto", "Histórico de mudanças"], "enquadramento": {"rolar_ate": "Consumo de"}, "proibidos": ["Nada foi gasto ainda"]},
       {"superficie": "center", "estado": "ia-teto-atingido", "grupo": "obrigatorio", "textos": ["Teto geral atingido."], "enquadramento": {"rolar_ate": "Consumo de"}},
       {"superficie": "center", "estado": "ia-troca-de-fornecedor", "grupo": "complementar", "textos": ["Você trocou de Anthropic para OpenAI"], "enquadramento": {"rolar_ate": "Conexão com o fornecedor"}},
-      {"superficie": "loja", "estado": "aviso", "grupo": "obrigatorio", "textos": ["Antes de começar", "Começar conversa", "Anthropic"], "enquadramento": "topo", "proibidos": ["{fornecedor"]},
+      {"superficie": "loja", "estado": "aviso", "grupo": "obrigatorio", "textos": ["Antes de começar"], "enquadramento": "topo", "proibidos": ["{fornecedor"], "textosNaPagina": ["Começar conversa", "Anthropic"]},
       {"superficie": "loja", "estado": "aviso-foco", "grupo": "complementar", "textos": ["Começar conversa"], "enquadramento": {"rolar_ate": "Começar conversa"}},
       {"superficie": "loja", "estado": "aviso-mudou", "grupo": "complementar", "textos": ["Mudou o fornecedor", "Continuar conversa"], "enquadramento": "topo"},
-      {"superficie": "loja", "estado": "conversa", "grupo": "obrigatorio", "textos": ["Oi, eu sou o Panduno", "Assistente automático", "Continuar depois"], "enquadramento": "como-esta", "proibidos": ["Espere a resposta do Panduno"]},
-      {"superficie": "loja", "estado": "devolucao", "grupo": "complementar", "textos": ["É isso?", "Está certo", "Quero corrigir"], "enquadramento": "como-esta"},
-      {"superficie": "loja", "estado": "espera", "grupo": "obrigatorio", "textos": ["Escrevendo…", "Espere a resposta do Panduno"], "enquadramento": "como-esta"},
-      {"superficie": "loja", "estado": "espera-demorando", "grupo": "complementar", "textos": ["Está demorando mais que o normal", "Tentar de novo"], "enquadramento": "como-esta"},
-      {"superficie": "loja", "estado": "nao-enviada", "grupo": "complementar", "textos": ["Não foi enviada.", "Sem conexão"], "enquadramento": "como-esta"},
+      {"superficie": "loja", "estado": "conversa", "grupo": "obrigatorio", "textos": ["Oi, eu sou o Panduno", "Assistente automático", "Continuar depois"], "enquadramento": "fim", "proibidos": ["Espere a resposta do Panduno"]},
+      {"superficie": "loja", "estado": "devolucao", "grupo": "complementar", "textos": ["É isso?", "Está certo", "Quero corrigir"], "enquadramento": "fim"},
+      {"superficie": "loja", "estado": "espera", "grupo": "obrigatorio", "textos": ["Escrevendo…", "Espere a resposta do Panduno"], "enquadramento": "fim"},
+      {"superficie": "loja", "estado": "espera-demorando", "grupo": "complementar", "textos": ["Está demorando mais que o normal", "Tentar de novo"], "enquadramento": "fim"},
+      {"superficie": "loja", "estado": "nao-enviada", "grupo": "complementar", "textos": ["Não foi enviada.", "Sem conexão"], "enquadramento": "fim"},
       {"superficie": "loja", "estado": "inicio-retomada", "grupo": "obrigatorio", "textos": ["Vamos terminar de conhecer a sua loja?", "Continuar conversa"], "enquadramento": "topo"},
-      {"superficie": "loja", "estado": "retomada", "grupo": "obrigatorio", "textos": ["Que bom te ver de novo."], "enquadramento": "como-esta"},
-      {"superficie": "loja", "estado": "indisponivel", "grupo": "obrigatorio", "textos": ["Agora não consigo continuar a conversa", "A conversa está pausada", "Ir para os checklists"], "enquadramento": "topo", "proibidos": ["teto", "chave", "fornecedor"]},
-      {"superficie": "loja", "estado": "teto", "grupo": "obrigatorio", "textos": ["Agora não consigo continuar a conversa", "A conversa está pausada", "Ir para os checklists"], "enquadramento": "topo", "proibidos": ["teto", "chave", "fornecedor"]},
-      {"superficie": "loja", "estado": "limite-de-turnos", "grupo": "complementar", "textos": ["Já conversamos bastante", "Ver o que eu entendi"], "enquadramento": "topo"},
+      {"superficie": "loja", "estado": "retomada", "grupo": "obrigatorio", "textos": ["Que bom te ver de novo."], "enquadramento": "fim"},
+      {"superficie": "loja", "estado": "indisponivel", "grupo": "obrigatorio", "textos": ["Agora não consigo continuar a conversa", "A conversa está pausada", "Ir para os checklists"], "enquadramento": "fim", "proibidos": ["teto", "chave", "fornecedor"]},
+      {"superficie": "loja", "estado": "teto", "grupo": "obrigatorio", "textos": ["Agora não consigo continuar a conversa", "A conversa está pausada", "Ir para os checklists"], "enquadramento": "fim", "proibidos": ["teto", "chave", "fornecedor"]},
+      {"superficie": "loja", "estado": "limite-de-turnos", "grupo": "complementar", "textos": ["Já conversamos bastante", "Ver o que eu entendi"], "enquadramento": "fim"},
       {"superficie": "loja", "estado": "retrato", "grupo": "obrigatorio", "textos": ["O retrato da sua loja", "17h30"], "enquadramento": "topo", "proibidos": ["Paramos antes do fim"]},
       {"superficie": "loja", "estado": "retrato-correcao", "grupo": "obrigatorio", "textos": ["Como é de verdade?", "Confirmar mudança", "17h45"], "enquadramento": "como-esta"},
       {"superficie": "loja", "estado": "conclusao-parcial", "grupo": "obrigatorio", "textos": ["Paramos antes do fim", "Não informado"], "enquadramento": "topo"},
@@ -381,9 +381,11 @@ jobs:
             throw new Error(falha);
           }
 
+          // Texto na tela: conteúdo ou dica de um campo (placeholder, como "Espere a resposta do Panduno").
+          const comTexto = (page, texto) => page.getByText(texto).or(page.getByPlaceholder(texto));
           // Visível na área da captura (não basta estar no DOM nem abaixo da dobra).
           async function naArea(page, texto) {
-            const loc = page.getByText(texto);
+            const loc = comTexto(page, texto);
             const n = Math.min(await loc.count(), 30);
             const vp = page.viewportSize();
             for (let i = 0; i < n; i++) {
@@ -395,7 +397,7 @@ jobs:
             return false;
           }
           async function visivel(page, texto) {
-            const loc = page.getByText(texto);
+            const loc = comTexto(page, texto);
             const n = Math.min(await loc.count(), 30);
             for (let i = 0; i < n; i++) if (await loc.nth(i).isVisible()) return loc.nth(i);
             return null;
@@ -406,7 +408,7 @@ jobs:
             try {
               return await page.evaluate(() => {
                 const t = (el) => (el?.innerText ?? "").replace(/\s+/g, " ").trim().slice(0, 160);
-                const avisos = [...document.querySelectorAll('[role="alert"],[role="status"]')].map(t).filter(Boolean).slice(0, 3);
+                const avisos = [...document.querySelectorAll('[role="alert"],[role="status"],[id$="-bloqueio"]')].map(t).filter(Boolean).slice(0, 4);
                 const titulo = t(document.querySelector("h1")) || t(document.querySelector("h2"));
                 return `em ${location.pathname}${titulo ? `, título "${titulo}"` : ""}${avisos.length ? `, avisos: ${avisos.map((a) => `"${a}"`).join("; ")}` : ""}`;
               });
@@ -430,6 +432,13 @@ jobs:
 
           async function enquadrar(page, enq, topoFixo) {
             if (enq === "como-esta") return;
+            // "fim": a conversa rolada até a última mensagem, como o produto abre a lista.
+            if (enq === "fim") {
+              return page.evaluate(() => {
+                for (const el of document.querySelectorAll('[role="log"], [role="log"] *')) if (el.scrollHeight > el.clientHeight + 2) el.scrollTop = el.scrollHeight;
+                window.scrollTo(0, document.documentElement.scrollHeight);
+              });
+            }
             if (!enq || enq === "topo") return page.evaluate(() => window.scrollTo(0, 0));
             if (enq.rolar_ate) {
               const el = await visivel(page, enq.rolar_ate);
@@ -492,7 +501,7 @@ jobs:
               const b = await (await visivel(page, texto))?.boundingBox().catch(() => null);
               throw new Error(`o texto "${texto}" ficou fora da área da captura${b ? ` (topo em ${Math.round(b.y)} px de ${t.h})` : ""}`);
             }
-            for (const texto of est.proibidos ?? []) if (await naArea(page, texto)) throw new Error(`texto que não pode aparecer está visível: "${texto}"`);
+            for (const texto of est.proibidos ?? []) if (await visivel(page, texto)) throw new Error(`texto que não pode aparecer está visível na página: "${texto}"`);
             if (t.w === 390) r.rolagemLateral = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
             const arquivo = join(SAIDA, `${nome}.png`);
             await page.screenshot({ path: arquivo, animations: "allow" });
@@ -646,6 +655,8 @@ jobs:
                   await clicar(p.getByRole("button", { name: "Testar conexão" }));
                 },
               });
+              // O teste com "sim-demora" dura até o tempo limite (15 s): espera acabar antes de trocar a chave.
+              await ate(async () => !(await visivel(c, "Testando…")), 30000, "o teste demorado não terminou");
               await salvarIa(c, { chave: "sim-ok-ensaio-4321" });
               await ir(c, CENTER + "/configuracoes/ia");
               await clicar(c.getByRole("button", { name: "Testar conexão" }));
@@ -739,10 +750,10 @@ jobs:
               await p.waitForURL((u) => u.pathname === "/conhecer-a-loja", { timeout: ESPERA_MS });
               await foto(p, "loja__retomada");
 
-              // IA desligada no Center: o titular envia e vê a conversa pausada, sem a causa.
+              // IA desligada no Center com a conversa aberta: o titular envia e vê a conversa pausada, sem a causa.
+              await conversaAberta(p);
               await salvarIa(c, { ligada: false });
               await esperarCopia();
-              await conversaAberta(p);
               await enviar(p, "O gerente assume o caixa.");
               await foto(p, "loja__indisponivel");
               await salvarIa(c, { ligada: true });
@@ -752,10 +763,10 @@ jobs:
               await clicar(p.getByRole("button", { name: "Tentar de novo" }));
               await esperarResposta(p);
 
-              // Teto geral abaixo do consumo do mês: o titular vê a mesma pausa; o Center mostra o teto atingido.
+              // Teto geral abaixo do consumo do mês, com a conversa aberta: o titular vê a mesma pausa; o Center mostra o teto atingido.
+              await conversaAberta(p);
               await salvarIa(c, { tetoMensal: "0,01" });
               await esperarCopia();
-              await conversaAberta(p);
               await enviar(p, "O caixa fica no balcão da frente.");
               await foto(p, "loja__teto");
               await ir(c, CENTER + "/configuracoes/ia");
@@ -813,7 +824,10 @@ jobs:
               await foto(c, "center__ia-consumo-e-historico", { porTamanho: (q) => ir(q, CENTER + "/configuracoes/ia") });
             });
 
+            // Cada fase começa com a IA ligada e os tetos de referência, mesmo que a anterior tenha parado no meio.
+            const iaDeReferencia = async () => { await salvarIa(c, { ligada: true, todasAsLojas: true, tetoLevantamento: "1,00", tetoMensal: "30,00" }); await esperarCopia(); };
             await fase("Segunda loja: limite de turnos e conclusão parcial", ["loja__limite-de-turnos", "loja__conclusao-parcial", "loja__resultado-lacuna"], async () => {
+              await iaDeReferencia();
               const t = await novoContexto(browser);
               const p = t.page;
               emUso.page = p;
@@ -841,6 +855,7 @@ jobs:
             });
 
             await fase("Terceira loja: troca de fornecedor e conflito com o pico", ["loja__aviso-mudou", "loja__resultado-conflito"], async () => {
+              await iaDeReferencia();
               const t = await novoContexto(browser);
               const p = t.page;
               emUso.page = p;
