@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { registrarErro } from "@/lib/log";
 
 export type ResultadoEmail = "enviado" | "falhou" | "nao_configurado";
 
@@ -25,7 +26,7 @@ export async function enviarConvite(input: { para: string; nome: string; link: s
     });
     return "enviado";
   } catch (e) {
-    console.error("[email] falha ao enviar convite:", e instanceof Error ? e.message : e);
+    registrarErro("[email] falha ao enviar convite:", e);
     return "falhou";
   }
 }

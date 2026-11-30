@@ -6,6 +6,7 @@ import { anexarFoto } from "@/lib/loja/execucoes";
 import { anexarProva } from "@/lib/loja/acoes";
 import { armazenamento } from "@/lib/storage";
 import { ImagemInvalida, TAMANHO_MAXIMO_FOTO } from "@/lib/storage/imagem";
+import { registrarErro } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export async function POST(req: NextRequest) {
   } catch (e) {
     if (e instanceof ImagemInvalida || e instanceof ErroDeNegocio) return NextResponse.json({ erro: e.message }, { status: 422 });
     if (e instanceof AcessoNegado) return NextResponse.json({ erro: "Você não tem permissão para isto." }, { status: 403 });
-    console.error("[app] upload falhou:", e);
+    registrarErro("[app] upload falhou:", e);
     return NextResponse.json({ erro: "Não foi possível enviar a foto. Tente de novo." }, { status: 500 });
   }
 }

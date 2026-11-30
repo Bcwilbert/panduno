@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { getStripe } from "@/lib/stripe";
 import { formatarDia } from "@/lib/assinaturas";
+import { registrarErro } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Assinatura recebida" };
@@ -27,7 +28,7 @@ export default async function SucessoPage({ searchParams }: { searchParams: Prom
         trialFim = sub?.trial_end ? new Date(sub.trial_end * 1000) : null;
       }
     } catch (e) {
-      console.error("[assinar/sucesso] não foi possível ler a sessão:", e);
+      registrarErro("[assinar/sucesso] não foi possível ler a sessão:", e);
     }
   }
 

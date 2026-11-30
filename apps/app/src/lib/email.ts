@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { registrarErro } from "@/lib/log";
 
 export type ResultadoEmail = "enviado" | "falhou" | "nao_configurado";
 
@@ -35,7 +36,7 @@ export async function enviarEmail(input: { para: string; assunto: string; texto:
     await transporte.sendMail({ from: SMTP_FROM, to: input.para, subject: input.assunto, text: input.texto, html: input.html });
     return "enviado";
   } catch (e) {
-    console.error("[email] falha ao enviar:", e instanceof Error ? e.message : e);
+    registrarErro("[email] falha ao enviar:", e);
     return "falhou";
   }
 }
