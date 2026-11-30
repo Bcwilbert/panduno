@@ -308,14 +308,16 @@ jobs:
             loja: { base: process.env.LOJA_URL, email: process.env.TITULAR_EMAIL, senha: process.env.SENHA_LOJA },
           };
           // Página de erro do Next ou da aplicação no lugar do estado: reprova a captura.
-          const SINAIS_DE_ERRO = ["Application error", "This page could not be found", "Internal Server Error", "Algo deu errado"];
+          const SINAIS_DE_ERRO = ["Application error", "This page couldn", "This page could not be found", "Internal Server Error", "Algo deu errado"];
           const ESPERA_MS = 30000;
 
           const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
+          // Desvio: o estado certo não vai aparecer (erro, login). Interrompe a espera em vez de contar como "ainda não".
+          class Desvio extends Error {}
           async function ate(condicao, ms, falha) {
             const fim = Date.now() + ms;
             while (Date.now() < fim) {
-              if (await condicao().catch(() => false)) return;
+              if (await condicao().catch((e) => { if (e instanceof Desvio) throw e; return false; })) return;
               await dorme(250);
             }
             throw new Error(falha);
@@ -343,7 +345,11 @@ jobs:
 
           async function executar(page, passo, sup) {
             const [acao, arg] = Object.entries(passo)[0];
-            if (acao === "ir") return page.goto(sup.base + arg, { waitUntil: "domcontentloaded" });
+            if (acao === "ir") {
+              const resposta = await page.goto(sup.base + arg, { waitUntil: "domcontentloaded" });
+              if (resposta && resposta.status() >= 400) throw new Error(`a página respondeu HTTP ${resposta.status()} (erro no lugar do estado)`);
+              return;
+            }
             throw new Error(`passo desconhecido no manifesto: ${acao}`);
           }
 
@@ -380,14 +386,18 @@ jobs:
 
           async function capturar(page, sup, est, t, id, r) {
             for (const passo of est.passos ?? [{ ir: est.caminho }]) await executar(page, passo, sup);
+            // Enquanto espera os textos, uma página de erro ou a volta ao login reprovam na hora, com o motivo certo.
+            const conferirDesvio = async () => {
+              if (new URL(page.url()).pathname.startsWith("/login")) throw new Desvio("caiu na tela de login");
+              for (const sinal of SINAIS_DE_ERRO) if (await visivel(page, sinal)) throw new Desvio(`página de erro no lugar do estado ("${sinal}")`);
+            };
             for (const texto of [...est.textos, ...(est.textosNaPagina ?? [])]) {
-              await ate(async () => !!(await visivel(page, texto)), ESPERA_MS, `o texto "${texto}" não apareceu`);
+              await ate(async () => (await conferirDesvio(), !!(await visivel(page, texto))), ESPERA_MS, `o texto "${texto}" não apareceu`);
             }
             await estabilizar(page);
             await enquadrar(page, est.enquadramento, t.topoFixo);
             await dorme(300);
-            if (new URL(page.url()).pathname.startsWith("/login")) throw new Error("caiu na tela de login");
-            for (const sinal of SINAIS_DE_ERRO) if (await visivel(page, sinal)) throw new Error(`página de erro no lugar do estado ("${sinal}")`);
+            await conferirDesvio();
             for (const texto of est.textos) if (!(await naArea(page, texto))) throw new Error(`o texto "${texto}" ficou fora da área da captura`);
             for (const texto of est.proibidos ?? []) if (await naArea(page, texto)) throw new Error(`texto que não pode aparecer está visível: "${texto}"`);
             if (t.w === 390) r.rolagemLateral = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
