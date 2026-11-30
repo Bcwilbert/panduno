@@ -120,3 +120,28 @@ test("A4, lacuna: o cartão traz o que já está pronto e só o dado que falta c
   assert.deepEqual(s.faltando, ["horario_abertura_caixa"]);
   assert.deepEqual(s.campos, { praca: "Caixa", dias: "terça a sábado", hora: null, funcao: "gerente" });
 });
+
+test("C3 e C5: pico com uma hora só segura o cartão quando o caixa abre dentro dele", () => {
+  for (const pico of ["depois das 18h", "a partir das 18h", "começa às 18h", "das 18h em diante", "18h"]) {
+    const s = avaliarSugestao(base({ pico: fato("pico", pico), horario_abertura_caixa: fato("horario_abertura_caixa", "às 19h") }), FUSO);
+    assert.equal(s.tipo, "conflito", pico);
+  }
+  // Cenário de referência: pico "depois das 18h", caixa às 17h45, fora do pico.
+  assert.equal(avaliarSugestao(base({ pico: fato("pico", "depois das 18h") }), FUSO).tipo, "completa");
+  // "até": do começo do atendimento até a hora.
+  assert.equal(avaliarSugestao(base({ pico: fato("pico", "até as 18h"), horario_abertura_caixa: fato("horario_abertura_caixa", "às 17h30") }), FUSO).tipo, "conflito");
+  assert.equal(avaliarSugestao(base({ pico: fato("pico", "na hora do almoço") }), FUSO).tipo, "completa", "pico sem hora não compara");
+});
+
+test("C3: madrugada (atendimento das 18h às 2h, equipe às 17h, caixa às 0h30): cartão completo e nenhum ponto que o contradiga", () => {
+  const d = base({ horario_atendimento: fato("horario_atendimento", "das 18h às 2h"), chegada_equipe: fato("chegada_equipe", "às 17h"), horario_abertura_caixa: fato("horario_abertura_caixa", "às 0h30"), pico: fato("pico", "das 20h às 22h") });
+  assert.equal(avaliarSugestao(d, FUSO).tipo, "completa");
+  assert.deepEqual(pontosDeAtencao(d).map((p) => p.regra).filter((r) => r === "caixa_antes_da_equipe"), []);
+});
+
+test("template só vale com quem aprovou e data válida", () => {
+  const t = TEMPLATES[0];
+  for (const aprovado of [{ por: "", em: "" }, { por: "dev", em: "ontem" }, null]) {
+    assert.equal(avaliarSugestao(base(), FUSO, [{ ...t, aprovado } as Template]).tipo, "sem_modelo", JSON.stringify(aprovado));
+  }
+});

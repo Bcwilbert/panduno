@@ -4,7 +4,7 @@ import { exigirLoja } from "@/lib/loja";
 import { situacaoOnboarding } from "@/lib/onboarding/conversa";
 import { obterResultado } from "@/lib/onboarding/resultado";
 import { DADO_ESSENCIAL, horaLegivel, type Sugestao } from "@/lib/onboarding/sugestao";
-import { IconeAlerta, IconeCaixa, IconeInfo, IconeRelogio, IconeSeta2 } from "@/components/icones";
+import { IconeAlerta, IconeCaixa, IconeInfo, IconeMenos, IconeRelogio, IconeSeta2 } from "@/components/icones";
 import { TopoDaConversa } from "../conversa";
 
 export const metadata = { title: "O que eu separei para você" };
@@ -84,10 +84,17 @@ function Selo({ tom, icone, children }: { tom: "mel" | "neutro"; icone: React.Re
     </span>
   );
 }
-const NaoInformado = () => <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-linha px-3.5 text-[14px] font-semibold">— Não informado</span>;
+const NaoInformado = () => <span className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-linha px-3.5 text-[14px] font-semibold"><IconeMenos />Não informado</span>;
 
 function CartaoSugestao({ s }: { s: Sugestao }) {
-  if (s.tipo === "nao_aplica") return <p className="bb-apoio">Pelo que você contou, não há abertura de caixa nesta loja, então não separei checklist de caixa.</p>;
+  if (s.tipo === "nao_aplica") {
+    return (
+      <div className="bb-aviso border-2 border-borda bg-white">
+        <IconeInfo />
+        <span>Pelo que você contou, não há abertura de caixa nesta loja, então não separei checklist de caixa.</span>
+      </div>
+    );
+  }
   if (s.tipo === "sem_modelo") {
     return (
       <div className="bb-aviso border-2 border-borda bg-white">

@@ -17,7 +17,9 @@ export const TEMPLATES: readonly Template[] = [
   },
 ];
 
-export const templateAprovado = (ts: readonly Template[] = TEMPLATES) => ts.find((t) => t.id === "abertura_caixa" && t.aprovado) ?? null;
+// Só vale com quem aprovou e uma data válida (AAAA-MM-DD): marca vazia ou improvisada não conta.
+const aprovacaoValida = (a: Template["aprovado"]) => !!a && a.por.trim().length >= 3 && /^\d{4}-\d{2}-\d{2}$/.test(a.em) && !Number.isNaN(Date.parse(a.em));
+export const templateAprovado = (ts: readonly Template[] = TEMPLATES) => ts.find((t) => t.id === "abertura_caixa" && aprovacaoValida(t.aprovado)) ?? null;
 
 const minutos = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 const hhmm = (m: number) => `${String(Math.floor((m % 1440) / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -31,6 +33,24 @@ function janelaDe(valor: string | null | undefined): Janela | null {
   return { ini: minutos(hs[0]), fim: minutos(hs[1]) };
 }
 const dentro = (m: number, j: Janela) => (j.ini <= j.fim ? m >= j.ini && m < j.fim : m >= j.ini || m < j.fim);
+
+// Pico: com dois horários, a janela entre eles. Com um só, "até" fecha a janela nele (desde a abertura da loja) e o resto
+// ("depois das 18h", "a partir das 18h", "começa às 18h", "18h") abre nele até o fim do atendimento (ou a meia-noite).
+// Sem hora ("na hora do almoço"), não há o que comparar.
+function janelaDoPico(valor: string | null | undefined, atendimento: Janela | null): Janela | null {
+  const hs = horariosDe(valor ?? "");
+  if (hs.length >= 2) return { ini: minutos(hs[0]), fim: minutos(hs[1]) };
+  if (hs.length === 0) return null;
+  const h = minutos(hs[0]);
+  if (/\bate\b/.test(semAcento(valor ?? ""))) return { ini: atendimento?.ini ?? 0, fim: h };
+  return { ini: h, fim: atendimento?.fim ?? 0 };
+}
+
+// Presença da equipe: da chegada até o fim do atendimento (ou 16 h depois), virando a meia-noite; sem chegada, o atendimento.
+function janelaDePresenca(chegada: string | undefined, atendimento: Janela | null): Janela | null {
+  if (!chegada) return atendimento;
+  return { ini: minutos(chegada), fim: atendimento ? atendimento.fim : (minutos(chegada) + 16 * 60) % 1440 };
+}
 
 const confirmado = (d: Dossie, id: ItemId) => (d[id]?.situacao === "CONFIRMADO" && d[id]!.valor ? d[id]! : null);
 const negativo = (v: string) => /^(nao|não|n)\b|nao tem|não tem|sem caixa/.test(semAcento(v));
@@ -75,7 +95,8 @@ export function avaliarSugestao(d: Dossie, fuso: string | null, templates: reado
   }
 
   const m = minutos(hora!);
-  const pico = janelaDe(confirmado(d, "pico")?.valor);
+  const atendimento = janelaDe(confirmado(d, "horario_atendimento")?.valor);
+  const pico = janelaDoPico(confirmado(d, "pico")?.valor, atendimento);
   if (pico && dentro(m, pico)) {
     return {
       tipo: "conflito",
@@ -86,8 +107,7 @@ export function avaliarSugestao(d: Dossie, fuso: string | null, templates: reado
   }
   // Presença: o caixa não abre antes de chegar alguém, nem depois de a loja fechar.
   const chegada = horariosDe(confirmado(d, "chegada_equipe")?.valor ?? "")[0];
-  const atendimento = janelaDe(confirmado(d, "horario_atendimento")?.valor);
-  const presenca: Janela | null = chegada ? { ini: minutos(chegada), fim: atendimento ? atendimento.fim : (minutos(chegada) + 16 * 60) % 1440 } : atendimento;
+  const presenca = janelaDePresenca(chegada, atendimento);
   if (presenca && !dentro(m, presenca)) {
     return {
       tipo: "conflito",
@@ -122,7 +142,9 @@ export function pontosDeAtencao(d: Dossie): Ponto[] {
   const horaCaixa = confirmado(d, "horario_abertura_caixa");
   const hora = horaCaixa ? horariosDe(horaCaixa.valor!)[0] : undefined;
   const pico = confirmado(d, "pico");
-  const jPico = janelaDe(pico?.valor);
+  const atendimento = confirmado(d, "horario_atendimento");
+  const jAtend = janelaDe(atendimento?.valor);
+  const jPico = janelaDoPico(pico?.valor, jAtend);
   if (hora && jPico && dentro(minutos(hora), jPico)) {
     pontos.push({
       regra: "caixa_no_pico",
@@ -132,8 +154,6 @@ export function pontosDeAtencao(d: Dossie): Ponto[] {
   }
   const chegada = confirmado(d, "chegada_equipe");
   const hChegada = horariosDe(chegada?.valor ?? "")[0];
-  const atendimento = confirmado(d, "horario_atendimento");
-  const jAtend = janelaDe(atendimento?.valor);
   if (hChegada && jAtend) {
     const folga = (jAtend.ini - minutos(hChegada) + 1440) % 1440;
     if (folga >= 120 && folga <= 8 * 60) {
@@ -144,7 +164,9 @@ export function pontosDeAtencao(d: Dossie): Ponto[] {
       });
     }
   }
-  if (hora && hChegada && minutos(hora) < minutos(hChegada) && !(jPico && dentro(minutos(hora), jPico))) {
+  // A mesma janela de presença do cartão (vira a meia-noite): o ponto nunca contradiz a sugestão.
+  const presenca = janelaDePresenca(hChegada, jAtend);
+  if (hora && hChegada && presenca && !dentro(minutos(hora), presenca) && !(jPico && dentro(minutos(hora), jPico))) {
     pontos.push({
       regra: "caixa_antes_da_equipe",
       texto: `Você contou que o caixa abre às ${horaLegivel(hora)} e a equipe chega às ${horaLegivel(hChegada)}. Se ninguém estiver lá na hora, a abertura fica para depois. Vale conferir quem já está na loja nesse horário.`,

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { LinhaRetrato } from "@/lib/onboarding/retrato";
 import type { Estado } from "@/lib/acao";
 import { Dialogo } from "@/components/dialogo";
-import { IconeAlerta, IconeLapis, IconeRelogio, IconeSeta } from "@/components/icones";
+import { IconeAlerta, IconeLapis, IconeMenos, IconeRelogio, IconeSeta } from "@/components/icones";
 import { aceitarMudanca, confirmarCorrecao, estaCerto, queroCorrigir, recusarMudanca } from "./actions";
 
 // Uma linha do retrato: rótulo, valor e "Corrigir" (ou "Completar", quando não informado). "Mudança a confirmar" mostra o
@@ -19,7 +19,7 @@ export function LinhaDoRetrato({ linha, primeira }: { linha: LinhaRetrato; prime
       <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           {linha.situacao === "nao_informado" ? (
-            <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-linha px-3.5 text-[14px] font-semibold">— Não informado</span>
+            <span className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-linha px-3.5 text-[14px] font-semibold"><IconeMenos />Não informado</span>
           ) : (
             <span className="min-w-0 break-words">{linha.valor}</span>
           )}
@@ -30,7 +30,7 @@ export function LinhaDoRetrato({ linha, primeira }: { linha: LinhaRetrato; prime
             </span>
           )}
         </span>
-        <button type="button" className="bb-btn bb-btn-terciario bb-btn-aux flex-none" aria-label={`${rotuloAcao} ${linha.rotulo.toLowerCase()}`} aria-haspopup="dialog" onClick={() => setAberto(true)}>
+        <button type="button" className="bb-btn bb-btn-terciario bb-btn-aux shrink-0" aria-label={`${rotuloAcao} ${linha.rotulo.toLowerCase()}`} aria-haspopup="dialog" onClick={() => setAberto(true)}>
           <IconeLapis tamanho={18} />
           {rotuloAcao}
         </button>

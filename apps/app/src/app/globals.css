@@ -96,6 +96,9 @@ a { text-underline-offset: 3px; }
 }
 
 :focus-visible { outline: 3px solid var(--color-mel); outline-offset: 2px; }
+/* Foco das telas novas (onboarding): Espresso, 3 px, afastado 3 px. Fora de @layer, como a regra global, senão a global
+   (sem camada) venceria e o foco sairia Mel no botão e no campo da folha de correção. */
+.bb-tela :focus-visible { outline: 3px solid var(--color-espresso); outline-offset: 3px; }
 
 dialog::backdrop { background: rgb(76 52 41 / 0.45); }
 
@@ -108,7 +111,6 @@ dialog::backdrop { background: rgb(76 52 41 / 0.45); }
    e as classes antigas (.btn-cta, .campo, .cartao...) não mudam. */
 @layer components {
   .bb-tela { min-height: 100dvh; background: var(--color-creme); font-size: 16px; line-height: 24px; color: var(--color-espresso); }
-  .bb-tela :focus-visible { outline: 3px solid var(--color-espresso); outline-offset: 3px; }
   .bb-titulo { font-family: var(--font-titulo); font-size: 28px; line-height: 34px; font-weight: 600; }
   .bb-cartao { border: 2px solid var(--color-borda); border-radius: 28px; background: #fff; padding: 24px; }
   .bb-apoio { color: var(--color-suave); }
