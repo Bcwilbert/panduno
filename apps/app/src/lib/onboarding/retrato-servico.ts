@@ -88,10 +88,12 @@ export async function corrigirFato(ctx: ContextoLoja, item: string, textoBruto: 
   if (texto.length < 1) throw new ErroDeNegocio("Escreva como é de verdade.");
   const conversa = await ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: ID } });
   const confirmado = !!conversa.retratoConfirmadoEm;
+  // "Confirmar mudança" é a confirmação explícita deste fato. Gravar como só informado antes do "Está certo" desfazia a
+  // conferência do assunto, e o retrato voltava para a conversa (achado do ensaio da ci-capturas).
   await ctx.db.onboardingFato.upsert({
     where: { item: i.id },
-    create: { item: i.id, valor: texto, situacao: confirmado ? "CONFIRMADO" : "INFORMADO", mensagemId: "correcao", trecho: texto },
-    update: { valor: texto, situacao: confirmado ? "CONFIRMADO" : "INFORMADO", mensagemId: "correcao", trecho: texto, valorProposto: null, trechoProposto: null, mensagemIdProposto: null },
+    create: { item: i.id, valor: texto, situacao: "CONFIRMADO", mensagemId: "correcao", trecho: texto },
+    update: { valor: texto, situacao: "CONFIRMADO", mensagemId: "correcao", trecho: texto, valorProposto: null, trechoProposto: null, mensagemIdProposto: null },
   });
   await ctx.db.auditTrail.create({ data: { atorId: ctx.ator.identityId, acao: "onboarding.fato_corrigido", entidade: "onboarding", entidadeId: i.id } });
   const afetados = confirmado ? DEPENDENCIAS[i.id] : [];
@@ -110,7 +112,8 @@ export async function confirmarMudanca(ctx: ContextoLoja, item: ItemId) {
   const conversa = await ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: ID } });
   await ctx.db.onboardingFato.update({
     where: { item },
-    data: { valor: f.valorProposto, trecho: f.trechoProposto, mensagemId: f.mensagemIdProposto, situacao: conversa.retratoConfirmadoEm ? "CONFIRMADO" : "INFORMADO", valorProposto: null, trechoProposto: null, mensagemIdProposto: null },
+    // Aceitar a mudança no retrato confirma o fato (mesmo motivo de corrigirFato).
+    data: { valor: f.valorProposto, trecho: f.trechoProposto, mensagemId: f.mensagemIdProposto, situacao: "CONFIRMADO", valorProposto: null, trechoProposto: null, mensagemIdProposto: null },
   });
   return { afetados: conversa.retratoConfirmadoEm ? DEPENDENCIAS[item] : [] };
 }
