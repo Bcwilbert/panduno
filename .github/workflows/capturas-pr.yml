@@ -40,7 +40,7 @@ env:
     center__ia-configurada center__ia-testando center__ia-foco center__ia-consumo-e-historico center__ia-teto-atingido
     center__ia-troca-de-fornecedor
     loja__aviso loja__aviso-foco loja__aviso-mudou loja__conversa loja__devolucao loja__espera loja__espera-demorando
-    loja__nao-enviada loja__inicio-retomada loja__retomada loja__indisponivel loja__teto loja__limite-de-turnos
+    loja__nao-enviada loja__turno-esgotado loja__turno-esgotado-liberado loja__inicio-retomada loja__retomada loja__indisponivel loja__teto loja__limite-de-turnos
     loja__retrato loja__retrato-correcao loja__conclusao-parcial loja__montando loja__montando-erro loja__resultado
     loja__resultado-resumo loja__resultado-lacuna loja__resultado-conflito loja__resultado-sem-modelo loja__atalho-checklists
 
