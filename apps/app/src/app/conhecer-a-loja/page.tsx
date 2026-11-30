@@ -2,9 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { exigirLoja } from "@/lib/loja";
 import { configuracaoIaDaLoja } from "@/lib/ia/config";
-import { estadoDaConversa, listarMensagens, prepararRetomada, situacaoOnboarding } from "@/lib/onboarding/conversa";
+import { estadoDaConversa, listarMensagens, MENSAGEM_MAX_TITULAR, prepararRetomada, situacaoOnboarding } from "@/lib/onboarding/conversa";
 import { nomeDoFornecedor } from "@/lib/onboarding/regras";
-import { LIMITES } from "@/lib/ia/limites";
 import { PandaCirculo } from "@/components/panda";
 import { IconeAlerta } from "@/components/icones";
 import { ListaDoAviso } from "./aviso";
@@ -23,7 +22,7 @@ export default async function ConhecerALojaPage() {
   if (!s.cienciaOk) return <Apresentacao fornecedor={nomeDoFornecedor(s.fornecedorAtual)} mudanca={s.mudancaDoAviso} />;
   await prepararRetomada(ctx);
   const [mensagens, estado, cfg] = await Promise.all([listarMensagens(ctx), estadoDaConversa(ctx), configuracaoIaDaLoja(ctx.tenantId)]);
-  return <Conversa mensagensIniciais={mensagens} estadoInicial={estado} pausadaNoInicio={!cfg.disponivel} limite={LIMITES.mensagemMaxCaracteres} />;
+  return <Conversa mensagensIniciais={mensagens} estadoInicial={estado} pausadaNoInicio={!cfg.disponivel} limite={MENSAGEM_MAX_TITULAR} />;
 }
 
 

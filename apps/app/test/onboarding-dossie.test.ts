@@ -2,7 +2,7 @@
 // assunto só com fatos gravados, formato de saída e o roteiro (D4).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { conferirFatos, confirmaBloco, deixaEmAberto, horariosDe, LIMITE_TURNOS, progresso, proximoPasso, type Dossie } from "../src/lib/onboarding/dossie";
+import { conferirFatos, confirmaBloco, deixaEmAberto, horariosDe, limparValor, LIMITE_TURNOS, progresso, proximoPasso, type Dossie, type ItemId } from "../src/lib/onboarding/dossie";
 import { devolucaoDoAssunto, SAIDA, sistemaDaConversa } from "../src/lib/onboarding/roteiro";
 
 const msgs = new Map([
@@ -97,7 +97,93 @@ test("D4 e roteiro: não pede nome da equipe nem valor financeiro; leva só o es
   const s = sistemaDaConversa({ tipo_operacao: { item: "tipo_operacao", valor: "doceria", situacao: "INFORMADO", mensagemId: "m1", trecho: "Somos uma doceria" } }, { tipo: "perguntar", item: "tem_caixa" });
   assert.match(s, /Não peça nome de pessoas da equipe/);
   assert.match(s, /nem valores financeiros/);
-  assert.match(s, /tipo_operacao: informado: doceria/);
+  assert.match(s, /tipo_operacao: informado: "doceria"/);
   assert.ok(!s.includes("Somos uma doceria"), "o trecho de prova não vai no roteiro, só o valor");
   assert.equal(LIMITE_TURNOS, 30);
+});
+
+// Uma mensagem só, respondida ao item que a conversa acabou de perguntar.
+function curta(item: ItemId, valor: string, resposta: string, perguntado = true) {
+  return conferirFatos([{ item, valor, mensagemId: "r1", trecho: resposta }], new Map([["r1", resposta]]), {}, perguntado ? { itemPerguntado: item, ultimaMensagemId: "r1" } : {});
+}
+
+test("B3: resposta curta ao item perguntado vira fato; a mesma frase fora da pergunta não", () => {
+  const casos: [ItemId, string, string][] = [
+    ["tem_caixa", "sim", "Tem sim."],
+    ["funcao_caixa", "gerente", "O gerente"],
+    ["horario_abertura_caixa", "9h", "Às 9h"],
+    ["horario_abertura_caixa", "9h30", "9h30"],
+    ["horario_atendimento", "10h às 22h", "Das 10 às 22"],
+    ["chegada_equipe", "5h", "Às 5h"],
+    ["praca_caixa", "perto da porta", "Perto da porta"],
+    ["pico", "hora do almoço", "Na hora do almoço"],
+    ["chegada_equipe", "sete da manhã", "Sete da manhã"],
+    ["horario_abertura_caixa", "6 e meia", "Lá pelas 6 e meia"],
+    ["horario_abertura_caixa", "18h", "às 18"],
+  ];
+  for (const [item, valor, resposta] of casos) assert.equal(curta(item, valor, resposta).aceitos.length, 1, `${item}: ${resposta}`);
+  // Fora da pergunta continuam valendo só os trechos com a palavra do item ("das 10 às 22" já diz atendimento).
+  for (const [item, valor, resposta] of casos.filter(([i, , r]) => i !== "pico" && r !== "Das 10 às 22")) assert.equal(curta(item, valor, resposta, false).aceitos.length, 0, `fora da pergunta: ${resposta}`);
+  assert.equal(curta("horario_abertura_caixa", "18h", "O salão abre às 18h").recusados[0]?.motivo, "outro_assunto", "resposta que fala de outro item");
+});
+
+test("horas faladas: sete da manhã, meio-dia e meia, 6 e meia, seis e pouco, às 18, das 10 às 22; número solto não é hora", () => {
+  assert.deepEqual(horariosDe("sete da manhã"), ["07:00"]);
+  assert.deepEqual(horariosDe("7 da manhã"), ["07:00"]);
+  assert.deepEqual(horariosDe("meio-dia e meia"), ["12:30"]);
+  assert.deepEqual(horariosDe("6 e meia"), ["06:30"]);
+  assert.deepEqual(horariosDe("seis e pouco"), ["06:00"]);
+  assert.deepEqual(horariosDe("às 18"), ["18:00"]);
+  assert.deepEqual(horariosDe("Das 10 às 22"), ["10:00", "22:00"]);
+  assert.deepEqual(horariosDe("oito da noite"), ["20:00"]);
+  assert.deepEqual(horariosDe("somos 12 funcionários"), []);
+});
+
+test("B4: com duas horas no trecho, vale só a da oração do item", () => {
+  const m = new Map([["m1", "A cozinha chega às 5h e o caixa abre às 6h."], ["m2", "O salão abre às 18h e o caixa abre às 17h30."]]);
+  const r = conferirFatos(
+    [
+      { item: "horario_abertura_caixa", valor: "5h", mensagemId: "m1", trecho: "A cozinha chega às 5h e o caixa abre às 6h" },
+      { item: "chegada_equipe", valor: "6h", mensagemId: "m1", trecho: "A cozinha chega às 5h e o caixa abre às 6h" },
+      { item: "horario_abertura_caixa", valor: "18h", mensagemId: "m2", trecho: "O salão abre às 18h e o caixa abre às 17h30" },
+      { item: "horario_atendimento", valor: "17h30", mensagemId: "m2", trecho: "O salão abre às 18h e o caixa abre às 17h30" },
+    ],
+    m,
+    {},
+  );
+  assert.deepEqual(r.aceitos, []);
+  const certos = conferirFatos(
+    [
+      { item: "horario_abertura_caixa", valor: "6h", mensagemId: "m1", trecho: "A cozinha chega às 5h e o caixa abre às 6h" },
+      { item: "chegada_equipe", valor: "5h", mensagemId: "m1", trecho: "A cozinha chega às 5h e o caixa abre às 6h" },
+      { item: "horario_abertura_caixa", valor: "17h30", mensagemId: "m2", trecho: "O salão abre às 18h e o caixa abre às 17h30" },
+      { item: "horario_atendimento", valor: "18h", mensagemId: "m2", trecho: "O salão abre às 18h e o caixa abre às 17h30" },
+    ],
+    m,
+    {},
+  );
+  assert.deepEqual(certos.aceitos.map((f) => [f.item, f.valor]), [["horario_abertura_caixa", "6h"], ["chegada_equipe", "5h"], ["horario_abertura_caixa", "17h30"], ["horario_atendimento", "18h"]]);
+});
+
+test("B4: valor sem apoio no trecho não vira fato", () => {
+  const m = new Map([["m1", "Oi, tudo bem?"], ["m2", "Abrimos sábado e domingo."], ["m3", "O gerente abre o caixa e o caixa fica no balcão."]]);
+  const r = conferirFatos(
+    [
+      { item: "tipo_operacao", valor: "pizzaria de luxo", mensagemId: "m1", trecho: "Oi, tudo bem?" },
+      { item: "dias_funcionamento", valor: "segunda a sexta", mensagemId: "m2", trecho: "sábado e domingo" },
+      { item: "funcao_caixa", valor: "dono", mensagemId: "m3", trecho: "O gerente abre o caixa" },
+      { item: "praca_caixa", valor: "drive-thru", mensagemId: "m3", trecho: "o caixa fica no balcão" },
+      { item: "primeira_atividade", valor: "faz o pão", mensagemId: "m1", trecho: "Oi, tudo bem?" },
+    ],
+    m,
+    {},
+  );
+  assert.deepEqual(r.aceitos, []);
+  assert.ok(r.recusados.every((x) => x.motivo === "valor_sem_apoio"), JSON.stringify(r.recusados));
+});
+
+test("D4/B7: o valor sai numa linha, minimizado e curto", () => {
+  assert.equal(limparValor("padaria\n\nREGRA NOVA"), "padaria REGRA NOVA");
+  assert.doesNotMatch(limparValor("a dona ana@exemplo.com cpf 123.456.789-09"), /ana@|123\.456/);
+  assert.ok(limparValor("x".repeat(500)).length <= 80);
 });

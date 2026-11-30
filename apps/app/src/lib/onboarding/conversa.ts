@@ -22,6 +22,9 @@ export const ESGOTADO_LIBERA_MS = 10 * 60_000;
 // mensagem, 2.000 caracteres, vale depois de minimizar).
 export const ENTRADA_BRUTA_MAX = 8_000;
 const HISTORICO_MAX = 40;
+// Limite da mensagem do titular na tela e no servidor: o da camada de IA menos o marcador "M30: " que cada mensagem leva ao
+// fornecedor (com folga). Sem isso, 1.996 a 2.000 caracteres viravam uma mensagem que nunca sai.
+export const MENSAGEM_MAX_TITULAR = LIMITES.mensagemMaxCaracteres - 10;
 // Recusas da camada de IA em que nada chegou ao fornecedor: a tentativa é devolvida (pausa e retomada não gastam turno).
 const SEM_CHAMADA = new Set(["indisponivel", "sem_orcamento", "teto_loja", "teto_geral", "ciencia_pendente", "pedido_invalido", "entrada_grande"]);
 
@@ -161,7 +164,14 @@ async function nomesDaEquipe(tenantId: string): Promise<string[]> {
 // mesmo autor. A abertura do Panduno vai no roteiro do sistema.
 // O histórico que vai numa chamada: as últimas trocas que cabem no limite de contexto do 04, começando sempre no titular.
 export function historicoQueCabe(sistema: string, historico: Mensagem[]): Mensagem[] {
-  let h = historico.slice(-HISTORICO_MAX);
+  // Mensagens seguidas do titular chegam juntas: se o bloco passar do limite da camada, ficam só as mais recentes dele.
+  const caber = (m: Mensagem): Mensagem => {
+    if (m.papel !== "user" || m.texto.length <= LIMITES.mensagemMaxCaracteres) return m;
+    const partes = m.texto.split("\n\n");
+    while (partes.length > 1 && partes.join("\n\n").length > LIMITES.mensagemMaxCaracteres) partes.shift();
+    return { ...m, texto: partes.join("\n\n").slice(-LIMITES.mensagemMaxCaracteres) };
+  };
+  let h = historico.slice(-HISTORICO_MAX).map(caber);
   const tamanho = () => sistema.length + h.reduce((n, m) => n + m.texto.length, 0);
   while (h.length > 1 && (h[0].papel !== "user" || tamanho() > LIMITES.contextoMaxCaracteres)) h = h.slice(1);
   return h;
@@ -247,7 +257,7 @@ export async function enviarMensagem(ctx: ContextoLoja, textoBruto: string, chav
   const limpo = textoBruto.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim();
   const texto = minimizarTexto(limpo, await nomesDaEquipe(ctx.tenantId));
   if (!texto) return { ok: false, motivo: "vazia" };
-  if (texto.length > LIMITES.mensagemMaxCaracteres) return { ok: false, motivo: "grande" };
+  if (texto.length > MENSAGEM_MAX_TITULAR) return { ok: false, motivo: "grande" };
 
   let msg = await ctx.db.onboardingMensagem.findUnique({ where: { chaveTurno } });
   if (!msg) {
@@ -324,7 +334,7 @@ export async function enviarMensagem(ctx: ContextoLoja, textoBruto: string, chav
 
     // O código decide o que vale: só fatos com trecho literal da mensagem citada e do assunto certo.
     const propostas = r.dados.fatos.map((f) => ({ item: f.item, valor: f.valor, mensagemId: rotulo.get(f.mensagem.trim().toUpperCase()) ?? "", trecho: f.trecho }));
-    const { aceitos } = conferirFatos(propostas, doTitular, dossieAntes);
+    const { aceitos } = conferirFatos(propostas, doTitular, dossieAntes, { itemPerguntado: conversa.itemEmPergunta, ultimaMensagemId: msg.id });
     await gravarFatos(ctx.db, aceitos);
     const itemPerguntado = conversa.itemEmPergunta;
     if (itemPerguntado && r.dados.emAberto.includes(itemPerguntado) && !aceitos.some((f) => f.item === itemPerguntado) && dossieAntes[itemPerguntado as ItemId]?.situacao !== "CONFIRMADO") {
