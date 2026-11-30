@@ -42,7 +42,15 @@ export async function criarLojaNoCenter(
       [tenantId],
     );
   }
-  await c.query(`INSERT INTO "ProvisioningJob" (id, "tenantId", "idempotencyKey") VALUES ($1, $2, $3)`, [jobId, tenantId, `provision:${tenantId}`]);
+  // "proximaTentativaEm" é TIMESTAMP(3): o DEFAULT CURRENT_TIMESTAMP (microssegundos) é ARREDONDADO para milissegundos e
+  // pode ficar até 0,5 ms no futuro. Se o provisionar() vier em menos tempo que isso (Postgres local e rápido, como no
+  // runner), o "proximaTentativaEm <= now()" do worker ainda é falso e o teste via "Nenhum trabalho elegível". A loja de
+  // teste já nasce elegível: o worker de verdade só a pegaria na rodada seguinte, então nada muda no que o teste prova.
+  await c.query(`INSERT INTO "ProvisioningJob" (id, "tenantId", "idempotencyKey", "proximaTentativaEm") VALUES ($1, $2, $3, now() - interval '1 second')`, [
+    jobId,
+    tenantId,
+    `provision:${tenantId}`,
+  ]);
   return { tenantId, clientId, email, nomeLoja, jobId };
 }
 
