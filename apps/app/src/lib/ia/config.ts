@@ -33,11 +33,14 @@ export type LinhaProjecao = {
   tetoMensalCentavos: number | null;
 };
 
+// Só as variáveis que a reserva lê; process.env serve, e os testes passam um objeto simples.
+export type Ambiente = Record<string, string | undefined>;
+
 const inteiro = (v: string | undefined): number | null => (v && /^\d{1,9}$/.test(v.trim()) ? Number(v.trim()) : null);
 
 // Reserva do ADR: vale só quando o Center não tem configuração. A chave da reserva vem em claro do app.env (como os
 // STRIPE_* do Center), por isso o Center continua sendo o caminho normal.
-export function reservaDoAmbiente(env: NodeJS.ProcessEnv = process.env): ConfigIa | null {
+export function reservaDoAmbiente(env: Ambiente = process.env): ConfigIa | null {
   const fornecedor = env.IA_RESERVA_FORNECEDOR?.trim();
   const modelo = env.IA_RESERVA_MODELO?.trim();
   const chave = env.IA_RESERVA_CHAVE?.trim();
@@ -55,7 +58,7 @@ export function reservaDoAmbiente(env: NodeJS.ProcessEnv = process.env): ConfigI
 }
 
 // Decide a configuração a partir da linha copiada (ou da falta dela). Pura: os testes chamam direto.
-export function resolverConfigIa(linha: LinhaProjecao | null, env: NodeJS.ProcessEnv = process.env): ConfigIa {
+export function resolverConfigIa(linha: LinhaProjecao | null, env: Ambiente = process.env): ConfigIa {
   if (!linha) return reservaDoAmbiente(env) ?? { disponivel: false, motivo: "sem_config" };
   if (!linha.ligada) return { disponivel: false, motivo: "desligada" };
   if (!linha.fornecedor || !linha.modelo || !linha.chaveCifrada || !combinacaoValida(linha.fornecedor, linha.modelo)) {
