@@ -48,11 +48,11 @@ test("B3: uma resposta com dias, horários e tipo preenche os itens certos, com 
   assert.ok(aceitos.every((f) => f.situacao === "INFORMADO" && msgs.get(f.mensagemId!)!.includes(f.trecho!)));
 });
 
-test("fato confirmado não é sobrescrito pela conversa", () => {
+test("fato confirmado não é sobrescrito pela conversa: a nova versão vira mudança a confirmar", () => {
   const d: Dossie = { tipo_operacao: { item: "tipo_operacao", valor: "doceria", situacao: "CONFIRMADO", mensagemId: "m1", trecho: "Somos uma doceria" } };
-  const { aceitos, recusados } = conferirFatos([{ item: "tipo_operacao", valor: "padaria", mensagemId: "m1", trecho: "Somos" }], msgs, d);
-  assert.equal(aceitos.length, 0);
-  assert.equal(recusados[0].motivo, "ja_confirmado");
+  const { aceitos } = conferirFatos([{ item: "tipo_operacao", valor: "padaria", mensagemId: "m1", trecho: "Somos" }], msgs, d);
+  assert.equal(aceitos.length, 1);
+  assert.equal(aceitos[0].proposta, true);
 });
 
 test("horários: 18h, 18:00, 17h45, meio-dia", () => {

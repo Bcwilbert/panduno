@@ -263,7 +263,7 @@ export function Conversa({
               )}
             </li>
           )}
-          {estado.limite && !pausada && (
+          {estado.limite && !estado.fim && !pausada && (
             <li className="flex items-start gap-3">
               <Avatar />
               <p className="bb-balao-panduno">Já conversamos bastante. Vou te mostrar o que entendi até aqui, e o que faltou fica em aberto para você completar depois.</p>
@@ -289,15 +289,16 @@ export function Conversa({
         </div>
       )}
 
-      {estado.limite && !pausada ? (
+      {(estado.limite || estado.fim) && !pausada && !pendente ? (
         <section className="bb-compositor" aria-labelledby="t-limite">
           <div className="mx-auto flex max-w-[720px] flex-col gap-3">
             <div>
               <h2 id="t-limite" className="font-bold">Vamos ver o que eu entendi</h2>
-              <p className="bb-apoio">Você confere, corrige o que precisar e o que faltou fica em aberto.</p>
+              <p className="bb-apoio">{estado.fim ? "Você confere e corrige o que precisar antes de eu sugerir qualquer coisa." : "Você confere, corrige o que precisar e o que faltou fica em aberto."}</p>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Link href="/checklists" className="bb-btn bb-btn-principal">Ir para os checklists</Link>
+              <Link href="/conhecer-a-loja/retrato" className="bb-btn bb-btn-principal">Ver o que eu entendi</Link>
+              <Link href="/checklists" className="bb-btn bb-btn-terciario">Ir para os checklists</Link>
             </div>
           </div>
         </section>

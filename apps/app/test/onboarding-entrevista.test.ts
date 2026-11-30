@@ -76,6 +76,7 @@ test("B3: uma resposta com vários fatos preenche os itens; a devolução do ass
   assert.ok((await enviarMensagem(l.ctx, "Abrimos de terça a domingo, mas antes era padaria.", randomUUID())).ok);
   const d2 = await lerDossie(l.ctx.db);
   assert.equal(d2.tipo_operacao?.valor, "doceria");
+  assert.equal(d2.tipo_operacao?.valorProposto, "padaria", "a nova versão fica como mudança a confirmar");
   assert.equal(d2.dias_funcionamento?.valor, "terça a domingo");
 
   // A6: cada fala gerada guarda modelo e versão do roteiro.

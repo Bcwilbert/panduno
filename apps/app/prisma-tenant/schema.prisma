@@ -481,6 +481,11 @@ model OnboardingConversa {
   blocoEmConferencia String?
   // Item que a última pergunta do Panduno buscava: "não sei" ou "prefiro não dizer" deixa este item em aberto.
   itemEmPergunta     String?
+  // Confirmação explícita do retrato (ticket 07). Pontos e sugestões só existem depois dela; reabrir não reconfirma.
+  retratoConfirmadoEm DateTime?
+  // Resumo "Como a sua loja funciona": linhas fiéis ao dossiê confirmado (fonte "ia" se passou na conferência, "codigo" se não).
+  resumo             Json?
+  resumoFonte        String?
   criadoEm          DateTime  @default(now())
   atualizadoEm      DateTime  @default(now()) @updatedAt
 }
@@ -525,5 +530,9 @@ model OnboardingFato {
   situacao     String
   mensagemId   String?
   trecho       String?
+  // Mudança a confirmar: o titular contou outro valor para um item já confirmado. O valor de cima vale até ele confirmar.
+  valorProposto      String?
+  trechoProposto     String?
+  mensagemIdProposto String?
   atualizadoEm DateTime @default(now()) @updatedAt
 }

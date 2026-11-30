@@ -153,16 +153,18 @@ export type ResultadoEnvio =
 export async function lerDossie(db: ContextoLoja["db"]): Promise<Dossie> {
   const fs = await db.onboardingFato.findMany();
   const d: Dossie = {};
-  for (const f of fs) if (itemPorId(f.item)) d[f.item as ItemId] = { item: f.item as ItemId, valor: f.valor, situacao: f.situacao as Situacao, mensagemId: f.mensagemId, trecho: f.trecho };
+  for (const f of fs) {
+    if (itemPorId(f.item)) d[f.item as ItemId] = { item: f.item as ItemId, valor: f.valor, situacao: f.situacao as Situacao, mensagemId: f.mensagemId, trecho: f.trecho, valorProposto: f.valorProposto };
+  }
   return d;
 }
 
-export type EstadoDaConversa = { progresso: ProgressoAssunto[]; conferindo: boolean; limite: boolean; turnos: number };
+export type EstadoDaConversa = { progresso: ProgressoAssunto[]; conferindo: boolean; limite: boolean; fim: boolean; turnos: number };
 
 export async function estadoDaConversa(ctx: ContextoLoja): Promise<EstadoDaConversa> {
   await exigirTitularElegivel(ctx);
   const [d, conversa, turnos] = await Promise.all([lerDossie(ctx.db), ctx.db.onboardingConversa.findUnique({ where: { id: ID } }), ctx.db.onboardingMensagem.count({ where: { autor: "TITULAR" } })]);
-  return { progresso: progresso(d), conferindo: !!conversa?.blocoEmConferencia, limite: turnos >= LIMITE_TURNOS, turnos };
+  return { progresso: progresso(d), conferindo: !!conversa?.blocoEmConferencia, limite: turnos >= LIMITE_TURNOS, fim: proximoPasso(d).tipo === "fim", turnos };
 }
 
 // Aplica ao dossiê o que a própria mensagem do titular decide, antes da IA: confirmar ou corrigir o assunto devolvido e
@@ -192,7 +194,11 @@ async function aplicarRespostaDireta(db: ContextoLoja["db"], texto: string): Pro
 
 async function gravarFatos(db: ContextoLoja["db"], fatos: Fato[]) {
   for (const f of fatos) {
-    // Fato confirmado não é sobrescrito pela conversa (a correção depois da confirmação é do ticket 07, com prévia).
+    // Fato confirmado não é sobrescrito pela conversa: a nova versão fica como mudança a confirmar, com a prova dela.
+    if (f.proposta) {
+      await db.onboardingFato.update({ where: { item: f.item }, data: { valorProposto: f.valor, trechoProposto: f.trecho, mensagemIdProposto: f.mensagemId } });
+      continue;
+    }
     await db.onboardingFato.upsert({
       where: { item: f.item },
       create: { item: f.item, valor: f.valor, situacao: "INFORMADO", mensagemId: f.mensagemId, trecho: f.trecho },

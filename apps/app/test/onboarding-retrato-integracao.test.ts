@@ -1,0 +1,132 @@
+// Integração do ticket 07: retrato, confirmação explícita, correção com prévia, resumo fiel e descarte do excedente,
+// numa Loja Modelo provisionada pelo worker. Uso: npm run test:integracao
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { prisma } from "../src/lib/db";
+import { encerrarCentro } from "../src/worker/centro";
+import { encerrarTodosOsPools } from "../src/lib/tenant/pool";
+import { aceitarConvite } from "../src/lib/convites";
+import { filaDoSimulado } from "../src/lib/ia/adaptadores";
+import { lerDossie, registrarCiencia } from "../src/lib/onboarding/conversa";
+import { LIMITE_TURNOS } from "../src/lib/onboarding/dossie";
+import { resumoFiel } from "../src/lib/onboarding/retrato";
+import { confirmarMudanca, confirmarRetrato, corrigirFato, obterRetrato } from "../src/lib/onboarding/retrato-servico";
+import { cifrarChaveIa } from "../../admin/src/lib/ia/cripto";
+import { contextoDe, criarLojaNoCenter, opt as optBanco, provisionar, temBanco, tokenDoConviteDaOutbox } from "./helpers";
+
+const opt = { ...optBanco, concurrency: false };
+let projecaoAnterior: Awaited<ReturnType<typeof prisma.iaConfigProjecao.findUnique>> = null;
+
+async function loja(rotulo: string) {
+  const l = await criarLojaNoCenter(rotulo, "TRIALING", { modelo: true });
+  assert.ok((await provisionar(l)).ok);
+  const { identityId } = await aceitarConvite(await tokenDoConviteDaOutbox(l.tenantId, l.email), { senha: "senha-de-teste-123" });
+  await prisma.tenantProjection.update({ where: { tenantId: l.tenantId }, data: { iaHabilitada: true, iaHabilitadaDesde: new Date() } });
+  const ctx = await contextoDe(identityId, l.tenantId);
+  await registrarCiencia(ctx);
+  return { ...l, ctx };
+}
+
+// Dossiê completo (todos os itens), como no fim do levantamento.
+async function dossieCompleto(db: Awaited<ReturnType<typeof loja>>["ctx"]["db"], situacao = "INFORMADO") {
+  const fatos: [string, string][] = [
+    ["tipo_operacao", "uma doceria"], ["tem_caixa", "sim"], ["dias_funcionamento", "de terça a domingo"], ["horario_atendimento", "das 9h às 19h"],
+    ["chegada_equipe", "às 8h"], ["primeira_atividade", "a produção"], ["funcao_caixa", "a gerente"], ["praca_caixa", "balcão"],
+    ["horario_abertura_caixa", "às 17h30"], ["pico", "das 12h às 14h"],
+  ];
+  for (const [item, valor] of fatos) await db.onboardingFato.create({ data: { item, valor, situacao, mensagemId: "m1", trecho: valor } });
+}
+
+before(async () => {
+  if (!temBanco) return;
+  process.env.IA_ENCRYPTION_KEY = randomBytes(32).toString("base64");
+  process.env.IA_FORNECEDOR_SIMULADO = "ligado";
+  projecaoAnterior = await prisma.iaConfigProjecao.findUnique({ where: { id: "principal" } });
+  const dados = { ligada: true, fornecedor: "anthropic", modelo: "claude-haiku-5-5", chaveCifrada: cifrarChaveIa("chave-de-teste-" + "z".repeat(20), "anthropic"), tetoLevantamentoCentavos: 100, tetoMensalCentavos: 100_000, versaoCenter: new Date() };
+  await prisma.iaConfigProjecao.upsert({ where: { id: "principal" }, create: { id: "principal", ...dados }, update: dados });
+});
+
+after(async () => {
+  if (!temBanco) return;
+  filaDoSimulado.length = 0;
+  if (projecaoAnterior) {
+    const { id, copiadoEm: _c, ...resto } = projecaoAnterior;
+    void _c;
+    await prisma.iaConfigProjecao.upsert({ where: { id }, create: { id, ...resto }, update: resto });
+  } else await prisma.iaConfigProjecao.deleteMany();
+  delete process.env.IA_FORNECEDOR_SIMULADO;
+  await encerrarCentro();
+  await encerrarTodosOsPools();
+  await prisma.$disconnect();
+});
+
+test("B9 e C1: reabrir o retrato não confirma; 'Está certo' confirma e o resumo inventado pela IA dá lugar ao fiel", opt, async () => {
+  const l = await loja("Retrato");
+  await dossieCompleto(l.ctx.db);
+  await l.ctx.db.onboardingMensagem.create({ data: { autor: "TITULAR", texto: "Somos uma doceria.", chaveTurno: `t-${randomBytes(6).toString("hex")}` } });
+  assert.equal((await obterRetrato(l.ctx)).confirmadoEm, null);
+  assert.equal((await obterRetrato(l.ctx)).confirmadoEm, null, "abrir de novo não equivale a confirmar");
+  filaDoSimulado.push({ tipo: "ok", texto: JSON.stringify({ linhas: ["A loja é uma doceria.", "Atende de terça a sábado com a Joana.", "São 15 funcionários."] }), tokensEntrada: 50, tokensSaida: 30 });
+  await confirmarRetrato(l.ctx);
+  const conversa = await l.ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: "principal" } });
+  assert.ok(conversa.retratoConfirmadoEm);
+  assert.equal(conversa.estado, "CONCLUIDO");
+  assert.equal(conversa.resumoFonte, "codigo");
+  assert.deepEqual(conversa.resumo, resumoFiel(await lerDossie(l.ctx.db)));
+  // Descarte do excedente: a conversa sai; ficam o estado, a ciência e o dossiê com os trechos.
+  assert.equal(await l.ctx.db.onboardingMensagem.count(), 0);
+  assert.equal(await l.ctx.db.onboardingFato.count(), 10);
+  assert.ok((await l.ctx.db.onboardingFato.findMany()).every((f) => f.situacao === "CONFIRMADO" && f.trecho));
+  assert.equal(await l.ctx.db.onboardingCiencia.count(), 1);
+});
+
+test("B5: trocar 17h30 por 17h45 só vale na confirmação; depois, só o que depende do horário é refeito", opt, async () => {
+  const l = await loja("Correcao");
+  await dossieCompleto(l.ctx.db);
+  filaDoSimulado.push({ tipo: "invalida" });
+  await confirmarRetrato(l.ctx);
+  const antes = await l.ctx.db.onboardingFato.findMany({ orderBy: { item: "asc" } });
+  // Até confirmar (a prévia é só na tela), continua valendo 17h30.
+  assert.equal((await lerDossie(l.ctx.db)).horario_abertura_caixa?.valor, "às 17h30");
+  filaDoSimulado.push({ tipo: "invalida" });
+  const { afetados } = await corrigirFato(l.ctx, "horario_abertura_caixa", "às 17h45");
+  assert.deepEqual([...afetados].sort(), ["pontos", "resumo", "sugestao_abertura_caixa"]);
+  const depois = await l.ctx.db.onboardingFato.findMany({ orderBy: { item: "asc" } });
+  const caixa = depois.find((f) => f.item === "horario_abertura_caixa")!;
+  assert.equal(caixa.valor, "às 17h45");
+  assert.equal(caixa.trecho, "às 17h45", "a correção do titular é a fonte");
+  assert.equal(caixa.situacao, "CONFIRMADO");
+  for (const f of depois.filter((x) => x.item !== "horario_abertura_caixa")) {
+    const a = antes.find((x) => x.item === f.item)!;
+    assert.equal(f.atualizadoEm.getTime(), a.atualizadoEm.getTime(), `${f.item} não foi mexido`);
+  }
+  assert.match(JSON.stringify((await l.ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: "principal" } })).resumo), /17h45/);
+});
+
+test("mudança a confirmar trava a confirmação até o titular decidir", opt, async () => {
+  const l = await loja("Mudanca");
+  await dossieCompleto(l.ctx.db, "CONFIRMADO");
+  await l.ctx.db.onboardingFato.update({ where: { item: "horario_abertura_caixa" }, data: { valorProposto: "às 17h45", trechoProposto: "o caixa abre às 17h45", mensagemIdProposto: "m9" } });
+  assert.equal((await obterRetrato(l.ctx)).mudancaPendente, true);
+  await assert.rejects(confirmarRetrato(l.ctx), /Confirme ou descarte a mudança/);
+  await confirmarMudanca(l.ctx, "horario_abertura_caixa");
+  const f = (await lerDossie(l.ctx.db)).horario_abertura_caixa!;
+  assert.equal(f.valor, "às 17h45");
+  assert.equal(f.valorProposto, null);
+});
+
+test("B8: no limite de turnos, o retrato parcial abre com as lacunas e segue a mesma conferência", opt, async () => {
+  const l = await loja("Parcial");
+  await l.ctx.db.onboardingFato.create({ data: { item: "tipo_operacao", valor: "um bar", situacao: "INFORMADO", mensagemId: "m1", trecho: "um bar" } });
+  for (let i = 0; i < LIMITE_TURNOS; i++) await l.ctx.db.onboardingMensagem.create({ data: { autor: "TITULAR", texto: `m${i}`, chaveTurno: `p-${i}-${randomBytes(4).toString("hex")}` } });
+  const r = await obterRetrato(l.ctx);
+  assert.equal(r.pronto, true);
+  assert.equal(r.parcial, true);
+  filaDoSimulado.push({ tipo: "invalida" });
+  await confirmarRetrato(l.ctx);
+  const d = await lerDossie(l.ctx.db);
+  assert.equal(d.tipo_operacao?.situacao, "CONFIRMADO");
+  assert.equal(d.pico, undefined, "lacuna segue lacuna");
+  assert.ok((await obterRetrato(l.ctx)).blocos.flatMap((b) => b.linhas).some((x) => x.situacao === "nao_informado"));
+});

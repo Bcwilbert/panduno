@@ -75,7 +75,7 @@ export const itensDoAssunto = (a: AssuntoId) => ITENS.filter((i) => i.assunto ==
 // Limite de turnos por levantamento (B8): mensagens do titular, retomadas incluídas.
 export const LIMITE_TURNOS = 30;
 
-export type Fato = { item: ItemId; valor: string | null; situacao: Situacao; mensagemId: string | null; trecho: string | null };
+export type Fato = { item: ItemId; valor: string | null; situacao: Situacao; mensagemId: string | null; trecho: string | null; valorProposto?: string | null; proposta?: boolean };
 export type Dossie = Partial<Record<ItemId, Fato>>;
 
 const normaliza = (t: string) => semAcento(t).replace(/\s+/g, " ").trim();
@@ -89,7 +89,7 @@ export function horariosDe(t: string): string[] {
 }
 
 export type PropostaFato = { item: string; valor: string; mensagemId: string; trecho: string };
-export type Recusa = { item: string; motivo: "item_desconhecido" | "sem_fonte" | "citacao_inexistente" | "outro_assunto" | "hora_sem_fonte" | "ja_confirmado" };
+export type Recusa = { item: string; motivo: "item_desconhecido" | "sem_fonte" | "citacao_inexistente" | "outro_assunto" | "hora_sem_fonte" };
 
 // Confere cada fato proposto pela IA contra as mensagens do titular desta conversa (já minimizadas).
 export function conferirFatos(propostas: PropostaFato[], mensagensDoTitular: ReadonlyMap<string, string>, atual: Dossie): { aceitos: Fato[]; recusados: Recusa[] } {
@@ -99,10 +99,6 @@ export function conferirFatos(propostas: PropostaFato[], mensagensDoTitular: Rea
     const item = itemPorId(p.item);
     if (!item) {
       recusados.push({ item: p.item, motivo: "item_desconhecido" });
-      continue;
-    }
-    if (atual[item.id]?.situacao === "CONFIRMADO") {
-      recusados.push({ item: p.item, motivo: "ja_confirmado" });
       continue;
     }
     const trecho = (p.trecho ?? "").trim();
@@ -128,7 +124,9 @@ export function conferirFatos(propostas: PropostaFato[], mensagensDoTitular: Rea
         continue;
       }
     }
-    aceitos.push({ item: item.id, valor: valor.slice(0, 200), situacao: "INFORMADO", mensagemId: p.mensagemId, trecho: trecho.slice(0, 300) });
+    // Item já confirmado: vira mudança a confirmar; o valor confirmado continua valendo até o titular confirmar (B5).
+    const proposta = atual[item.id]?.situacao === "CONFIRMADO";
+    aceitos.push({ item: item.id, valor: valor.slice(0, 200), situacao: "INFORMADO", mensagemId: p.mensagemId, trecho: trecho.slice(0, 300), proposta });
   }
   return { aceitos, recusados };
 }
