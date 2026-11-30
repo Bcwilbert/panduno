@@ -24,12 +24,14 @@ env:
   SHA_FATIA_A: ""
 
   # Manifesto da revisão do PR: os estados que existem nesta revisão. Cada um vira dois PNG
-  # <superfície>__<estado>__<largura>x<altura>.png, e só é fotografado depois que todos os textos aparecem
-  # na área visível. "proibidos" visíveis reprovam a captura. "enquadramento": "topo" ou {"rolar_ate": "texto"}.
+  # <superfície>__<estado>__<largura>x<altura>.png, e só é fotografado depois que todos os "textos" aparecem
+  # na área visível. "textosNaPagina" precisam estar visíveis na página, mesmo abaixo da dobra (no celular, o enquadramento
+  # "topo" não alcança tudo). "proibidos" visíveis reprovam a captura. "enquadramento": "topo" ou {"rolar_ate": "texto"}.
   MANIFESTO_PR: |
     [
       {"superficie": "center", "estado": "configuracoes-usuarios", "grupo": "obrigatorio",
-       "caminho": "/configuracoes", "textos": ["Usuários do painel", "O que cada perfil pode fazer"], "enquadramento": "topo"},
+       "caminho": "/configuracoes", "textos": ["Usuários do painel"], "textosNaPagina": ["O que cada perfil pode fazer"],
+       "enquadramento": "topo"},
       {"superficie": "loja", "estado": "inicio", "grupo": "obrigatorio",
        "caminho": "/", "textos": ["Escolha um módulo para começar"], "enquadramento": "topo"}
     ]
@@ -378,7 +380,9 @@ jobs:
 
           async function capturar(page, sup, est, t, id, r) {
             for (const passo of est.passos ?? [{ ir: est.caminho }]) await executar(page, passo, sup);
-            for (const texto of est.textos) await ate(async () => !!(await visivel(page, texto)), ESPERA_MS, `o texto "${texto}" não apareceu`);
+            for (const texto of [...est.textos, ...(est.textosNaPagina ?? [])]) {
+              await ate(async () => !!(await visivel(page, texto)), ESPERA_MS, `o texto "${texto}" não apareceu`);
+            }
             await estabilizar(page);
             await enquadrar(page, est.enquadramento, t.topoFixo);
             await dorme(300);
@@ -472,7 +476,7 @@ jobs:
             echo "- Pico de memória do runner: ${pico:+${pico% *} MB usados de ${pico#* } MB}"
             echo
             cat "$TEMPO/resumo.md" 2>/dev/null || echo "As capturas não chegaram a rodar: veja o passo que falhou."
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Logs dos serviços (só quando a rodada falha; segredos mascarados)
         if: ${{ failure() }}
