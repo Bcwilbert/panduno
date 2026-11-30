@@ -50,7 +50,10 @@ export default async function RetratoPage() {
         {!r.confirmadoEm ? (
           <ConfirmacaoDoRetrato bloqueada={r.mudancaPendente} />
         ) : (
-          <Link href="/checklists" className="bb-btn bb-btn-principal self-start">Ir para os checklists</Link>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Link href="/conhecer-a-loja/resultado" className="bb-btn bb-btn-principal">Ver o resultado</Link>
+            <Link href="/checklists" className="bb-btn bb-btn-terciario">Ir para os checklists</Link>
+          </div>
         )}
       </main>
     </div>

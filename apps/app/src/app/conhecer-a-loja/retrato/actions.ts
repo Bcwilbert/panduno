@@ -11,7 +11,8 @@ export async function estaCerto(): Promise<Estado> {
   const r = await agir(async () => {
     await confirmarRetrato(await exigirLoja());
   });
-  if (r.ok) redirect("/conhecer-a-loja/retrato");
+  // Confirmado: o resultado (pontos e sugestão) só existe a partir daqui (B9).
+  if (r.ok) redirect("/conhecer-a-loja/resultado");
   return r;
 }
 

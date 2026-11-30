@@ -20,8 +20,8 @@ export default async function ConhecerALojaPage() {
   const ctx = await exigirLoja();
   const s = await situacaoOnboarding(ctx);
   if (!s.elegivel) redirect("/");
-  // Retrato confirmado: a conversa acabou; o que fica é o retrato (e o resultado, no 08).
-  if (s.estado === "CONCLUIDO") redirect("/conhecer-a-loja/retrato");
+  // Retrato confirmado: a conversa acabou; o que fica é o resultado (e o retrato, para corrigir).
+  if (s.estado === "CONCLUIDO") redirect("/conhecer-a-loja/resultado");
   if (!s.cienciaOk) return <Apresentacao fornecedor={nomeDoFornecedor(s.fornecedorAtual)} mudanca={s.mudancaDoAviso} />;
   await prepararRetomada(ctx);
   const [mensagens, estado, cfg] = await Promise.all([listarMensagens(ctx), estadoDaConversa(ctx), configuracaoIaDaLoja(ctx.tenantId)]);
