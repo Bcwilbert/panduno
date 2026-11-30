@@ -217,11 +217,17 @@ test("turno esgotado (3 tentativas que chegaram ao fornecedor) volta a poder sai
   assert.deepEqual(await enviarMensagem(l.ctx, "Somos um bar.", chave), { ok: false, motivo: "pausada" });
   await configurar();
   await l.ctx.db.$executeRaw`UPDATE "OnboardingMensagem" SET tentativas = ${MAX_TENTATIVAS_POR_TURNO}, "processandoAte" = now() WHERE "chaveTurno" = ${chave}`;
-  assert.deepEqual(await enviarMensagem(l.ctx, "Somos um bar.", chave), { ok: false, motivo: "tentativas_esgotadas" });
+  const r = await enviarMensagem(l.ctx, "Somos um bar.", chave);
+  assert.ok(!r.ok && r.motivo === "tentativas_esgotadas" && r.liberaEmSegundos > 590 && r.liberaEmSegundos <= 600, JSON.stringify(r));
   assert.equal(await usos(l.tenantId), 0);
+  // A tela que abre já nesse estado sabe quanto falta (hora do banco).
+  const ultima = (await listarMensagens(l.ctx)).at(-1)!;
+  assert.ok(ultima.liberaEmSegundos !== null && ultima.liberaEmSegundos > 590, String(ultima.liberaEmSegundos));
   // Passou o tempo sem nenhuma tentativa: o turno sai, como a 4ª tentativa (a chave de idempotência não se repete).
   await l.ctx.db.$executeRaw`UPDATE "OnboardingMensagem" SET "processandoAte" = now() - make_interval(secs => ${ESGOTADO_LIBERA_MS / 1000 + 60}) WHERE "chaveTurno" = ${chave}`;
+  assert.equal((await listarMensagens(l.ctx)).at(-1)!.liberaEmSegundos, 0, "liberado: a tela mostra \"Tentar de novo\"");
   assert.deepEqual(await enviarMensagem(l.ctx, "Somos um bar.", chave), { ok: true });
+  assert.equal((await listarMensagens(l.ctx)).find((m) => m.chave === chave)!.liberaEmSegundos, null);
   const uso = await prisma.iaUso.findFirstOrThrow({ where: { tenantId: l.tenantId } });
   assert.match(uso.chaveIdempotencia, new RegExp(`:${MAX_TENTATIVAS_POR_TURNO + 1}$`));
 });
