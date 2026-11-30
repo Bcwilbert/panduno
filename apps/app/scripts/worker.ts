@@ -45,7 +45,7 @@ async function main() {
           const ia = await sincronizarIa();
           if (ia.copiou) console.log(`[worker] ia: configuração ${ia.configurado ? "copiada do Center" : "removida (o Center não tem configuração)"}; ${ia.lojasHabilitadas} loja(s) habilitada(s)`);
           const consumo = await levarConsumoAoCenter();
-          if (consumo.dias || consumo.reservasLiberadas) console.log(`[worker] ia: consumo de ${consumo.dias} dia(s) de loja levado ao Center; ${consumo.reservasLiberadas} reserva(s) presa(s) liberada(s)`);
+          if (consumo.dias || consumo.reservasLiberadas || consumo.recusas) console.log(`[worker] ia: consumo de ${consumo.dias} dia(s) de loja levado ao Center; ${consumo.reservasLiberadas} reserva(s) presa(s) fechada(s) pela estimativa; ${consumo.recusas} recusa(s) por teto levada(s)`);
         } catch (e) {
           // Só o código do erro (42501 = sem permissão: rode de novo o init-producao.sql; 42P01 = tabela ausente; ECONNREFUSED...):
           // a mensagem do banco pode citar valores da linha.

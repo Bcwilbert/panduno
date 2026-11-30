@@ -293,7 +293,8 @@ model IaConfigProjecao {
 
 // Uso da IA (onboarding-ia, ticket 04). Uma linha por chamada, reservada ANTES de sair e acertada com o que o
 // fornecedor informou ao voltar. Nada de texto da conversa aqui: só quem, o quê e quanto.
-// estado: RESERVADO (custo estimado preso nos saldos) | CONCLUIDO (custo real lançado) | LIBERADO (não houve custo).
+// estado: RESERVADO (custo estimado preso nos saldos) | CONCLUIDO (custo real lançado; a reserva presa fecha pela estimativa)
+// | LIBERADO (não houve custo).
 // Custos em micro-dólares (US$ 0,000001). A chave de idempotência impede contar o mesmo turno duas vezes.
 model IaUso {
   id                  String   @id @default(cuid())
@@ -324,16 +325,25 @@ model IaUso {
 
 // Saldos atômicos (consumido + reservado). Cada chamada só sai se couber no saldo da loja E no do mês; a conferência
 // e a reserva são um UPDATE condicional só, então chamadas simultâneas nunca passam do teto, em qualquer réplica.
+// Recusa por teto: a chamada que não coube anota quanto precisaria (consumido + reservado + estimativa) e quando. A loja
+// para antes de 100% (a próxima estimativa não cabe), então o Center marca "Teto atingido" por esta anotação, e não só
+// pelo consumo. recusaPendente: o worker ainda não levou a anotação ao Center.
 model IaSaldoLoja {
-  tenantId       String   @id
-  consumidoMicro BigInt   @default(0)
-  reservadoMicro BigInt   @default(0)
-  atualizadoEm   DateTime @default(now()) @updatedAt
+  tenantId              String    @id
+  consumidoMicro        BigInt    @default(0)
+  reservadoMicro        BigInt    @default(0)
+  recusaNecessarioMicro BigInt?
+  recusadoEm            DateTime?
+  recusaPendente        Boolean   @default(false)
+  atualizadoEm          DateTime  @default(now()) @updatedAt
 }
 
 model IaSaldoMes {
-  mes            String   @id
-  consumidoMicro BigInt   @default(0)
-  reservadoMicro BigInt   @default(0)
-  atualizadoEm   DateTime @default(now()) @updatedAt
+  mes                   String    @id
+  consumidoMicro        BigInt    @default(0)
+  reservadoMicro        BigInt    @default(0)
+  recusaNecessarioMicro BigInt?
+  recusadoEm            DateTime?
+  recusaPendente        Boolean   @default(false)
+  atualizadoEm          DateTime  @default(now()) @updatedAt
 }

@@ -7,12 +7,13 @@ import { liberarReservasVencidas } from "@/lib/ia/custo";
 import { LIMITES } from "@/lib/ia/limites";
 import { centro } from "./centro";
 
-export type ResultadoConsumo = { dias: number; reservasLiberadas: number };
+export type ResultadoConsumo = { dias: number; reservasLiberadas: number; recusas: number };
 
-export async function levarConsumoAoCenter(pool: Pool = centro(), agora: Date = new Date()): Promise<ResultadoConsumo> {
-  const reservasLiberadas = await liberarReservasVencidas(new Date(agora.getTime() - LIMITES.reservaVenceEmMs));
+export async function levarConsumoAoCenter(pool: Pool = centro()): Promise<ResultadoConsumo> {
+  const reservasLiberadas = await liberarReservasVencidas(LIMITES.reservaVenceEmMs);
+  const recusas = await levarRecusas(pool);
   const pendentes = await prisma.iaUso.findMany({ where: { pendenteParaCentro: true }, select: { id: true, tenantId: true, dia: true }, take: 500 });
-  if (pendentes.length === 0) return { dias: 0, reservasLiberadas };
+  if (pendentes.length === 0) return { dias: 0, reservasLiberadas, recusas };
 
   const pares = new Map<string, { tenantId: string; dia: string }>();
   for (const p of pendentes) pares.set(`${p.tenantId}|${p.dia}`, { tenantId: p.tenantId, dia: p.dia });
@@ -34,5 +35,33 @@ export async function levarConsumoAoCenter(pool: Pool = centro(), agora: Date = 
     }
   }
   await prisma.iaUso.updateMany({ where: { id: { in: pendentes.map((p) => p.id) } }, data: { pendenteParaCentro: false } });
-  return { dias: pares.size, reservasLiberadas };
+  return { dias: pares.size, reservasLiberadas, recusas };
+}
+
+// Recusas por teto anotadas pelo app (loja e mês). Grava a última anotação; só baixa a marca se ela não mudou no meio.
+async function levarRecusas(pool: Pool): Promise<number> {
+  const [lojas, meses] = await Promise.all([
+    prisma.iaSaldoLoja.findMany({ where: { recusaPendente: true }, select: { tenantId: true, recusaNecessarioMicro: true, recusadoEm: true }, take: 500 }),
+    prisma.iaSaldoMes.findMany({ where: { recusaPendente: true }, select: { mes: true, recusaNecessarioMicro: true, recusadoEm: true }, take: 50 }),
+  ]);
+  const grava = (escopo: string, tenantId: string | null, mes: string | null, necessario: bigint, em: Date) =>
+    pool.query(
+      `INSERT INTO "AiTetoRecusa" (escopo, "tenantId", mes, "necessarioMicro", "recusadoEm", "atualizadoEm") VALUES ($1, $2, $3, $4, $5, now())
+       ON CONFLICT (escopo) DO UPDATE SET "necessarioMicro" = EXCLUDED."necessarioMicro", "recusadoEm" = EXCLUDED."recusadoEm", "atualizadoEm" = now()`,
+      [escopo, tenantId, mes, necessario.toString(), em],
+    );
+  let n = 0;
+  for (const l of lojas) {
+    if (l.recusaNecessarioMicro === null || !l.recusadoEm) continue;
+    await grava(`loja:${l.tenantId}`, l.tenantId, null, l.recusaNecessarioMicro, l.recusadoEm);
+    await prisma.iaSaldoLoja.updateMany({ where: { tenantId: l.tenantId, recusadoEm: l.recusadoEm }, data: { recusaPendente: false } });
+    n++;
+  }
+  for (const m of meses) {
+    if (m.recusaNecessarioMicro === null || !m.recusadoEm) continue;
+    await grava(`mes:${m.mes}`, null, m.mes, m.recusaNecessarioMicro, m.recusadoEm);
+    await prisma.iaSaldoMes.updateMany({ where: { mes: m.mes, recusadoEm: m.recusadoEm }, data: { recusaPendente: false } });
+    n++;
+  }
+  return n;
 }
