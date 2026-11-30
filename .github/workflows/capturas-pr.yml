@@ -21,7 +21,7 @@ concurrency:
 env:
   # Ensaio da fatia A (ticket 02): SHA fixo das telas, lido só deste repositório público. Vazio = o job do ensaio não roda.
   # Fica vazio antes de pedir o merge, para a main não repetir para sempre um ensaio de código antigo.
-  SHA_FATIA_A: "2f57f293ce3847877e207db3393dea0600116d43"
+  SHA_FATIA_A: "91112485594e19800b4116609f2edaa07b425e80"
 
   # Manifesto da revisão do PR: os estados que existem nesta revisão. Cada um vira dois PNG
   # <superfície>__<estado>__<largura>x<altura>.png, e só é fotografado depois que todos os "textos" aparecem
@@ -69,14 +69,14 @@ env:
       {"superficie": "loja", "estado": "indisponivel", "grupo": "obrigatorio", "textos": ["Agora não consigo continuar a conversa", "A conversa está pausada", "Ir para os checklists"], "enquadramento": "fim", "proibidos": ["teto", "chave", "fornecedor"]},
       {"superficie": "loja", "estado": "teto", "grupo": "obrigatorio", "textos": ["Agora não consigo continuar a conversa", "A conversa está pausada", "Ir para os checklists"], "enquadramento": "fim", "proibidos": ["teto", "chave", "fornecedor"]},
       {"superficie": "loja", "estado": "limite-de-turnos", "grupo": "complementar", "textos": ["Já conversamos bastante", "Ver o que eu entendi"], "enquadramento": "fim"},
-      {"superficie": "loja", "estado": "retrato", "grupo": "obrigatorio", "textos": ["O retrato da sua loja", "17h30"], "enquadramento": "topo", "proibidos": ["Paramos antes do fim"]},
+      {"superficie": "loja", "estado": "retrato", "grupo": "obrigatorio", "textos": ["O retrato da sua loja"], "enquadramento": "topo", "proibidos": ["Paramos antes do fim"], "textosNaPagina": ["17h30"]},
       {"superficie": "loja", "estado": "retrato-correcao", "grupo": "obrigatorio", "textos": ["Como é de verdade?", "Confirmar mudança", "17h45"], "enquadramento": "como-esta"},
       {"superficie": "loja", "estado": "conclusao-parcial", "grupo": "obrigatorio", "textos": ["Paramos antes do fim", "Não informado"], "enquadramento": "topo"},
       {"superficie": "loja", "estado": "montando", "grupo": "complementar", "textos": ["Montando o resultado"], "enquadramento": "topo"},
       {"superficie": "loja", "estado": "montando-erro", "grupo": "complementar", "textos": ["Não consegui montar o resultado agora", "Tentar de novo"], "enquadramento": "topo"},
       {"superficie": "loja", "estado": "resultado", "grupo": "obrigatorio", "textos": ["Abertura de caixa", "17h45", "Caixa"], "enquadramento": {"rolar_ate": "Abertura de caixa"}, "proibidos": ["Usar este", "Ajustar"]},
       {"superficie": "loja", "estado": "resultado-resumo", "grupo": "complementar", "textos": ["O que eu separei para você", "Como a sua loja funciona"], "enquadramento": "topo"},
-      {"superficie": "loja", "estado": "resultado-lacuna", "grupo": "complementar", "textos": ["Falta um dado", "Não informado"], "enquadramento": {"rolar_ate": "Checklist sugerido"}},
+      {"superficie": "loja", "estado": "resultado-lacuna", "grupo": "complementar", "textos": ["Falta um dado", "Faltou saber"], "enquadramento": {"rolar_ate": "Checklist sugerido"}},
       {"superficie": "loja", "estado": "resultado-conflito", "grupo": "complementar", "textos": ["Em espera", "Responder na conversa"], "enquadramento": {"rolar_ate": "Checklist sugerido"}},
       {"superficie": "loja", "estado": "resultado-sem-modelo", "grupo": "complementar", "textos": ["Ainda não tenho um modelo de checklist"], "enquadramento": {"rolar_ate": "Checklist sugerido"}},
       {"superficie": "loja", "estado": "atalho-checklists", "grupo": "complementar", "textos": ["Sugestão do Panduno: abertura de caixa"], "enquadramento": "topo"},
@@ -572,7 +572,15 @@ jobs:
             if (o.tetoLevantamento) await page.locator("#tetoLevantamento").fill(o.tetoLevantamento);
             if (o.tetoMensal) await page.locator("#tetoMensal").fill(o.tetoMensal);
             await clicar(page.getByRole("button", { name: "Salvar configuração" }));
-            await ate(async () => !!(await visivel(page, "Configuração salva")), ESPERA_MS, "o Center não confirmou o salvamento da configuração de IA");
+            await ate(async () => {
+              const erro = await page.locator('form [role="alert"], .bb-msg-erro').first().innerText({ timeout: 200 }).catch(() => "");
+              if (erro) throw new Desvio(`o Center recusou a configuração: ${erro.replace(/\s+/g, " ").slice(0, 160)}`);
+              return !!(await visivel(page, "Configuração salva"));
+            }, ESPERA_MS, "o Center não confirmou o salvamento da configuração de IA");
+            // Para o log: o que ficou salvo (a chave aparece só como •••• e 4 caracteres, e é fictícia).
+            await ir(page, CENTER + "/configuracoes/ia");
+            const situacao = await page.locator('[aria-labelledby="t-sit"]').first().innerText({ timeout: 2000 }).catch(() => "");
+            console.log(`[ensaio] Center salvo: ${situacao.replace(/\s+/g, " ").slice(0, 240)}`);
           }
 
           // O worker copia a configuração do Center para o app a cada 2 s nesta rodada; folga para a cópia chegar.
