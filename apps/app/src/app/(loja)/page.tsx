@@ -63,8 +63,6 @@ function Cartao({ c, resumo }: { c: CartaoModulo; resumo?: string }) {
 
 export default async function InicioPage({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
   const ctx = await exigirLoja();
-  // VALIDAÇÃO CAP03 (ci-capturas): quebra de propósito em tempo de execução; este PR não entra na main.
-  if (ctx.tenantId.startsWith("lj_")) throw new Error("quebra de proposito: validacao CAP03");
   const contratados = await modulosContratados(ctx.tenantId);
   // Colaborador com um módulo só não passa por aqui: entra direto nele.
   const direto = moduloDireto(ctx.ator, contratados);
