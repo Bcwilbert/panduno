@@ -7,7 +7,12 @@
 
 export type FornecedorId = "anthropic" | "openai";
 
-export type Modelo = { id: string; nome: string };
+// Preço em US$ por 1 milhão de tokens (entrada e saída). Usado só para ESTIMAR o custo antes da chamada; a conta final
+// usa os tokens que o fornecedor informa. Fonte: páginas oficiais de preço, lidas em PRECOS_FONTE (análise do CTO).
+export type Preco = { entrada: number; saida: number };
+export const PRECOS_FONTE = "2026-11-29";
+
+export type Modelo = { id: string; nome: string; preco: Preco };
 
 export type Fornecedor = {
   id: FornecedorId;
@@ -23,8 +28,8 @@ export const FORNECEDORES: readonly Fornecedor[] = [
     nome: "Anthropic",
     api: "https://api.anthropic.com",
     modelos: [
-      { id: "claude-sonnet-5-5", nome: "Claude Sonnet 5.5" },
-      { id: "claude-haiku-5-5", nome: "Claude Haiku 5.5" },
+      { id: "claude-sonnet-5-5", nome: "Claude Sonnet 5.5", preco: { entrada: 2.0, saida: 10.0 } },
+      { id: "claude-haiku-5-5", nome: "Claude Haiku 5.5", preco: { entrada: 0.1, saida: 0.5 } },
     ],
   },
   {
@@ -32,8 +37,8 @@ export const FORNECEDORES: readonly Fornecedor[] = [
     nome: "OpenAI",
     api: "https://api.openai.com",
     modelos: [
-      { id: "gpt-6.2-sol", nome: "GPT-6.2 Sol" },
-      { id: "gpt-6-luna", nome: "GPT-6 Luna" },
+      { id: "gpt-6.2-sol", nome: "GPT-6.2 Sol", preco: { entrada: 2.0, saida: 10.0 } },
+      { id: "gpt-6-luna", nome: "GPT-6 Luna", preco: { entrada: 0.1, saida: 0.5 } },
     ],
   },
 ];

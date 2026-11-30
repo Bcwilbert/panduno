@@ -68,3 +68,5 @@ GRANT SELECT, INSERT ON "SupportAttachment" TO panduno_worker_center;
 -- SÓ SELECT e só nesta tabela. A chave da API está cifrada com IA_ENCRYPTION_KEY, que o worker NÃO tem: ele copia o texto cifrado
 -- sem abrir. O histórico (AiConfigMudanca) e a Setting continuam fora do alcance dele. Rode de novo depois de subir a central nova.
 GRANT SELECT ON "AiConfig" TO panduno_worker_center;
+-- Consumo de IA (migração 20261201110000_ia_consumo do Center): o worker grava o resumo por loja e por dia, só números.
+GRANT SELECT, INSERT, UPDATE ON "AiConsumoDia" TO panduno_worker_center;

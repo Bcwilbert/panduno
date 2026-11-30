@@ -6,6 +6,7 @@ import { atualizarLojasDefasadas } from "../src/worker/atualizar-lojas";
 import { materializarTodasAsLojas } from "../src/worker/turnos";
 import { sincronizarSuporte } from "../src/worker/suporte";
 import { sincronizarIa } from "../src/worker/ia";
+import { levarConsumoAoCenter } from "../src/worker/consumo-ia";
 import { idDoWorker, processarProximo } from "../src/worker/processar";
 import { encerrarCentro } from "../src/worker/centro";
 import { prisma } from "../src/lib/db";
@@ -43,9 +44,11 @@ async function main() {
         try {
           const ia = await sincronizarIa();
           if (ia.copiou) console.log(`[worker] ia: configuração ${ia.configurado ? "copiada do Center" : "removida (o Center não tem configuração)"}; ${ia.lojasHabilitadas} loja(s) habilitada(s)`);
+          const consumo = await levarConsumoAoCenter();
+          if (consumo.dias || consumo.reservasLiberadas) console.log(`[worker] ia: consumo de ${consumo.dias} dia(s) de loja levado ao Center; ${consumo.reservasLiberadas} reserva(s) presa(s) liberada(s)`);
         } catch {
           // Texto fixo: o erro do banco pode citar valores da linha (nunca a chave aberta, que o worker não tem).
-          console.error("[worker] ia: não consegui copiar a configuração do Center; tento de novo na próxima rodada.");
+          console.error("[worker] ia: não consegui sincronizar a configuração ou o consumo com o Center; tento de novo na próxima rodada.");
         }
       }
       for (const r of await atualizarLojasDefasadas()) console.log(`[worker] ${r.tenantId}: schema ${r.ok ? `na versão ${r.para}` : `não migrou (${r.erro})`}`);

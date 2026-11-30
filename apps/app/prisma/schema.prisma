@@ -288,3 +288,50 @@ model IaConfigProjecao {
   versaoCenter             DateTime
   copiadoEm                DateTime @default(now()) @updatedAt
 }
+
+// Uso da IA (onboarding-ia, ticket 04). Uma linha por chamada, reservada ANTES de sair e acertada com o que o
+// fornecedor informou ao voltar. Nada de texto da conversa aqui: só quem, o quê e quanto.
+// estado: RESERVADO (custo estimado preso nos saldos) | CONCLUIDO (custo real lançado) | LIBERADO (não houve custo).
+// Custos em micro-dólares (US$ 0,000001). A chave de idempotência impede contar o mesmo turno duas vezes.
+model IaUso {
+  id                  String   @id @default(cuid())
+  chaveIdempotencia   String   @unique
+  tenantId            String
+  identityId          String
+  funcao              String
+  fornecedor          String
+  modelo              String
+  versaoRoteiro       String
+  // Mês e dia no fuso de São Paulo: o teto geral recomeça no dia 1º.
+  mes                 String
+  dia                 String
+  estado              String
+  custoReservadoMicro BigInt
+  custoMicro          BigInt   @default(0)
+  tokensEntrada       Int      @default(0)
+  tokensSaida         Int      @default(0)
+  // O worker leva ao Center o resumo por loja e por dia; esta marca diz o que mudou desde a última cópia.
+  pendenteParaCentro  Boolean  @default(false)
+  criadoEm            DateTime @default(now())
+  atualizadoEm        DateTime @default(now()) @updatedAt
+
+  @@index([tenantId, dia])
+  @@index([pendenteParaCentro])
+  @@index([estado, criadoEm])
+}
+
+// Saldos atômicos (consumido + reservado). Cada chamada só sai se couber no saldo da loja E no do mês; a conferência
+// e a reserva são um UPDATE condicional só, então chamadas simultâneas nunca passam do teto, em qualquer réplica.
+model IaSaldoLoja {
+  tenantId       String   @id
+  consumidoMicro BigInt   @default(0)
+  reservadoMicro BigInt   @default(0)
+  atualizadoEm   DateTime @default(now()) @updatedAt
+}
+
+model IaSaldoMes {
+  mes            String   @id
+  consumidoMicro BigInt   @default(0)
+  reservadoMicro BigInt   @default(0)
+  atualizadoEm   DateTime @default(now()) @updatedAt
+}
