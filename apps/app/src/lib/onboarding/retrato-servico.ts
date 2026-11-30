@@ -115,7 +115,13 @@ export async function confirmarMudanca(ctx: ContextoLoja, item: ItemId) {
     // Aceitar a mudança no retrato confirma o fato (mesmo motivo de corrigirFato).
     data: { valor: f.valorProposto, trecho: f.trechoProposto, mensagemId: f.mensagemIdProposto, situacao: "CONFIRMADO", valorProposto: null, trechoProposto: null, mensagemIdProposto: null },
   });
-  return { afetados: conversa.retratoConfirmadoEm ? DEPENDENCIAS[item] : [] };
+  const afetados = conversa.retratoConfirmadoEm ? DEPENDENCIAS[item] : [];
+  // Depois da confirmação, refaz o que depende do item, como na correção do titular (B5).
+  if (afetados.includes("resumo")) {
+    const resumo = await gerarResumo(ctx, `${item}:${Date.now()}`).catch(async () => ({ linhas: resumoFiel(await lerDossie(ctx.db)), fonte: "codigo" as const }));
+    await ctx.db.onboardingConversa.update({ where: { id: ID }, data: { resumo: resumo.linhas, resumoFonte: resumo.fonte } });
+  }
+  return { afetados };
 }
 
 export async function descartarMudanca(ctx: ContextoLoja, item: ItemId) {

@@ -149,3 +149,18 @@ test("B8: no limite de turnos, o retrato parcial abre com as lacunas e segue a m
   assert.equal(d.pico, undefined, "lacuna segue lacuna");
   assert.ok((await obterRetrato(l.ctx)).blocos.flatMap((b) => b.linhas).some((x) => x.situacao === "nao_informado"));
 });
+
+test("B5: depois de confirmar o retrato, aceitar a mudança vinda da conversa refaz o resumo (como a correção do titular)", opt, async () => {
+  const l = await loja("MudancaDepois");
+  await dossieCompleto(l.ctx.db, "CONFIRMADO");
+  filaDoSimulado.push({ tipo: "invalida" });
+  await confirmarRetrato(l.ctx);
+  assert.match(JSON.stringify((await l.ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: "principal" } })).resumo), /17h30/);
+  await l.ctx.db.onboardingFato.update({ where: { item: "horario_abertura_caixa" }, data: { valorProposto: "às 17h45", trechoProposto: "o caixa abre às 17h45", mensagemIdProposto: "m9" } });
+  filaDoSimulado.push({ tipo: "invalida" });
+  const { afetados } = await confirmarMudanca(l.ctx, "horario_abertura_caixa");
+  assert.ok(afetados.includes("resumo"));
+  const resumo = JSON.stringify((await l.ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: "principal" } })).resumo);
+  assert.match(resumo, /17h45/);
+  assert.doesNotMatch(resumo, /17h30/);
+});

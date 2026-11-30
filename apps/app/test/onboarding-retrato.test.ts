@@ -50,3 +50,20 @@ test("B5: mudar o horário do caixa refaz só o que depende dele", () => {
   assert.deepEqual([...DEPENDENCIAS.horario_abertura_caixa].sort(), ["pontos", "resumo", "sugestao_abertura_caixa"]);
   assert.deepEqual([...DEPENDENCIAS.primeira_atividade], ["resumo"], "a primeira atividade não mexe na sugestão nem nos pontos");
 });
+
+test("C1 (estrito): resumo da IA só com palavras dos fatos confirmados ou de ligação; os 11 inventados do QA não passam", () => {
+  const c = (item: string, valor: string) => ({ item, valor, situacao: "CONFIRMADO", mensagemId: "m1", trecho: valor });
+  const d = {
+    tipo_operacao: c("tipo_operacao", "doceria"), tem_caixa: c("tem_caixa", "sim"), dias_funcionamento: c("dias_funcionamento", "terça a domingo"),
+    horario_atendimento: c("horario_atendimento", "9h às 19h"), chegada_equipe: c("chegada_equipe", "7h"), primeira_atividade: c("primeira_atividade", "acender o forno"),
+    funcao_caixa: c("funcao_caixa", "gerente"), praca_caixa: c("praca_caixa", "balcão"), horario_abertura_caixa: c("horario_abertura_caixa", "9h30"), pico: c("pico", "12h às 14h"),
+  } as Parameters<typeof resumoDaIaEhFiel>[1];
+  const honesta = ["A loja é uma doceria e abre de terça a domingo, das 9h às 19h.", "A equipe chega às 7h e começa por acender o forno.", "O caixa é aberto pela gerente no balcão às 9h30.", "O movimento aperta das 12h às 14h."];
+  assert.equal(resumoDaIaEhFiel(honesta, d), true);
+  const inventadas = [
+    "Joana abre o caixa.", "a joana abre o caixa.", "A loja tem duas pessoas no caixa.", "A loja tem 2 pessoas no caixa.", "São 3 turnos por dia.",
+    "O dono abre a loja.", "A equipe limpa o balcão antes de abrir.", "A loja abre todos os dias.", "A loja também funciona nos fins de semana.",
+    "O caixa abre às 21h.", "O caixa começa com R$ 200.",
+  ];
+  for (const l of inventadas) assert.equal(resumoDaIaEhFiel([...honesta.slice(0, 2), l], d), false, l);
+});
