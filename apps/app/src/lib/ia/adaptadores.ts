@@ -165,7 +165,14 @@ export function adaptadorSimulado(roteiro: PassoSimulado[] = [], registro: Pedid
   };
 }
 
+// Com IA_FORNECEDOR_SIMULADO=ligado, o que o simulado recebe fica guardado aqui (só os últimos 50 pedidos), para o
+// teste conferir o que iria ao fornecedor (minimização, isolamento entre lojas). Nunca ligado em produção.
+export const recebidosPeloSimulado: PedidoIa[] = [];
+
 export function adaptadorPara(fornecedor: FornecedorId, transporte?: TransporteIa): AdaptadorIa {
-  if (process.env.IA_FORNECEDOR_SIMULADO === "ligado") return adaptadorSimulado();
+  if (process.env.IA_FORNECEDOR_SIMULADO === "ligado") {
+    if (recebidosPeloSimulado.length > 50) recebidosPeloSimulado.splice(0, recebidosPeloSimulado.length - 50);
+    return adaptadorSimulado([], recebidosPeloSimulado);
+  }
   return fornecedor === "anthropic" ? adaptadorAnthropic(transporte) : adaptadorOpenAi(transporte);
 }
