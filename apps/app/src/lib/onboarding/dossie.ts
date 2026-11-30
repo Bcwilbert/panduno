@@ -1,6 +1,7 @@
 // Dossiê da loja (onboarding-ia, ticket 06): a lista fixa do que o Panduno precisa saber, em cinco assuntos, e a
 // conferência em código de cada fato que a IA propõe. A IA sugere; o código decide o que vale.
 // Base: spec, seção "Roteiro e dossiê" (blocos 1 a 4 e, do bloco 9, só abertura de caixa e pico).
+import { minimizarTexto } from "./minimizar";
 
 export type AssuntoId = "operacao" | "atendimento" | "rotina" | "equipe" | "caixa";
 export type ItemId =
@@ -31,8 +32,7 @@ type Item = {
 
 const tem = (r: RegExp) => (t: string) => r.test(semAcento(t));
 export const semAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const HORA = /\b([01]?\d|2[0-3])\s*(?:h|:|horas?\b)\s*([0-5]\d)?/i;
-const temHora = (t: string) => HORA.test(t) || /\b(meio[- ]dia|meia[- ]noite)\b/i.test(semAcento(t));
+const temHora = (t: string) => horariosDe(t).length > 0;
 const CAIXA = /\bcaixa\b/;
 
 export const ITENS: readonly Item[] = [
@@ -79,20 +79,99 @@ export type Fato = { item: ItemId; valor: string | null; situacao: Situacao; men
 export type Dossie = Partial<Record<ItemId, Fato>>;
 
 const normaliza = (t: string) => semAcento(t).replace(/\s+/g, " ").trim();
-// Horários como números ("18h", "18:00", "18 horas" -> "18:00"; "17h30" -> "17:30"), para comparar valor e trecho.
+
+const NUMEROS: Record<string, number> = {
+  uma: 1, um: 1, duas: 2, dois: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12,
+  treze: 13, catorze: 14, quatorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20,
+  "vinte e uma": 21, "vinte e um": 21, "vinte e duas": 22, "vinte e dois": 22, "vinte e tres": 23,
+};
+const NUMERO = `(${Object.keys(NUMEROS).sort((a, b) => b.length - a.length).join("|")}|[01]?\\d|2[0-3])`;
+// Hora falada: "às 18", "das 10 às 22", "sete da manhã", "6 e meia", "seis e pouco". Só conta com um marcador de hora
+// antes (às, das, até, pelas, umas) ou um complemento depois (e meia, da manhã...), para "12 funcionários" não virar hora.
+const FALADA = new RegExp(`\\b(?:(as|das|ate|pelas|umas)\\s+)?${NUMERO}(?:\\s+e\\s+(meia|quinze|trinta|pouco))?(?:\\s+da\\s+(manha|tarde|noite|madrugada))?\\b`, "g");
+
+// Horários como números ("18h", "18:00", "18 horas" -> "18:00"; "17h30" -> "17:30"; "sete da manhã" -> "07:00";
+// "meio-dia e meia" -> "12:30"), para comparar valor e trecho.
 export function horariosDe(t: string): string[] {
   const saida: string[] = [];
-  for (const m of semAcento(t).matchAll(/\b([01]?\d|2[0-3])\s*(?:h|:|horas?\b)\s*([0-5]\d)?/g)) saida.push(`${m[1].padStart(2, "0")}:${m[2] ?? "00"}`);
-  if (/\bmeio[- ]dia\b/.test(semAcento(t))) saida.push("12:00");
-  if (/\bmeia[- ]noite\b/.test(semAcento(t))) saida.push("00:00");
+  let resto = semAcento(t);
+  resto = resto.replace(/\b(meio[- ]dia|meia[- ]noite)(\s+e\s+meia)?\b/g, (_, qual: string, meia?: string) => {
+    saida.push(`${qual.startsWith("meio") ? "12" : "00"}:${meia ? "30" : "00"}`);
+    return " ";
+  });
+  resto = resto.replace(/\b([01]?\d|2[0-3])\s*(?:h|:|horas?\b)\s*([0-5]\d)?/g, (_, h: string, m?: string) => {
+    saida.push(`${h.padStart(2, "0")}:${m ?? "00"}`);
+    return " ";
+  });
+  for (const m of resto.matchAll(FALADA)) {
+    const [, marcador, numero, fracao, periodo] = m;
+    if (!marcador && !fracao && !periodo) continue;
+    let h = NUMEROS[numero] ?? Number(numero);
+    if (!(h >= 0 && h <= 23)) continue;
+    if ((periodo === "tarde" || periodo === "noite") && h < 12) h += 12;
+    const min = fracao === "meia" || fracao === "trinta" ? "30" : fracao === "quinze" ? "15" : "00";
+    saida.push(`${String(h).padStart(2, "0")}:${min}`);
+  }
   return saida;
 }
 
+// Palavras que denunciam OUTRO item num trecho curto ("o salão abre às 18h" respondido à pergunta do caixa).
+const GRUPOS: { palavra: RegExp; itens: readonly ItemId[] }[] = [
+  { palavra: /\bcaixa\b/, itens: ["tem_caixa", "funcao_caixa", "praca_caixa", "horario_abertura_caixa"] },
+  { palavra: /\b(cheg\w*|cozinha)\b/, itens: ["chegada_equipe", "primeira_atividade"] },
+  { palavra: /\b(salao|atend\w*)\b/, itens: ["horario_atendimento", "dias_funcionamento", "praca_caixa"] },
+  { palavra: /\b(pico|movimento)\b/, itens: ["pico"] },
+];
+const deOutroItem = (item: ItemId, trecho: string) => GRUPOS.some((g) => !g.itens.includes(item) && g.palavra.test(semAcento(trecho)));
+
+// Hora do item: só a que está na mesma oração da palavra do item. Um item mais específico manda na oração
+// ("o caixa abre às 6h" não é horário de atendimento, mesmo com "abre").
+const HORA_DO_ITEM: Partial<Record<ItemId, { palavra: RegExp; acima: RegExp[] }>> = {
+  horario_abertura_caixa: { palavra: /\bcaixa\b/, acima: [] },
+  chegada_equipe: { palavra: /\b(cheg\w*|entr\w*|comec\w*)/, acima: [/\bcaixa\b/] },
+  horario_atendimento: { palavra: /\b(abr\w*|atend\w*|funcion\w*|fech\w*|aberto|aberta|salao|loja|das|ate)\b/, acima: [/\bcaixa\b/, /\b(cheg\w*|entr\w*|comec\w*)/] },
+};
+const oracoes = (t: string) => semAcento(t).split(/[.;!?,]|\s+e\s+(?=(?:o|a|os|as|depois|ai|eu|nos|ele|ela)\b)/).map((o) => o.trim()).filter(Boolean);
+function horasDoItem(item: ItemId, trecho: string, perguntado: boolean): Set<string> {
+  const regra = HORA_DO_ITEM[item];
+  if (!regra) return new Set(horariosDe(trecho));
+  const os = oracoes(trecho);
+  let alvo = os.filter((o) => regra.palavra.test(o) && !regra.acima.some((r) => r.test(o)));
+  // Resposta curta ao item que acabou de ser perguntado ("Às 9h"): vale a oração que não fala de outro item.
+  if (alvo.length === 0 && perguntado) {
+    const outros = Object.entries(HORA_DO_ITEM).filter(([id]) => id !== item).map(([, r]) => r!.palavra);
+    alvo = os.filter((o) => !outros.some((r) => r.test(o)));
+  }
+  return new Set(alvo.flatMap(horariosDe));
+}
+
+// O valor precisa estar apoiado no trecho: as palavras do valor aparecem nele (fora as horas, conferidas à parte).
+const VAZIAS = new Set(["de", "da", "do", "das", "dos", "em", "no", "na", "nos", "nas", "com", "uma", "para", "pra", "por", "que", "aos", "ate", "entre"]);
+const palavras = (t: string) => semAcento(t).replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !VAZIAS.has(w) && !/^\d/.test(w));
+function valorApoiado(item: ItemId, valor: string, trecho: string): boolean {
+  const v = semAcento(valor);
+  const t = semAcento(trecho);
+  if (item === "tem_caixa") {
+    const nao = /\b(nao|nunca|sem)\b/;
+    return nao.test(v) ? nao.test(t) : !nao.test(t) && /\b(sim|tem|temos|claro|abre|abrimos|abrem|caixa)\b/.test(t);
+  }
+  const doTrecho = palavras(t);
+  const doValor = palavras(v).filter((w) => horariosDe(w).length === 0 && !NUMEROS[w]);
+  return doValor.every((w) => doTrecho.some((x) => x === w || (w.length >= 5 && x.startsWith(w.slice(0, 5)))));
+}
+
+// O valor do fato é texto do modelo: sai minimizado, numa linha só e curto antes de gravar ou voltar ao roteiro.
+export const VALOR_MAX = 80;
+export const limparValor = (v: string) => minimizarTexto(v.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim()).slice(0, VALOR_MAX).trim();
+
 export type PropostaFato = { item: string; valor: string; mensagemId: string; trecho: string };
-export type Recusa = { item: string; motivo: "item_desconhecido" | "sem_fonte" | "citacao_inexistente" | "outro_assunto" | "hora_sem_fonte" };
+export type Recusa = { item: string; motivo: "item_desconhecido" | "sem_fonte" | "citacao_inexistente" | "outro_assunto" | "hora_sem_fonte" | "valor_sem_apoio" };
+// itemPerguntado e ultimaMensagemId: a resposta curta ("Tem sim.", "Às 9h") só vale para o item que a conversa acabou de
+// perguntar e na última mensagem do titular.
+export type ContextoConferencia = { itemPerguntado?: string | null; ultimaMensagemId?: string | null };
 
 // Confere cada fato proposto pela IA contra as mensagens do titular desta conversa (já minimizadas).
-export function conferirFatos(propostas: PropostaFato[], mensagensDoTitular: ReadonlyMap<string, string>, atual: Dossie): { aceitos: Fato[]; recusados: Recusa[] } {
+export function conferirFatos(propostas: PropostaFato[], mensagensDoTitular: ReadonlyMap<string, string>, atual: Dossie, contexto: ContextoConferencia = {}): { aceitos: Fato[]; recusados: Recusa[] } {
   const aceitos: Fato[] = [];
   const recusados: Recusa[] = [];
   for (const p of propostas) {
@@ -102,7 +181,7 @@ export function conferirFatos(propostas: PropostaFato[], mensagensDoTitular: Rea
       continue;
     }
     const trecho = (p.trecho ?? "").trim();
-    const valor = (p.valor ?? "").trim();
+    const valor = limparValor(p.valor ?? "");
     if (!trecho || !valor || !p.mensagemId) {
       recusados.push({ item: p.item, motivo: "sem_fonte" });
       continue;
@@ -112,12 +191,22 @@ export function conferirFatos(propostas: PropostaFato[], mensagensDoTitular: Rea
       recusados.push({ item: p.item, motivo: "citacao_inexistente" });
       continue;
     }
-    if (!item.confere(trecho)) {
+    const perguntado = item.id === contexto.itemPerguntado && !!p.mensagemId && p.mensagemId === contexto.ultimaMensagemId;
+    // Item perguntado agora: o trecho não precisa da palavra do item, só não pode falar de outro item.
+    if (perguntado ? deOutroItem(item.id, trecho) && !item.confere(trecho) : !item.confere(trecho)) {
       recusados.push({ item: p.item, motivo: "outro_assunto" });
       continue;
     }
+    if (perguntado && item.horario && horariosDe(trecho).length === 0) {
+      recusados.push({ item: p.item, motivo: "hora_sem_fonte" });
+      continue;
+    }
+    if (!valorApoiado(item.id, valor, trecho)) {
+      recusados.push({ item: p.item, motivo: "valor_sem_apoio" });
+      continue;
+    }
     if (item.horario) {
-      const doTrecho = new Set(horariosDe(trecho));
+      const doTrecho = horasDoItem(item.id, trecho, perguntado);
       const doValor = horariosDe(valor);
       if (doValor.length === 0 || doValor.some((h) => !doTrecho.has(h))) {
         recusados.push({ item: p.item, motivo: "hora_sem_fonte" });
@@ -126,7 +215,7 @@ export function conferirFatos(propostas: PropostaFato[], mensagensDoTitular: Rea
     }
     // Item já confirmado: vira mudança a confirmar; o valor confirmado continua valendo até o titular confirmar (B5).
     const proposta = atual[item.id]?.situacao === "CONFIRMADO";
-    aceitos.push({ item: item.id, valor: valor.slice(0, 200), situacao: "INFORMADO", mensagemId: p.mensagemId, trecho: trecho.slice(0, 300), proposta });
+    aceitos.push({ item: item.id, valor, situacao: "INFORMADO", mensagemId: p.mensagemId, trecho: trecho.slice(0, 300), proposta });
   }
   return { aceitos, recusados };
 }
