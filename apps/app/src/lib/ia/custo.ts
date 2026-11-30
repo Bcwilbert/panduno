@@ -5,7 +5,9 @@
 //   saldo da loja E no do mês com UPDATE condicional ("só se couber"). Se um dos dois não couber, nada fica gravado.
 // acertar: troca o estimado pelo custo real que o fornecedor informou.
 // liberar: devolve o estimado quando a chamada não teve custo (erro antes de responder).
+// recusa por teto: a chamada que não coube anota no saldo quanto precisaria; o worker leva ao Center ("Teto atingido").
 import { prisma } from "@/lib/db";
+import { registrarErro } from "@/lib/log";
 import { modeloDe, type Preco } from "./catalogo";
 
 const FUSO = "America/Sao_Paulo";
@@ -73,8 +75,27 @@ export async function reservar(r: Reserva): Promise<ResultadoReserva> {
     });
     return { ok: true, usoId };
   } catch (e) {
-    if (e instanceof Recusa) return { ok: false, motivo: e.motivo };
-    throw e;
+    if (!(e instanceof Recusa)) throw e;
+    if (e.motivo !== "duplicado") await anotarRecusa(e.motivo, r, mes);
+    return { ok: false, motivo: e.motivo };
+  }
+}
+
+// Fora da transação desfeita: a loja (ou o mês) para quando a próxima estimativa não cabe, antes de 100%. A anotação
+// guarda o total que seria preciso; o Center compara com o teto de agora. Falhar aqui não muda a recusa.
+async function anotarRecusa(motivo: "teto_loja" | "teto_geral", r: Reserva, mes: string) {
+  try {
+    if (motivo === "teto_loja") {
+      await prisma.$executeRaw`
+        UPDATE "IaSaldoLoja" SET "recusaNecessarioMicro" = "consumidoMicro" + "reservadoMicro" + ${r.estimadoMicro}, "recusadoEm" = now(), "recusaPendente" = true
+         WHERE "tenantId" = ${r.tenantId}`;
+    } else {
+      await prisma.$executeRaw`
+        UPDATE "IaSaldoMes" SET "recusaNecessarioMicro" = "consumidoMicro" + "reservadoMicro" + ${r.estimadoMicro}, "recusadoEm" = now(), "recusaPendente" = true
+         WHERE mes = ${mes}`;
+    }
+  } catch (e) {
+    registrarErro("[ia] não consegui anotar a recusa por teto:", e);
   }
 }
 
@@ -97,11 +118,16 @@ export async function fecharReserva(usoId: string, real: { custoMicro: bigint; t
   });
 }
 
-// Reservas presas (o processo caiu no meio da chamada) voltam ao saldo. O worker chama a cada rodada.
-export async function liberarReservasVencidas(antesDe: Date): Promise<number> {
-  const presas = await prisma.iaUso.findMany({ where: { estado: "RESERVADO", criadoEm: { lt: antesDe } }, select: { id: true }, take: 200 });
+// Reservas presas (o processo caiu no meio da chamada) fecham pela estimativa: o fornecedor pode ter cobrado, e contar a
+// mais é o lado seguro do teto. A idade é medida pelo relógio do próprio banco (criadoEm nasce do now() dele), então o
+// fuso do banco não muda o resultado. O worker chama a cada rodada.
+export async function liberarReservasVencidas(vencidaHaMs: number): Promise<number> {
+  const presas = await prisma.$queryRaw<{ id: string; custoReservadoMicro: bigint }[]>`
+    SELECT id, "custoReservadoMicro" FROM "IaUso"
+     WHERE estado = 'RESERVADO' AND "criadoEm" < now() - make_interval(secs => ${vencidaHaMs / 1000})
+     ORDER BY "criadoEm" LIMIT 200`;
   let n = 0;
-  for (const p of presas) if (await fecharReserva(p.id, null)) n++;
+  for (const p of presas) if (await fecharReserva(p.id, { custoMicro: p.custoReservadoMicro, tokensEntrada: 0, tokensSaida: 0 })) n++;
   return n;
 }
 
