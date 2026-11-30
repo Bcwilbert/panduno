@@ -126,13 +126,30 @@ export async function registrarCiencia(ctx: ContextoLoja) {
 }
 
 // chave: a chave do turno da mensagem do titular (aleatória, gerada pela própria tela), para reenviar a que ficou sem resposta.
-export type MensagemTela = { id: string; autor: "TITULAR" | "PANDUNO"; texto: string; criadoEm: string; respondida: boolean; chave: string | null };
+// liberaEmSegundos: só na mensagem do titular com o turno esgotado; quanto falta para uma nova tentativa ser aceita
+// (0 = já pode). Calculado com a hora do banco.
+export type MensagemTela = { id: string; autor: "TITULAR" | "PANDUNO"; texto: string; criadoEm: string; respondida: boolean; chave: string | null; liberaEmSegundos: number | null };
+
+// Turnos esgotados e parados (nenhuma tentativa em curso), com o tempo que falta para liberar, pela hora do banco: a hora
+// gravada pelo now() do banco nunca é comparada com o relógio do Node (o fuso do banco não muda o resultado).
+async function esgotados(db: ContextoLoja["db"], id?: string): Promise<Map<string, number>> {
+  const linhas = await db.$queryRaw<{ id: string; libera: number }[]>`
+    SELECT id, CASE WHEN "processandoAte" IS NULL THEN 0
+           ELSE GREATEST(0, CEIL(EXTRACT(EPOCH FROM ("processandoAte" + make_interval(secs => ${ESGOTADO_LIBERA_MS / 1000}) - now()))))::int END AS libera
+      FROM "OnboardingMensagem"
+     WHERE autor = 'TITULAR' AND tentativas >= ${MAX_TENTATIVAS_POR_TURNO} AND ("processandoAte" IS NULL OR "processandoAte" <= now())
+       AND (${id ?? null}::text IS NULL OR id = ${id ?? null}::text)`;
+  return new Map(linhas.map((l) => [l.id, Number(l.libera)]));
+}
 
 export async function listarMensagens(ctx: ContextoLoja): Promise<MensagemTela[]> {
   await exigirTitularElegivel(ctx);
-  const ms = await ctx.db.onboardingMensagem.findMany({ orderBy: [{ criadoEm: "asc" }, { id: "asc" }] });
+  const [ms, parados] = await Promise.all([ctx.db.onboardingMensagem.findMany({ orderBy: [{ criadoEm: "asc" }, { id: "asc" }] }), esgotados(ctx.db)]);
   const respondidas = new Set(ms.map((m) => m.respostaDe).filter(Boolean));
-  return ms.map((m) => ({ id: m.id, autor: m.autor as "TITULAR" | "PANDUNO", texto: m.texto, criadoEm: m.criadoEm.toISOString(), respondida: m.autor !== "TITULAR" || respondidas.has(m.id), chave: m.chaveTurno }));
+  return ms.map((m) => {
+    const respondida = m.autor !== "TITULAR" || respondidas.has(m.id);
+    return { id: m.id, autor: m.autor as "TITULAR" | "PANDUNO", texto: m.texto, criadoEm: m.criadoEm.toISOString(), respondida, chave: m.chaveTurno, liberaEmSegundos: respondida ? null : (parados.get(m.id) ?? null) };
+  });
 }
 
 async function nomesDaEquipe(tenantId: string): Promise<string[]> {
@@ -164,7 +181,8 @@ export function historicoParaIa(ms: { autor: string; texto: string }[]): Mensage
 
 export type ResultadoEnvio =
   | { ok: true }
-  | { ok: false; motivo: "vazia" | "grande" | "ciencia" | "pausada" | "demora" | "falhou" | "em_andamento" | "tentativas_esgotadas" | "limite" };
+  | { ok: false; motivo: "vazia" | "grande" | "ciencia" | "pausada" | "demora" | "falhou" | "em_andamento" | "limite" }
+  | { ok: false; motivo: "tentativas_esgotadas"; liberaEmSegundos: number };
 
 export async function lerDossie(db: ContextoLoja["db"]): Promise<Dossie> {
   const fs = await db.onboardingFato.findMany();
@@ -259,9 +277,8 @@ export async function enviarMensagem(ctx: ContextoLoja, textoBruto: string, chav
      RETURNING m.tentativas AS tentativas`;
   if (reivindicada.length === 0) {
     if (await ctx.db.onboardingMensagem.findUnique({ where: { respostaDe: msg.id }, select: { id: true } })) return { ok: true };
-    const atual = await ctx.db.onboardingMensagem.findUniqueOrThrow({ where: { id: msg.id }, select: { tentativas: true, processandoAte: true } });
-    const emCurso = !!atual.processandoAte && atual.processandoAte.getTime() > Date.now();
-    return { ok: false, motivo: !emCurso && atual.tentativas >= MAX_TENTATIVAS_POR_TURNO ? "tentativas_esgotadas" : "em_andamento" };
+    const libera = (await esgotados(ctx.db, msg.id)).get(msg.id);
+    return libera === undefined ? { ok: false, motivo: "em_andamento" } : { ok: false, motivo: "tentativas_esgotadas", liberaEmSegundos: libera };
   }
 
   try {
