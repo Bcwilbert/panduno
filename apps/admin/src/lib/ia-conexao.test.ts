@@ -118,3 +118,11 @@ test("fornecedor simulado do ensaio responde pelo começo da chave, sem rede", a
     assert.equal(await testarFornecedor({ fornecedor: "openai", modelo: "gpt-6-luna", chave }, { transporte: t, tempoLimiteMs: 30 }), esperado);
   }
 });
+
+test("tag de autenticação cortada não abre no Center (16 bytes exigidos)", () => {
+  const [v, iv, tag, dados] = cifrarChaveIa(CANARIO, "anthropic").split(":");
+  for (const n of [4, 8, 12, 15]) {
+    const curta = Buffer.from(tag, "base64").subarray(0, n).toString("base64");
+    assert.throws(() => decifrarChaveIa([v, iv, curta, dados].join(":"), "anthropic"), `tag de ${n} bytes`);
+  }
+});

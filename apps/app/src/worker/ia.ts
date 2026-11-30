@@ -39,7 +39,11 @@ export async function sincronizarIa(pool: Pool = centro()): Promise<ResultadoIa>
             (EXTRACT(EPOCH FROM "atualizadoEm") * 1000)::bigint::text AS versao_ms
        FROM "AiConfig" WHERE id = 'principal'`,
   );
-  const c = r.rows[0];
+  const linha = r.rows[0];
+  // Linha vazia (uma primeira gravação recusada no Center cria a linha sem nada): conta como "sem configuração", para
+  // valer a reserva do app (sugestão do QA no 03).
+  const vazia = !!linha && !linha.ligada && !linha.fornecedor && !linha.modelo && !linha.chaveCifrada && (!Array.isArray(linha.lojas) || linha.lojas.length === 0);
+  const c = vazia ? undefined : linha;
   if (!c) {
     // Sem configuração no Center: nada fica habilitado (o app pode cair na reserva por variável de ambiente).
     const apagou = await prisma.iaConfigProjecao.deleteMany();
@@ -60,7 +64,10 @@ export async function sincronizarIa(pool: Pool = centro()): Promise<ResultadoIa>
       tetoMensalCentavos: c.tetoMensalCentavos,
       versaoCenter,
     };
-    await prisma.iaConfigProjecao.upsert({ where: { id: "principal" }, create: { id: "principal", ...dados }, update: dados });
+    await prisma.iaConfigProjecao.upsert({ where: { id: "principal" }, create: { id: "principal", ...dados, verificadoEm: new Date() }, update: { ...dados, verificadoEm: new Date() } });
+  } else {
+    // Nada mudou: só marca que a cópia foi conferida nesta rodada (o app recusa cópia sem conferência recente).
+    await prisma.iaConfigProjecao.update({ where: { id: "principal" }, data: { verificadoEm: new Date() } });
   }
 
   // Habilitação por loja: reflete a lista do Center em toda rodada (barato e corrige qualquer desvio), cruzada com os

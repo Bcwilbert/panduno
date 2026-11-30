@@ -27,7 +27,8 @@ export function abrirChaveIa(valor: string, fornecedor: string): string | null {
     const partes = valor.split(":");
     const [versao, iv, tag, dados] = partes;
     if (partes.length !== 4 || versao !== VERSAO || !iv || !tag || !dados) return null;
-    const d = createDecipheriv("aes-256-gcm", k, Buffer.from(iv, "base64"));
+    // Tag de autenticação com os 16 bytes inteiros: tag cortada não abre.
+    const d = createDecipheriv("aes-256-gcm", k, Buffer.from(iv, "base64"), { authTagLength: 16 });
     d.setAAD(Buffer.from(aadDoFornecedor(fornecedor), "utf8"));
     d.setAuthTag(Buffer.from(tag, "base64"));
     return Buffer.concat([d.update(Buffer.from(dados, "base64")), d.final()]).toString("utf8");

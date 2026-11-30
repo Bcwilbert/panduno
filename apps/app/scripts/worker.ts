@@ -46,9 +46,11 @@ async function main() {
           if (ia.copiou) console.log(`[worker] ia: configuração ${ia.configurado ? "copiada do Center" : "removida (o Center não tem configuração)"}; ${ia.lojasHabilitadas} loja(s) habilitada(s)`);
           const consumo = await levarConsumoAoCenter();
           if (consumo.dias || consumo.reservasLiberadas) console.log(`[worker] ia: consumo de ${consumo.dias} dia(s) de loja levado ao Center; ${consumo.reservasLiberadas} reserva(s) presa(s) liberada(s)`);
-        } catch {
-          // Texto fixo: o erro do banco pode citar valores da linha (nunca a chave aberta, que o worker não tem).
-          console.error("[worker] ia: não consegui sincronizar a configuração ou o consumo com o Center; tento de novo na próxima rodada.");
+        } catch (e) {
+          // Só o código do erro (42501 = sem permissão: rode de novo o init-producao.sql; 42P01 = tabela ausente; ECONNREFUSED...):
+          // a mensagem do banco pode citar valores da linha.
+          const codigo = e && typeof e === "object" && "code" in e && typeof (e as { code: unknown }).code === "string" ? (e as { code: string }).code.slice(0, 20) : "desconhecido";
+          console.error(`[worker] ia: não consegui sincronizar a configuração ou o consumo com o Center (código ${codigo}); tento de novo na próxima rodada.`);
         }
       }
       for (const r of await atualizarLojasDefasadas()) console.log(`[worker] ${r.tenantId}: schema ${r.ok ? `na versão ${r.para}` : `não migrou (${r.erro})`}`);

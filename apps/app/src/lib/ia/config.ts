@@ -10,7 +10,7 @@ import { prisma } from "@/lib/db";
 import { combinacaoValida, type FornecedorId } from "./catalogo";
 import { abrirChaveIa, cifraIaDisponivel } from "./cripto";
 
-export type MotivoIndisponivel = "sem_config" | "desligada" | "incompleta" | "chave_ilegivel" | "loja_nao_habilitada";
+export type MotivoIndisponivel = "sem_config" | "desligada" | "incompleta" | "chave_ilegivel" | "loja_nao_habilitada" | "copia_vencida";
 
 export type ConfigIa =
   | {
@@ -26,6 +26,8 @@ export type ConfigIa =
 
 export type LinhaProjecao = {
   ligada: boolean;
+  // Última rodada do worker que conferiu esta cópia com o Center. Cópia velha (worker parado) não vale.
+  verificadoEm?: Date | null;
   fornecedor: string | null;
   modelo: string | null;
   chaveCifrada: string | null;
@@ -46,20 +48,26 @@ export function reservaDoAmbiente(env: Ambiente = process.env): ConfigIa | null 
   const chave = env.IA_RESERVA_CHAVE?.trim();
   if (!fornecedor && !modelo && !chave) return null;
   if (!fornecedor || !modelo || !chave || !combinacaoValida(fornecedor, modelo)) return { disponivel: false, motivo: "incompleta" };
-  return {
-    disponivel: true,
-    origem: "reserva",
-    fornecedor: fornecedor as FornecedorId,
-    modelo,
+  return comChaveOculta(
+    { disponivel: true as const, origem: "reserva" as const, fornecedor: fornecedor as FornecedorId, modelo, tetoLevantamentoCentavos: inteiro(env.IA_RESERVA_TETO_LEVANTAMENTO_CENTAVOS), tetoMensalCentavos: inteiro(env.IA_RESERVA_TETO_MENSAL_CENTAVOS) },
     chave,
-    tetoLevantamentoCentavos: inteiro(env.IA_RESERVA_TETO_LEVANTAMENTO_CENTAVOS),
-    tetoMensalCentavos: inteiro(env.IA_RESERVA_TETO_MENSAL_CENTAVOS),
-  };
+  );
+}
+
+// Validade da cópia: o worker confere a cada IA_INTERVALO_MS (30 s). Sem conferência há mais que isto, desligar a IA no
+// Center talvez não tenha chegado aqui: a IA fica indisponível até o worker voltar (sugestão do QA no 03).
+export const VALIDADE_DA_COPIA_MS = 10 * 60_000;
+
+// A chave aberta não é enumerável: JSON.stringify, console.log ou passar o objeto adiante não a mostram por engano.
+function comChaveOculta<T extends object>(o: T, chave: string): T & { chave: string } {
+  Object.defineProperty(o, "chave", { value: chave, enumerable: false, writable: false });
+  return o as T & { chave: string };
 }
 
 // Decide a configuração a partir da linha copiada (ou da falta dela). Pura: os testes chamam direto.
-export function resolverConfigIa(linha: LinhaProjecao | null, env: Ambiente = process.env): ConfigIa {
+export function resolverConfigIa(linha: LinhaProjecao | null, env: Ambiente = process.env, agora: Date = new Date()): ConfigIa {
   if (!linha) return reservaDoAmbiente(env) ?? { disponivel: false, motivo: "sem_config" };
+  if (linha.verificadoEm && agora.getTime() - linha.verificadoEm.getTime() > VALIDADE_DA_COPIA_MS) return { disponivel: false, motivo: "copia_vencida" };
   if (!linha.ligada) return { disponivel: false, motivo: "desligada" };
   if (!linha.fornecedor || !linha.modelo || !linha.chaveCifrada || !combinacaoValida(linha.fornecedor, linha.modelo)) {
     return { disponivel: false, motivo: "incompleta" };
@@ -68,15 +76,10 @@ export function resolverConfigIa(linha: LinhaProjecao | null, env: Ambiente = pr
   // Abre com o fornecedor da própria linha: par trocado não abre.
   const chave = abrirChaveIa(linha.chaveCifrada, linha.fornecedor);
   if (!chave) return { disponivel: false, motivo: "chave_ilegivel" };
-  return {
-    disponivel: true,
-    origem: "center",
-    fornecedor: linha.fornecedor as FornecedorId,
-    modelo: linha.modelo,
+  return comChaveOculta(
+    { disponivel: true as const, origem: "center" as const, fornecedor: linha.fornecedor as FornecedorId, modelo: linha.modelo, tetoLevantamentoCentavos: linha.tetoLevantamentoCentavos, tetoMensalCentavos: linha.tetoMensalCentavos },
     chave,
-    tetoLevantamentoCentavos: linha.tetoLevantamentoCentavos,
-    tetoMensalCentavos: linha.tetoMensalCentavos,
-  };
+  );
 }
 
 // Para uma loja: além da configuração, a loja precisa estar habilitada no Center (projeção da loja).
