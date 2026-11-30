@@ -466,7 +466,7 @@ jobs:
           TITULO: ${{ matrix.titulo }}
         run: |
           fim=$(date +%s)
-          dur() { [ -n "${1:-}" ] && printf '%dmin%02ds' $(( ($2 - $1) / 60 )) $(( ($2 - $1) % 60 )) || echo "—"; }
+          dur() { if [ -n "${1:-}" ] && [ -n "${2:-}" ]; then printf '%dmin%02ds' $(( ($2 - $1) / 60 )) $(( ($2 - $1) % 60 )); else echo "—"; fi; }
           pico=$(sort -n "$TEMPO/memoria.txt" 2>/dev/null | tail -n 1)
           {
             echo "## Capturas · $TITULO"
