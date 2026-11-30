@@ -64,3 +64,41 @@ test("mensagem longa é cortada e fica numa linha só", () => {
   assert.ok(texto.length <= 201);
   assert.ok(texto.startsWith("linha 1 linha 2"));
 });
+
+test("nunca lança, mesmo com message ou name que não são texto, ou com getter que lança", () => {
+  const casos: unknown[] = [
+    Object.assign(new Error("x"), { message: 42 }),
+    Object.assign(new Error("x"), { name: 5 }),
+    Object.assign(new Error("x"), { message: { texto: CANARIO } }),
+    Object.assign(new Error("x"), { name: { CANARIO } }),
+    Object.defineProperty(new Error("x"), "message", { get() { throw new Error(CANARIO); } }),
+    Object.defineProperty(new Error("x"), "code", { get() { throw new Error(CANARIO); } }),
+    Object.assign(new Error("x"), { code: { CANARIO }, status: "429" }),
+  ];
+  for (const e of casos) {
+    const log = capturar(() => registrarErro("[ctx]", e));
+    assert.match(log, /^\[ctx\] /);
+    assert.ok(!log.includes(CANARIO), log);
+  }
+  assert.equal(descreverErro(Object.assign(new Error("x"), { message: 42 })), "Error: sem mensagem");
+  assert.equal(descreverErro(Object.assign(new Error("falhou"), { name: 5 })), "Error: falhou");
+});
+
+test("mensagem enorme é cortada antes das expressões regulares", () => {
+  const inicio = Date.now();
+  const texto = limparMensagem(" ".repeat(4_000_000) + "fim");
+  assert.ok(Date.now() - inicio < 500, "não pode segurar o laço de eventos");
+  assert.ok(texto.length <= 201);
+});
+
+test("oculta senha em endereço, pares de credencial, e-mail e CPF; poupa identificadores do Panduno", () => {
+  const t = limparMensagem(
+    "conexão postgresql://panduno_app:s3nh4@db:5432/x falhou; password=abc123 api_key: xyz token=t0k " +
+      "contato fulano@exemplo.com.br cpf 123.456.789-09 banco panduno_t_0123456789abcdef01234567 role panduno_app_0123456789abcdef01234567 " +
+      "loja lj_0123456789abcdef01234567 id 123e4567-e89b-12d3-a456-426614174000",
+  );
+  for (const vazado of ["s3nh4", "abc123", "xyz", "t0k", "fulano@", "123.456.789-09"]) assert.ok(!t.includes(vazado), `${vazado} vazou: ${t}`);
+  for (const fica of ["panduno_t_0123456789abcdef01234567", "panduno_app_0123456789abcdef01234567", "lj_0123456789abcdef01234567", "123e4567-e89b-12d3-a456-426614174000"]) {
+    assert.ok(limparMensagem(`id ${fica}`).includes(fica), fica);
+  }
+});
