@@ -5,13 +5,17 @@ import { enviarPendentes } from "../src/worker/emails";
 import { atualizarLojasDefasadas } from "../src/worker/atualizar-lojas";
 import { materializarTodasAsLojas } from "../src/worker/turnos";
 import { sincronizarSuporte } from "../src/worker/suporte";
+import { sincronizarIa } from "../src/worker/ia";
 import { idDoWorker, processarProximo } from "../src/worker/processar";
 import { encerrarCentro } from "../src/worker/centro";
 import { prisma } from "../src/lib/db";
 
 const INTERVALO_MS = Number(process.env.WORKER_INTERVALO_MS ?? 3000);
 const INTERVALO_SUPORTE_MS = Number(process.env.SUPORTE_INTERVALO_MS ?? 15000);
+// Cópia da configuração de IA do Center (só banco; a chave segue cifrada). Mudou no Center, vale na próxima rodada.
+const INTERVALO_IA_MS = Number(process.env.IA_INTERVALO_MS ?? 30000);
 let ultimoSuporte = 0;
+let ultimaIa = 0;
 let parar = false;
 for (const sinal of ["SIGINT", "SIGTERM"] as const) process.on(sinal, () => (parar = true));
 
@@ -32,6 +36,16 @@ async function main() {
         const s = await sincronizarSuporte();
         if (s.enviados || s.recebidas) console.log(`[worker] suporte: ${s.enviados} chamado(s) levado(s) ao Center (${s.mensagensEnviadas} mensagem(ns)), ${s.recebidas} resposta(s) da equipe trazida(s)`);
         for (const e of s.erros) console.error(`[worker] suporte: ${e}`);
+      }
+      if (Date.now() - ultimaIa >= INTERVALO_IA_MS) {
+        ultimaIa = Date.now();
+        try {
+          const ia = await sincronizarIa();
+          if (ia.copiou) console.log(`[worker] ia: configuração ${ia.configurado ? "copiada do Center" : "removida (o Center não tem configuração)"}; ${ia.lojasHabilitadas} loja(s) habilitada(s)`);
+        } catch {
+          // Texto fixo: o erro do banco pode citar valores da linha (nunca a chave aberta, que o worker não tem).
+          console.error("[worker] ia: não consegui copiar a configuração do Center; tento de novo na próxima rodada.");
+        }
       }
       for (const r of await atualizarLojasDefasadas()) console.log(`[worker] ${r.tenantId}: schema ${r.ok ? `na versão ${r.para}` : `não migrou (${r.erro})`}`);
       for (const r of await materializarTodasAsLojas()) if (r.criadas || r.abertas || r.atrasadas) console.log(`[worker] ${r.tenantId}: ${r.criadas} prevista(s), ${r.abertas} aberta(s), ${r.atrasadas} atrasada(s)`);

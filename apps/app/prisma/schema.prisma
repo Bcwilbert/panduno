@@ -160,6 +160,9 @@ model TenantProjection {
   modulos          Json      @default("[]")
   politica         Json?
   politicaAceitaEm DateTime?
+  // Inteligência artificial: o Dono habilita a loja no Center (onboarding-ia); o worker copia para cá.
+  iaHabilitada      Boolean   @default(false)
+  iaHabilitadaDesde DateTime?
   atualizadoEm     DateTime  @default(now()) @updatedAt
 }
 
@@ -267,4 +270,21 @@ model SupportAttachment {
   criadoEm  DateTime       @default(now())
 
   @@index([messageId])
+}
+
+// Cópia da configuração de IA do Center (AiConfig), feita pelo worker a cada rodada (onboarding-ia, ADR 0001).
+// A chave da API chega como o Center gravou: texto cifrado com IA_ENCRYPTION_KEY, copiado byte a byte. O worker não
+// tem essa chave e não consegue abrir. Só o servidor do app abre, na hora da chamada (src/lib/ia/config.ts).
+// Sem esta linha, o Center não tem configuração (vale a reserva por variável de ambiente, se houver).
+model IaConfigProjecao {
+  id                       String   @id @default("principal")
+  ligada                   Boolean  @default(false)
+  fornecedor               String?
+  modelo                   String?
+  chaveCifrada             String?
+  tetoLevantamentoCentavos Int?
+  tetoMensalCentavos       Int?
+  // AiConfig.atualizadoEm no Center: diz de qual versão é a cópia.
+  versaoCenter             DateTime
+  copiadoEm                DateTime @default(now()) @updatedAt
 }

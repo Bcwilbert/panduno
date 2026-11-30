@@ -64,3 +64,7 @@ GRANT SELECT ON "Client", "Subscription", "Plan", "Module", "ModuleEntitlement",
 -- Essas tabelas só existem depois que a central migrou: rode este arquivo de novo logo depois de subir a central nova.
 GRANT SELECT, INSERT, UPDATE ON "SupportTicket", "SupportMessage" TO panduno_worker_center;
 GRANT SELECT, INSERT ON "SupportAttachment" TO panduno_worker_center;
+-- Inteligência artificial (migração 20261201090000_ia_configuracao do Center, ADR 0001): o worker copia a configuração para o app.
+-- SÓ SELECT e só nesta tabela. A chave da API está cifrada com IA_ENCRYPTION_KEY, que o worker NÃO tem: ele copia o texto cifrado
+-- sem abrir. O histórico (AiConfigMudanca) e a Setting continuam fora do alcance dele. Rode de novo depois de subir a central nova.
+GRANT SELECT ON "AiConfig" TO panduno_worker_center;

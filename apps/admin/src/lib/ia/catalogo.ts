@@ -1,6 +1,7 @@
 // Lista fixa de fornecedores e modelos de IA (onboarding-ia, ADR 0001). Não existe campo de endereço na tela:
 // o endereço de cada fornecedor vem daqui, o que fecha a porta para mandar a chave a um servidor qualquer.
 // Fornecedor ou modelo novo = uma entrada nova aqui, com revisão no PR.
+// O mesmo arquivo existe em apps/app/src/lib/ia/catalogo.ts e em apps/admin/src/lib/ia/catalogo.ts (um teste compara).
 // Os nomes e ids dos modelos vêm da análise do CTO (tracker/onboarding-ia/analises/cto.md, lidos nas páginas oficiais
 // em 2026-11-29). Confirme o id exato na documentação do fornecedor antes de incluir um modelo novo.
 
