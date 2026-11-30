@@ -614,7 +614,14 @@ jobs:
           }
           // O login cai no Início, que leva o titular elegível ao aviso uma vez só (a primeira passagem marca a apresentação).
           async function chegarAoAviso(page, falha) {
-            const ok = await page.waitForURL((u) => u.pathname === "/conhecer-a-loja", { timeout: 20000 }).then(() => true, () => false);
+            let ok = await page.waitForURL((u) => u.pathname === "/conhecer-a-loja", { timeout: 15000 }).then(() => true, () => false);
+            if (!ok && new URL(page.url()).pathname === "/") {
+              // O formulário de login faz replace("/") e refresh() em seguida: o refresh pode refazer o Início depois do desvio
+              // (a apresentação já marcada) e a tela fica no Início. Registro no log e abro o aviso pelo caminho dele.
+              console.log(`[ensaio] o login ficou no Início depois do desvio para o aviso (${await diagnostico(page)}); abrindo /conhecer-a-loja`);
+              await ir(page, LOJA + "/conhecer-a-loja");
+              ok = new URL(page.url()).pathname === "/conhecer-a-loja";
+            }
             if (!ok) throw new Error(`${falha} (${await diagnostico(page)})`);
             await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
           }
@@ -655,7 +662,7 @@ jobs:
               await entrar(c, CENTER, process.env.DONO_EMAIL, process.env.SENHA_DONO);
               await foto(c, "center__configuracoes-usuarios", { porTamanho: (p) => ir(p, CENTER + "/configuracoes") });
               // Primeira chave fictícia: o simulado do Center demora até o tempo limite com "sim-demora". Depois ela é substituída.
-              await salvarIa(c, { fornecedor: "anthropic", modelo: "claude-sonnet-5-5", chave: "sim-demora-ensaio-0001", ligada: true, todasAsLojas: true, tetoLevantamento: "1,00", tetoMensal: "30,00" });
+              await salvarIa(c, { fornecedor: "anthropic", modelo: "claude-sonnet-5-5", chave: "sim-demora-ensaio-000000000001", ligada: true, todasAsLojas: true, tetoLevantamento: "1,00", tetoMensal: "30,00" });
               await foto(c, "center__ia-testando", {
                 transiente: true,
                 porTamanho: async (p) => {
@@ -665,7 +672,7 @@ jobs:
               });
               // O teste com "sim-demora" dura até o tempo limite (15 s): espera acabar antes de trocar a chave.
               await ate(async () => !(await visivel(c, "Testando…")), 30000, "o teste demorado não terminou");
-              await salvarIa(c, { chave: "sim-ok-ensaio-4321" });
+              await salvarIa(c, { chave: "sim-ok-ensaio-0000000000004321" });
               await ir(c, CENTER + "/configuracoes/ia");
               await clicar(c.getByRole("button", { name: "Testar conexão" }));
               await ate(async () => !!(await visivel(c, "Conexão funcionando")), ESPERA_MS, "o teste de conexão simulado não deu certo");
@@ -876,7 +883,7 @@ jobs:
               roteiro(fala("Em quais dias vocês abrem?"));
               await rapida(p, "Está certo");
               // O Dono troca o fornecedor com a conversa aberta: o titular lê o aviso de novo antes de continuar.
-              await salvarIa(c, { fornecedor: "openai", modelo: "gpt-6.2-sol", chave: "sim-ok-openai-7777" });
+              await salvarIa(c, { fornecedor: "openai", modelo: "gpt-6.2-sol", chave: "sim-ok-openai-0000000000007777" });
               await esperarCopia();
               await ir(p, LOJA + "/conhecer-a-loja");
               await foto(p, "loja__aviso-mudou", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja") });
