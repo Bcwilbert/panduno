@@ -21,7 +21,7 @@ concurrency:
 env:
   # Ensaio da fatia A (ticket 02): SHA fixo das telas, lido só deste repositório público. Vazio = o job do ensaio não roda.
   # Fica vazio antes de pedir o merge, para a main não repetir para sempre um ensaio de código antigo.
-  SHA_FATIA_A: "c435ee51ba62ef4da0ba1d5b31c2dd1f63075f4d"
+  SHA_FATIA_A: "7a0dc2bfc7362cef813ebebc8e23062388fdf57e"
 
   # Manifesto da revisão do PR: os estados que existem nesta revisão. Cada um vira dois PNG
   # <superfície>__<estado>__<largura>x<altura>.png, e só é fotografado depois que todos os "textos" aparecem
@@ -50,7 +50,7 @@ env:
   MANIFESTO_FATIA_A: |
     [
       {"superficie": "center", "estado": "configuracoes-usuarios", "grupo": "obrigatorio", "textos": ["Configurações"], "enquadramento": "topo", "textosNaPagina": ["Usuários do painel", "O que cada perfil pode fazer"]},
-      {"superficie": "center", "estado": "ia-configurada", "grupo": "obrigatorio", "textos": ["Situação", "Funcionando"], "enquadramento": "topo", "textosNaPagina": ["Conexão com o fornecedor", "Conexão funcionando."]},
+      {"superficie": "center", "estado": "ia-configurada", "grupo": "obrigatorio", "textos": ["Configurações"], "enquadramento": "topo", "textosNaPagina": ["Situação", "Funcionando", "Conexão com o fornecedor", "Conexão funcionando."]},
       {"superficie": "center", "estado": "ia-testando", "grupo": "obrigatorio", "textos": ["Testando…"], "enquadramento": {"rolar_ate": "Testar conexão"}},
       {"superficie": "center", "estado": "ia-foco", "grupo": "obrigatorio", "textos": ["Chave da API"], "enquadramento": {"rolar_ate": "Chave da API"}},
       {"superficie": "center", "estado": "ia-consumo-e-historico", "grupo": "obrigatorio", "textos": ["Consumo de", "Dentro do teto", "Histórico de mudanças"], "enquadramento": {"rolar_ate": "Consumo de"}, "proibidos": ["Nada foi gasto ainda"]},
@@ -77,7 +77,7 @@ env:
       {"superficie": "loja", "estado": "resultado", "grupo": "obrigatorio", "textos": ["Abertura de caixa", "17h45", "Caixa"], "enquadramento": {"rolar_ate": "Abertura de caixa"}, "proibidos": ["Usar este", "Ajustar"]},
       {"superficie": "loja", "estado": "resultado-resumo", "grupo": "complementar", "textos": ["O que eu separei para você", "Como a sua loja funciona"], "enquadramento": "topo"},
       {"superficie": "loja", "estado": "resultado-lacuna", "grupo": "complementar", "textos": ["Falta um dado", "Faltou saber"], "enquadramento": {"rolar_ate": "Checklist sugerido"}},
-      {"superficie": "loja", "estado": "resultado-conflito", "grupo": "complementar", "textos": ["Em espera", "Responder na conversa"], "enquadramento": {"rolar_ate": "Checklist sugerido"}},
+      {"superficie": "loja", "estado": "resultado-conflito", "grupo": "complementar", "textos": ["Em espera", "Responder no retrato"], "enquadramento": {"rolar_ate": "Checklist sugerido"}},
       {"superficie": "loja", "estado": "resultado-sem-modelo", "grupo": "complementar", "textos": ["Ainda não tenho um modelo de checklist"], "enquadramento": {"rolar_ate": "Checklist sugerido"}},
       {"superficie": "loja", "estado": "atalho-checklists", "grupo": "complementar", "textos": ["Sugestão do Panduno: abertura de caixa"], "enquadramento": "topo"},
       {"superficie": "loja", "estado": "inicio", "grupo": "obrigatorio", "textos": ["Escolha um módulo para começar"], "enquadramento": "topo"}
@@ -830,7 +830,12 @@ jobs:
                 transiente: true,
                 porTamanho: async (q) => {
                   await ir(q, LOJA + "/conhecer-a-loja/retrato");
-                  await clicar(q.getByRole("link", { name: "Ver o resultado" }));
+                  // O link precisa estar na tela para o prefetch trazer a tela de espera antes do clique.
+                  const link = q.getByRole("link", { name: "Ver o resultado" });
+                  await link.first().evaluate((el) => el.scrollIntoView({ block: "center" }));
+                  await q.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
+                  await dorme(1500);
+                  await link.first().click();
                 },
               });
               await p.unrouteAll({ behavior: "ignoreErrors" });
