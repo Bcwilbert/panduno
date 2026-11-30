@@ -21,7 +21,7 @@ concurrency:
 env:
   # Ensaio da fatia A (ticket 02): SHA fixo das telas, lido só deste repositório público. Vazio = o job do ensaio não roda.
   # Fica vazio antes de pedir o merge, para a main não repetir para sempre um ensaio de código antigo.
-  SHA_FATIA_A: "5088fa282795d436a92b971814bf318e9be67ff5"
+  SHA_FATIA_A: "e3957af26bcf5a3b2ed4033dae7294c48f1801df"
 
   # Manifesto da revisão do PR: os estados que existem nesta revisão. Cada um vira dois PNG
   # <superfície>__<estado>__<largura>x<altura>.png, e só é fotografado depois que todos os "textos" aparecem: o primeiro
@@ -39,12 +39,13 @@ env:
   FUTUROS_PR: >-
     center__ia-configurada center__ia-testando center__ia-foco center__ia-consumo-e-historico center__ia-teto-atingido
     center__ia-troca-de-fornecedor
-    loja__aviso loja__aviso-foco loja__aviso-mudou loja__conversa loja__devolucao loja__espera loja__espera-demorando
+    loja__aviso loja__aviso-foco loja__aviso-mudou loja__conversa-progresso loja__conversa loja__devolucao loja__espera loja__espera-demorando
     loja__nao-enviada loja__turno-esgotado loja__turno-esgotado-liberado loja__inicio-retomada loja__retomada loja__indisponivel loja__teto loja__limite-de-turnos
     loja__retrato loja__retrato-correcao loja__conclusao-parcial loja__montando loja__montando-erro loja__resultado
-    loja__resultado-resumo loja__resultado-lacuna loja__resultado-conflito loja__resultado-sem-modelo loja__atalho-checklists
+    loja__resultado-resumo loja__resultado-lacuna loja__resultado-conflito loja__resultado-sem-modelo loja__resultado-nao-se-aplica
+    loja__atalho-checklists
 
-  # Manifesto do ensaio da fatia A (lista do FrontEnd, estados-a-capturar.md): 34 estados, 18 obrigatórios. Regra da lista:
+  # Manifesto do ensaio da fatia A (lista do FrontEnd, estados-a-capturar.md): 36 estados, 18 obrigatórios. Regra da lista:
   # o primeiro texto prova o estado na área da captura; os demais, visíveis na página.
   # O caminho até cada estado é o percurso do ensaio no script (cenário de referência com o caixa corrigido para 17h45,
   # uma segunda loja para o limite de turnos e uma terceira para a troca de fornecedor e o conflito com o pico).
@@ -57,9 +58,10 @@ env:
       {"superficie": "center", "estado": "ia-consumo-e-historico", "grupo": "obrigatorio", "textos": ["Consumo de", "Dentro do teto", "Histórico de mudanças"], "enquadramento": {"rolar_ate": "Consumo de"}, "proibidos": ["Nada foi gasto ainda"]},
       {"superficie": "center", "estado": "ia-teto-atingido", "grupo": "obrigatorio", "textos": ["Teto geral atingido."], "enquadramento": {"rolar_ate": "Consumo de"}},
       {"superficie": "center", "estado": "ia-troca-de-fornecedor", "grupo": "complementar", "textos": ["Você trocou de Anthropic para OpenAI"], "enquadramento": {"rolar_ate": "Conexão com o fornecedor"}},
-      {"superficie": "loja", "estado": "aviso", "grupo": "obrigatorio", "textos": ["Antes de começar", "Começar conversa", "Anthropic"], "enquadramento": "topo", "proibidos": ["{fornecedor"]},
+      {"superficie": "loja", "estado": "aviso", "grupo": "obrigatorio", "textos": ["Antes de começar", "Corrigir:", "Começar conversa", "Anthropic"], "enquadramento": "topo", "proibidos": ["{fornecedor", "; e o resumo da loja que você confirmar"]},
       {"superficie": "loja", "estado": "aviso-foco", "grupo": "complementar", "textos": ["Começar conversa"], "enquadramento": {"rolar_ate": "Começar conversa"}},
       {"superficie": "loja", "estado": "aviso-mudou", "grupo": "complementar", "textos": ["Mudou o fornecedor", "Continuar conversa"], "enquadramento": "topo"},
+      {"superficie": "loja", "estado": "conversa-progresso", "grupo": "complementar", "textos": ["Operação"], "textosPorTamanho": {"390x844": ["de 5 assuntos"], "1440x900": ["Operação"]}, "enquadramento": "topo"},
       {"superficie": "loja", "estado": "conversa", "grupo": "obrigatorio", "textos": ["Continuar depois", "Assistente automático", "Oi, eu sou o Panduno"], "enquadramento": "fim", "proibidos": ["Espere a resposta do Panduno"]},
       {"superficie": "loja", "estado": "devolucao", "grupo": "complementar", "textos": ["É isso?", "Está certo", "Quero corrigir"], "enquadramento": "fim"},
       {"superficie": "loja", "estado": "espera", "grupo": "obrigatorio", "textos": ["Escrevendo…", "Espere a resposta do Panduno"], "enquadramento": "fim"},
@@ -82,6 +84,7 @@ env:
       {"superficie": "loja", "estado": "resultado-lacuna", "grupo": "complementar", "textos": ["Falta um dado", "Faltou saber"], "enquadramento": {"rolar_ate": "Checklist sugerido"}},
       {"superficie": "loja", "estado": "resultado-conflito", "grupo": "complementar", "textos": ["Em espera", "Corrigir o horário"], "enquadramento": {"rolar_ate": "Checklist sugerido"}},
       {"superficie": "loja", "estado": "resultado-sem-modelo", "grupo": "complementar", "textos": ["Ainda não tenho um modelo de checklist"], "enquadramento": {"rolar_ate": "Checklist sugerido"}},
+      {"superficie": "loja", "estado": "resultado-nao-se-aplica", "grupo": "complementar", "textos": ["não há abertura de caixa nesta loja"], "enquadramento": {"rolar_ate": "Checklist sugerido"}},
       {"superficie": "loja", "estado": "atalho-checklists", "grupo": "complementar", "textos": ["Sugestão do Panduno: abertura de caixa"], "enquadramento": "topo"},
       {"superficie": "loja", "estado": "inicio", "grupo": "obrigatorio", "textos": ["Escolha um módulo para começar"], "enquadramento": "topo"}
     ]
@@ -138,10 +141,11 @@ jobs:
       IA_FORNECEDOR_SIMULADO: ligado
       NEXT_TELEMETRY_DISABLED: "1"
       ALVO: ${{ matrix.alvo }}
-      # Lojas Modelo fictícias: número|e-mail do titular|nome do titular|nome da loja. O ensaio usa três.
-      LOJAS: ${{ matrix.alvo == 'pr' && 'ref|titular@demo-panduno.test|Bia Demonstração|Loja Modelo Panduno' || 'ref|titular@demo-panduno.test|Bia Demonstração|Loja Modelo Panduno;limite|limite@demo-panduno.test|Caio Demonstração|Cantina de Ensaio;conflito|conflito@demo-panduno.test|Duda Demonstração|Lanchonete de Ensaio' }}
+      # Lojas Modelo fictícias: rótulo|e-mail do titular|nome do titular|nome da loja. O ensaio usa quatro.
+      LOJAS: ${{ matrix.alvo == 'pr' && 'ref|titular@demo-panduno.test|Bia Demonstração|Loja Modelo Panduno' || 'ref|titular@demo-panduno.test|Bia Demonstração|Loja Modelo Panduno;limite|limite@demo-panduno.test|Caio Demonstração|Cantina de Ensaio;conflito|conflito@demo-panduno.test|Duda Demonstração|Lanchonete de Ensaio;naoaplica|naoaplica@demo-panduno.test|Eva Demonstração|Quiosque de Ensaio' }}
       TITULAR2_EMAIL: limite@demo-panduno.test
       TITULAR3_EMAIL: conflito@demo-panduno.test
+      TITULAR4_EMAIL: naoaplica@demo-panduno.test
     steps:
       - name: Marcar o início e medir a memória durante a rodada
         run: |
@@ -486,7 +490,9 @@ jobs:
           const feitos = new Set();
           const pendencias = new Map(); // estado -> motivo de não ter sido fotografado
 
-          async function capturar(page, est, t, nome, r, transiente) {
+          async function capturar(page, estBase, t, nome, r, transiente) {
+            // Estado cujo primeiro texto muda com o tamanho (ex.: progresso: "de 5 assuntos" no celular, "Operação" no computador).
+            const est = { ...estBase, textos: estBase.textosPorTamanho?.[`${t.w}x${t.h}`] ?? estBase.textos };
             const conferirDesvio = async () => {
               if (new URL(page.url()).pathname.startsWith("/login")) throw new Desvio("caiu na tela de login");
               for (const sinal of SINAIS_DE_ERRO) if (await visivel(page, sinal)) throw new Desvio(`página de erro no lugar do estado ("${sinal}")`);
@@ -618,14 +624,8 @@ jobs:
           }
           // O login cai no Início, que leva o titular elegível ao aviso uma vez só (a primeira passagem marca a apresentação).
           async function chegarAoAviso(page, falha) {
-            let ok = await page.waitForURL((u) => u.pathname === "/conhecer-a-loja", { timeout: 15000 }).then(() => true, () => false);
-            if (!ok && new URL(page.url()).pathname === "/") {
-              // O formulário de login faz replace("/") e refresh() em seguida: o refresh pode refazer o Início depois do desvio
-              // (a apresentação já marcada) e a tela fica no Início. Registro no log e abro o aviso pelo caminho dele.
-              console.log(`[ensaio] o login ficou no Início depois do desvio para o aviso (${await diagnostico(page)}); abrindo /conhecer-a-loja`);
-              await ir(page, LOJA + "/conhecer-a-loja");
-              ok = new URL(page.url()).pathname === "/conhecer-a-loja";
-            }
+            // O ensaio entra pelo login: o Início leva ao aviso (desde o 09 a apresentação só conta como vista quando ele aparece).
+            const ok = await page.waitForURL((u) => u.pathname === "/conhecer-a-loja", { timeout: 20000 }).then(() => true, () => false);
             if (!ok) throw new Error(`${falha} (${await diagnostico(page)})`);
             await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
           }
@@ -711,6 +711,7 @@ jobs:
               await foto(p, "loja__aviso-foco", { porTamanho: (q) => tabAte(q, () => (document.activeElement?.textContent ?? "").includes("Começar conversa")) });
               await clicar(p.getByRole("button", { name: "Começar conversa" }));
               await p.getByPlaceholder("Escreva sua resposta").waitFor({ timeout: ESPERA_MS });
+              await foto(p, "loja__conversa-progresso", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja") });
 
               roteiro(fala("Que bom. Aí na loja tem abertura de caixa, com troco e conferência?", [["tipo_operacao", "lanchonete de bairro", "lanchonete de bairro"]]));
               await enviar(p, "Somos uma lanchonete de bairro e servimos jantar.");
@@ -937,6 +938,30 @@ jobs:
               await clicar(p.getByRole("button", { name: "Está certo" }));
               await p.waitForURL((u) => u.pathname === "/conhecer-a-loja/resultado", { timeout: 60000 });
               await foto(p, "loja__resultado-conflito", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja/resultado") });
+              await t.context.close();
+            });
+            await fase("Quarta loja: sem abertura de caixa (não se aplica)", ["loja__resultado-nao-se-aplica"], async () => {
+              await iaDeReferencia();
+              const t = await novoContexto(browser);
+              const p = t.page;
+              emUso.page = p;
+              await entrar(p, LOJA, process.env.TITULAR4_EMAIL, process.env.SENHA_LOJA);
+              await chegarAoAviso(p, "o Início não levou o quarto titular ao aviso");
+              await clicar(p.getByRole("button", { name: "Começar conversa" }));
+              await p.getByPlaceholder("Escreva sua resposta").waitFor({ timeout: ESPERA_MS });
+              roteiro(fala("Entendi.", [["tipo_operacao", "quiosque de sorvete", "quiosque de sorvete"], ["tem_caixa", "não tem caixa", "não temos caixa"]]));
+              await enviar(p, "Somos um quiosque de sorvete e não temos caixa.");
+              roteiro(fala("Em quais dias vocês abrem?"));
+              await rapida(p, "Está certo");
+              for (let i = 3; i <= 30; i++) {
+                if (await visivel(p, "Ver o que eu entendi")) break;
+                await enviar(p, `Vou conferir com a equipe e te conto depois (${i}).`);
+              }
+              await clicar(p.getByRole("link", { name: "Ver o que eu entendi" }));
+              await p.waitForURL((u) => u.pathname === "/conhecer-a-loja/retrato", { timeout: ESPERA_MS });
+              await clicar(p.getByRole("button", { name: "Está certo" }));
+              await p.waitForURL((u) => u.pathname === "/conhecer-a-loja/resultado", { timeout: 60000 });
+              await foto(p, "loja__resultado-nao-se-aplica", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja/resultado") });
               await t.context.close();
             });
             await dono.context.close();
