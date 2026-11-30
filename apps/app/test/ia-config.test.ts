@@ -110,3 +110,27 @@ test("o catálogo de fornecedores do app e o do Center são iguais", async () =>
   const center = await readFile(path.join(RAIZ_APP, "..", "admin", "src", "lib", "ia", "catalogo.ts"), "utf8");
   assert.equal(app, center);
 });
+
+test("tag de autenticação cortada não abre (16 bytes exigidos)", () => {
+  const [v, iv, tag, dados] = cifrarChaveIa(CANARIO, "anthropic").split(":");
+  for (const n of [4, 8, 12, 15]) {
+    const curta = Buffer.from(tag, "base64").subarray(0, n).toString("base64");
+    assert.equal(abrirChaveIa([v, iv, curta, dados].join(":"), "anthropic"), null, `tag de ${n} bytes`);
+  }
+});
+
+test("a chave aberta não aparece em JSON.stringify nem em inspeção do objeto", async () => {
+  const { inspect } = await import("node:util");
+  const r = resolverConfigIa(linha(), {});
+  assert.ok(r.disponivel && r.chave === CANARIO);
+  assert.ok(!JSON.stringify(r).includes(CANARIO));
+  assert.ok(!inspect(r).includes(CANARIO));
+  const reserva = resolverConfigIa(null, { IA_RESERVA_FORNECEDOR: "openai", IA_RESERVA_MODELO: "gpt-6-luna", IA_RESERVA_CHAVE: CANARIO });
+  assert.ok(reserva.disponivel && !JSON.stringify(reserva).includes(CANARIO));
+});
+
+test("cópia sem conferência recente do worker fica indisponível", () => {
+  const agora = new Date("2026-12-01T12:00:00Z");
+  assert.ok(resolverConfigIa(linha({ verificadoEm: new Date(agora.getTime() - 60_000) }), {}, agora).disponivel);
+  assert.deepEqual(resolverConfigIa(linha({ verificadoEm: new Date(agora.getTime() - 11 * 60_000) }), {}, agora), { disponivel: false, motivo: "copia_vencida" });
+});

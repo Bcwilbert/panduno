@@ -286,6 +286,8 @@ model IaConfigProjecao {
   tetoMensalCentavos       Int?
   // AiConfig.atualizadoEm no Center: diz de qual versão é a cópia.
   versaoCenter             DateTime
+  // Última rodada do worker que conferiu a cópia com o Center (o app recusa cópia velha).
+  verificadoEm             DateTime @default(now())
   copiadoEm                DateTime @default(now()) @updatedAt
 }
 
