@@ -21,7 +21,7 @@ concurrency:
 env:
   # Ensaio da fatia A (ticket 02): SHA fixo das telas, lido só deste repositório público. Vazio = o job do ensaio não roda.
   # Fica vazio antes de pedir o merge, para a main não repetir para sempre um ensaio de código antigo.
-  SHA_FATIA_A: "7a0dc2bfc7362cef813ebebc8e23062388fdf57e"
+  SHA_FATIA_A: "ff937160e0aebbaeadbb79102e6be656e358ee0f"
 
   # Manifesto da revisão do PR: os estados que existem nesta revisão. Cada um vira dois PNG
   # <superfície>__<estado>__<largura>x<altura>.png, e só é fotografado depois que todos os "textos" aparecem: o primeiro
@@ -712,7 +712,7 @@ jobs:
               await clicar(p.getByRole("button", { name: "Começar conversa" }));
               await p.getByPlaceholder("Escreva sua resposta").waitFor({ timeout: ESPERA_MS });
 
-              roteiro(fala("Que bom. Aí na loja tem abertura de caixa, com troco e conferência?", [["tipo_operacao", "lanchonete de bairro com jantar", "lanchonete de bairro"]]));
+              roteiro(fala("Que bom. Aí na loja tem abertura de caixa, com troco e conferência?", [["tipo_operacao", "lanchonete de bairro", "lanchonete de bairro"]]));
               await enviar(p, "Somos uma lanchonete de bairro e servimos jantar.");
               await foto(p, "loja__conversa");
               roteiro(fala("Entendi.", [["tem_caixa", "sim, com troco", "tem abertura de caixa"]]));
@@ -747,7 +747,7 @@ jobs:
               roteiro(fala("E o que essa pessoa faz primeiro quando chega?", [["chegada_equipe", "16h", "chega às 16h"]]));
               await clicar(p.getByRole("button", { name: "Tentar de novo" }));
               await esperarResposta(p);
-              roteiro(fala("Entendi.", [["primeira_atividade", "liga os equipamentos e confere o estoque", "liga os equipamentos"]]));
+              roteiro(fala("Entendi.", [["primeira_atividade", "liga os equipamentos", "liga os equipamentos"]]));
               await enviar(p, "Primeiro a cozinha liga os equipamentos e confere o estoque.");
               roteiro(fala("Quem assume o caixa nesse turno? Pode ser a função, como gerente ou atendente."));
               await rapida(p, "Está certo");
