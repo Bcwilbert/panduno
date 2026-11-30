@@ -12,7 +12,8 @@ import { IconeAlerta, IconeCheck, IconeLapis, IconeRelogio, IconeSeta } from "@/
 import { ProgressoDaConversa } from "./progresso";
 import { enviar } from "./actions";
 
-type Pendente = { chave: string; texto: string; estado: "enviando" | "falhou" | "demorando" | "esgotado" };
+// esgotado: o fornecedor falhou três vezes nesta mensagem; liberaEm é quando uma nova tentativa passa a ser aceita.
+type Pendente = { chave: string; texto: string; estado: "enviando" | "falhou" | "demorando" | "esgotado"; liberaEm?: number };
 
 const RESPOSTAS_RAPIDAS = ["Não sei", "Prefiro não dizer", "Depois eu vejo"];
 // Tempos da espera (declarados no PR): "Ainda pensando…" aos 10 s; "Está demorando" aos 30 s (o tempo limite da chamada).
@@ -72,8 +73,19 @@ export function Conversa({
   const [pendente, setPendente] = useState<Pendente | null>(() => {
     // Mensagem do titular que ficou sem resposta (a rede caiu, o fornecedor falhou): aparece com "Tentar de novo".
     const ultima = mensagensIniciais[mensagensIniciais.length - 1];
-    return ultima && ultima.autor === "TITULAR" && !ultima.respondida && ultima.chave ? { chave: ultima.chave, texto: ultima.texto, estado: "falhou" } : null;
+    if (!ultima || ultima.autor !== "TITULAR" || ultima.respondida || !ultima.chave) return null;
+    if (ultima.liberaEmSegundos !== null) return { chave: ultima.chave, texto: ultima.texto, estado: "esgotado", liberaEm: Date.now() + ultima.liberaEmSegundos * 1000 };
+    return { chave: ultima.chave, texto: ultima.texto, estado: "falhou" };
   });
+  // Turno esgotado: "Tentar de novo" só aparece na hora em que a nova tentativa é aceita, sem recarregar.
+  const [liberadoEm, setLiberadoEm] = useState<number | null>(null);
+  const liberado = pendente?.estado === "esgotado" && (pendente.liberaEm ?? 0) <= (liberadoEm ?? 0);
+  useEffect(() => {
+    if (pendente?.estado !== "esgotado") return;
+    const falta = (pendente.liberaEm ?? 0) - Date.now();
+    const t = setTimeout(() => setLiberadoEm(Date.now()), Math.max(0, falta));
+    return () => clearTimeout(t);
+  }, [pendente]);
   const [pausada, setPausada] = useState(pausadaNoInicio);
   const [semConexao, setSemConexao] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -142,7 +154,7 @@ export function Conversa({
           else if (res.motivo === "pausada") {
             setPendente(null);
             setPausada(true);
-          } else if (res.motivo === "tentativas_esgotadas") setPendente({ chave, texto: conteudo, estado: "esgotado" });
+          } else if (res.motivo === "tentativas_esgotadas") setPendente({ chave, texto: conteudo, estado: "esgotado", liberaEm: Date.now() + res.liberaEmSegundos * 1000 });
           else if (res.motivo === "ciencia") router.refresh();
           else if (res.motivo === "demora") setPendente({ chave, texto: conteudo, estado: "demorando" });
           else if (res.motivo === "em_andamento") {
@@ -239,10 +251,13 @@ export function Conversa({
             <li className="flex flex-col items-end gap-1">
               <p className={`bb-balao-titular ${pendente.estado === "falhou" || pendente.estado === "esgotado" ? "bb-falhou" : ""}`}>{pendente.texto}</p>
               {pendente.estado === "esgotado" && (
-                <span className="flex flex-wrap items-center justify-end gap-1 text-[15px]" role="alert">
-                  Não consegui enviar agora. Sua mensagem está guardada; tente de novo em alguns minutos.
-                  <button type="button" className="bb-btn bb-btn-terciario bb-btn-aux" onClick={() => mandar(pendente.chave, pendente.texto)}>Tentar de novo</button>
-                </span>
+                <div className="flex max-w-[560px] flex-col items-end gap-1 text-right" role="alert">
+                  <span className="flex items-center gap-1.5 text-[16px] font-semibold text-alerta"><IconeAlerta tamanho={20} />Não foi enviada.</span>
+                  <span className="bb-apoio text-[16px]">Sua mensagem está guardada. Tente de novo em alguns minutos ou continue depois pelo Início.</span>
+                  {liberado && (
+                    <button type="button" className="bb-btn bb-btn-terciario bb-btn-aux" onClick={() => mandar(pendente.chave, pendente.texto)}>Tentar de novo</button>
+                  )}
+                </div>
               )}
               {pendente.estado === "falhou" && (
                 <span className="flex items-center gap-1 text-[15px]" role="alert">
@@ -252,7 +267,7 @@ export function Conversa({
               )}
             </li>
           )}
-          {pendente && pendente.estado !== "falhou" && (
+          {pendente && pendente.estado !== "falhou" && pendente.estado !== "esgotado" && (
             <li className="flex items-start gap-3">
               <Avatar />
               {pendente.estado === "demorando" || fase === 2 ? (
@@ -350,7 +365,7 @@ export function Conversa({
                   setErro(null);
                 }}
                 onKeyDown={aoTeclar}
-                disabled={ocupado}
+                disabled={ocupado || pendente?.estado === "esgotado"}
                 placeholder={ocupado ? "Espere a resposta do Panduno" : "Escreva sua resposta"}
                 className="bb-campo-texto"
                 aria-invalid={grande || !!erro ? true : undefined}
