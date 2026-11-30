@@ -2,13 +2,13 @@
 // numa Loja Modelo provisionada pelo worker. Uso: npm run test:integracao
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { prisma } from "../src/lib/db";
 import { encerrarCentro } from "../src/worker/centro";
 import { encerrarTodosOsPools } from "../src/lib/tenant/pool";
 import { aceitarConvite } from "../src/lib/convites";
 import { filaDoSimulado } from "../src/lib/ia/adaptadores";
-import { lerDossie, registrarCiencia } from "../src/lib/onboarding/conversa";
+import { enviarMensagem, lerDossie, registrarCiencia } from "../src/lib/onboarding/conversa";
 import { LIMITE_TURNOS } from "../src/lib/onboarding/dossie";
 import { resumoFiel } from "../src/lib/onboarding/retrato";
 import { confirmarMudanca, confirmarRetrato, corrigirFato, obterRetrato } from "../src/lib/onboarding/retrato-servico";
@@ -63,7 +63,8 @@ after(async () => {
 
 test("B9 e C1: reabrir o retrato não confirma; 'Está certo' confirma e o resumo inventado pela IA dá lugar ao fiel", opt, async () => {
   const l = await loja("Retrato");
-  await dossieCompleto(l.ctx.db);
+  // Os assuntos já conferidos na conversa ("Está certo" por bloco): o retrato está pronto para a confirmação.
+  await dossieCompleto(l.ctx.db, "CONFIRMADO");
   await l.ctx.db.onboardingMensagem.create({ data: { autor: "TITULAR", texto: "Somos uma doceria.", chaveTurno: `t-${randomBytes(6).toString("hex")}` } });
   assert.equal((await obterRetrato(l.ctx)).confirmadoEm, null);
   assert.equal((await obterRetrato(l.ctx)).confirmadoEm, null, "abrir de novo não equivale a confirmar");
@@ -83,7 +84,7 @@ test("B9 e C1: reabrir o retrato não confirma; 'Está certo' confirma e o resum
 
 test("B5: trocar 17h30 por 17h45 só vale na confirmação; depois, só o que depende do horário é refeito", opt, async () => {
   const l = await loja("Correcao");
-  await dossieCompleto(l.ctx.db);
+  await dossieCompleto(l.ctx.db, "CONFIRMADO");
   filaDoSimulado.push({ tipo: "invalida" });
   await confirmarRetrato(l.ctx);
   const antes = await l.ctx.db.onboardingFato.findMany({ orderBy: { item: "asc" } });
@@ -164,3 +165,65 @@ test("B5: depois de confirmar o retrato, aceitar a mudança vinda da conversa re
   assert.match(resumo, /17h45/);
   assert.doesNotMatch(resumo, /17h30/);
 });
+
+// Herdado da revisão do 07 (ticket 09): a conclusão fecha a conversa e cumpre o aviso.
+test("09: depois de CONCLUIDO, enviarMensagem recusa e não recria a conversa (nem turno repetido nem aba antiga)", opt, async () => {
+  const l = await loja("Fechada");
+  await dossieCompleto(l.ctx.db, "CONFIRMADO");
+  const chaveAntiga = randomUUID();
+  await l.ctx.db.onboardingMensagem.create({ data: { autor: "TITULAR", texto: "Somos uma doceria.", chaveTurno: chaveAntiga } });
+  filaDoSimulado.push({ tipo: "invalida" });
+  await confirmarRetrato(l.ctx);
+  assert.equal(await l.ctx.db.onboardingMensagem.count(), 0);
+  const usos = await prisma.iaUso.count({ where: { tenantId: l.tenantId } });
+  assert.deepEqual(await enviarMensagem(l.ctx, "Mais uma coisa.", randomUUID()), { ok: false, motivo: "concluida" });
+  assert.deepEqual(await enviarMensagem(l.ctx, "Somos uma doceria.", chaveAntiga), { ok: false, motivo: "concluida" }, "turno repetido de uma aba antiga");
+  assert.equal(await l.ctx.db.onboardingMensagem.count(), 0, "a conversa apagada não volta");
+  assert.equal(await prisma.iaUso.count({ where: { tenantId: l.tenantId } }), usos, "nenhuma chamada à IA");
+});
+
+test("09: descarte garantido: CONCLUIDO e mensagens apagadas na mesma transação; se o resumo falhar depois, nada sobra", opt, async () => {
+  const l = await loja("Descarte");
+  await dossieCompleto(l.ctx.db, "CONFIRMADO");
+  for (let i = 0; i < 3; i++) await l.ctx.db.onboardingMensagem.create({ data: { autor: "TITULAR", texto: `m${i}`, chaveTurno: `d-${i}-${randomBytes(4).toString("hex")}` } });
+  // O resumo que depende da IA é o passo que pode cair: falha de rede duas vezes (a nova tentativa também).
+  filaDoSimulado.push({ tipo: "rede" }, { tipo: "rede" });
+  await confirmarRetrato(l.ctx);
+  const conversa = await l.ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: "principal" } });
+  assert.equal(conversa.estado, "CONCLUIDO");
+  assert.equal(await l.ctx.db.onboardingMensagem.count(), 0);
+  assert.equal(conversa.resumoFonte, "codigo");
+});
+
+test("09: \"Está certo\" repetido é idempotente: a segunda confirmação (e cinco juntas) não chama a IA nem regrava o resumo", opt, async () => {
+  const l = await loja("Idempotente");
+  await dossieCompleto(l.ctx.db, "CONFIRMADO");
+  filaDoSimulado.length = 0;
+  const antes = await prisma.iaUso.count({ where: { tenantId: l.tenantId } });
+  await Promise.all(Array.from({ length: 5 }, () => confirmarRetrato(l.ctx)));
+  const depois1 = await prisma.iaUso.count({ where: { tenantId: l.tenantId } });
+  assert.equal(depois1 - antes, 1, "uma chamada só para o resumo");
+  const c1 = await l.ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: "principal" } });
+  await confirmarRetrato(l.ctx);
+  const c2 = await l.ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: "principal" } });
+  assert.equal(c2.retratoConfirmadoEm?.getTime(), c1.retratoConfirmadoEm?.getTime());
+  assert.deepEqual(c2.resumo, c1.resumo);
+  assert.equal(await prisma.iaUso.count({ where: { tenantId: l.tenantId } }), depois1);
+});
+
+test("09: confirmarRetrato confere pronto: fora do fim do levantamento ou do limite, a ação direta é recusada", opt, async () => {
+  const l = await loja("NaoPronto");
+  await l.ctx.db.onboardingFato.create({ data: { item: "tipo_operacao", valor: "um bar", situacao: "INFORMADO", mensagemId: "m1", trecho: "um bar" } });
+  await assert.rejects(confirmarRetrato(l.ctx), /faltam perguntas/);
+  const c = await l.ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: "principal" } });
+  assert.equal(c.retratoConfirmadoEm, null);
+  assert.notEqual(c.estado, "CONCLUIDO");
+});
+
+test("09: corrigirFato tira byte nulo e caracteres de controle", opt, async () => {
+  const l = await loja("Controle");
+  await dossieCompleto(l.ctx.db, "CONFIRMADO");
+  await corrigirFato(l.ctx, "horario_abertura_caixa", "às\u0000 17h45\u0007\n");
+  assert.equal((await lerDossie(l.ctx.db)).horario_abertura_caixa?.valor, "às 17h45");
+});
+

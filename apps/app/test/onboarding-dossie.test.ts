@@ -187,3 +187,40 @@ test("D4/B7: o valor sai numa linha, minimizado e curto", () => {
   assert.doesNotMatch(limparValor("a dona ana@exemplo.com cpf 123.456.789-09"), /ana@|123\.456/);
   assert.ok(limparValor("x".repeat(500)).length <= 80);
 });
+
+// Herdado da revisão do 06 (ticket 09): nenhuma hora errada entra no dossiê com "prova".
+const umFato = (item: ItemId, valor: string, msg: string, perguntado = false) =>
+  conferirFatos([{ item, valor, mensagemId: "r1", trecho: msg }], new Map([["r1", msg]]), {}, perguntado ? { itemPerguntado: item, ultimaMensagemId: "r1" } : {});
+
+test("09: período depois da hora em número: \"7h da noite\" e \"6h da tarde\" viram 19:00 e 18:00", () => {
+  assert.deepEqual(horariosDe("7h da noite"), ["19:00"]);
+  assert.deepEqual(horariosDe("6h da tarde"), ["18:00"]);
+  assert.deepEqual(horariosDe("9h30 da noite"), ["21:30"]);
+  assert.equal(umFato("horario_abertura_caixa", "19h", "O caixa abre às 7h da noite").aceitos.length, 1);
+  assert.equal(umFato("horario_abertura_caixa", "7h", "O caixa abre às 7h da noite").aceitos.length, 0);
+});
+
+test("09: marcador seguido de número e substantivo não é hora", () => {
+  for (const t of ["umas 12 pessoas", "até 10 pedidos", "as duas lojas", "as dez mesas"]) assert.deepEqual(horariosDe(t), [], t);
+  assert.deepEqual(horariosDe("às 18 e o pico"), ["18:00"]);
+  assert.equal(umFato("horario_abertura_caixa", "5h", "O caixa tem umas 5 pessoas").aceitos.length, 0);
+});
+
+test("09: mesma oração: \"e fechamos\" separa; sujeito composto (\"O caixa e a cozinha abrem\") não", () => {
+  assert.equal(umFato("horario_abertura_caixa", "22h", "O caixa abre às 6h e fechamos às 22h").aceitos.length, 0);
+  assert.equal(umFato("horario_abertura_caixa", "6h", "O caixa abre às 6h e fechamos às 22h").aceitos.length, 1);
+  assert.equal(umFato("horario_abertura_caixa", "6h", "O caixa e a cozinha abrem às 6h").aceitos.length, 1);
+});
+
+test("09: hora do valor também no pico e \"24h\" como hora", () => {
+  assert.equal(umFato("pico", "12h às 14h", "Na hora do almoço", true).aceitos.length, 0);
+  assert.equal(umFato("pico", "hora do almoço", "Na hora do almoço", true).aceitos.length, 1);
+  assert.equal(umFato("tipo_operacao", "padaria 24h", "Somos uma padaria").aceitos.length, 0);
+  assert.equal(umFato("tipo_operacao", "padaria 24h", "Somos uma padaria 24h").aceitos.length, 1);
+});
+
+test("09: proposta com o mesmo valor do confirmado é ignorada (não vira mudança nem trava o \"Está certo\")", () => {
+  const d: Dossie = { tipo_operacao: { item: "tipo_operacao", valor: "doceria", situacao: "CONFIRMADO", mensagemId: "m1", trecho: "Somos uma doceria" } };
+  const r = conferirFatos([{ item: "tipo_operacao", valor: "Doceria", mensagemId: "m1", trecho: "Somos uma doceria" }], msgs, d);
+  assert.deepEqual(r.aceitos, []);
+});

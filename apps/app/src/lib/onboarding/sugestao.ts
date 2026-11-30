@@ -12,6 +12,9 @@ export const TEMPLATES: readonly Template[] = [
     id: "abertura_caixa",
     nome: "Abertura de caixa",
     versao: 1,
+    // Aprovado pelo usuário em 2026-11-30, como está ("Aprovar como está (Recomendado)"): tracker/onboarding-ia/
+    // decisoes-do-usuario.md, seção "Aprovação do modelo "Abertura de caixa", versão 1 (2026-11-30)". Vale para esta versão
+    // com exatamente estes 5 itens e só na Loja Modelo; mudar item ou texto sobe a versão e pede nova aprovação.
     aprovado: { por: "dono do Panduno", em: "2026-11-30" },
     itens: ["Fundo de troco contado", "Maquininha ligada e com papel", "Notas e moedas pequenas suficientes", "Gaveta conferida", "Caixa aberto no sistema"],
   },

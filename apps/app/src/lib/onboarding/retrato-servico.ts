@@ -57,10 +57,23 @@ async function gerarResumo(ctx: ContextoLoja, chave: string): Promise<{ linhas: 
 export async function confirmarRetrato(ctx: ContextoLoja) {
   await exigirTitularElegivel(ctx);
   const r = await obterRetrato(ctx);
+  // "Está certo" repetido (outra aba, toque duplo): idempotente, sem nova chamada à IA nem resumo regravado.
+  if (r.confirmadoEm) return;
+  // Só no fim do levantamento ou no limite de turnos (a ação direta fora disso é recusada).
+  if (!r.pronto) throw new ErroDeNegocio("Ainda faltam perguntas na conversa antes de confirmar o retrato.");
   if (r.mudancaPendente) throw new ErroDeNegocio("Confirme ou descarte a mudança marcada antes de seguir.");
-  await ctx.db.onboardingFato.updateMany({ where: { situacao: "INFORMADO" }, data: { situacao: "CONFIRMADO" } });
   const agora = new Date();
-  await ctx.db.onboardingConversa.update({ where: { id: ID }, data: { retratoConfirmadoEm: agora, estado: "CONCLUIDO", blocoEmConferencia: null, itemEmPergunta: null } });
+  // Numa transação só: fatos confirmados, conversa CONCLUIDA e o excedente apagado. Não há janela em que a conversa
+  // conste como concluída e as mensagens continuem lá (o resumo, que depende da IA, vem depois e tem o do código de
+  // reserva). A condição em retratoConfirmadoEm garante uma confirmação só, mesmo com duas chegando juntas.
+  const confirmou = await ctx.db.$transaction(async (tx) => {
+    const n = await tx.onboardingConversa.updateMany({ where: { id: ID, retratoConfirmadoEm: null }, data: { retratoConfirmadoEm: agora, estado: "CONCLUIDO", blocoEmConferencia: null, itemEmPergunta: null } });
+    if (n.count === 0) return false;
+    await tx.onboardingFato.updateMany({ where: { situacao: "INFORMADO" }, data: { situacao: "CONFIRMADO" } });
+    await tx.onboardingMensagem.deleteMany({});
+    return true;
+  });
+  if (!confirmou) return;
   let resumo: { linhas: string[]; fonte: "ia" | "codigo" };
   try {
     resumo = await gerarResumo(ctx, agora.toISOString());
@@ -69,13 +82,7 @@ export async function confirmarRetrato(ctx: ContextoLoja) {
     resumo = { linhas: resumoFiel(await lerDossie(ctx.db)), fonte: "codigo" };
   }
   await ctx.db.onboardingConversa.update({ where: { id: ID }, data: { resumo: resumo.linhas, resumoFonte: resumo.fonte } });
-  await descartarExcedente(ctx);
   await ctx.db.auditTrail.create({ data: { atorId: ctx.ator.identityId, acao: "onboarding.retrato_confirmado", entidade: "onboarding", detalhe: { parcial: r.parcial, resumo: resumo.fonte } } });
-}
-
-// Retenção (aviso): ao concluir, a conversa sai. Ficam o estado (OnboardingConversa), a ciência e o dossiê com os trechos.
-export async function descartarExcedente(ctx: ContextoLoja) {
-  await ctx.db.onboardingMensagem.deleteMany({});
 }
 
 // Correção escrita pelo titular: o texto dele é a fonte do novo valor. Antes, a tela mostra a prévia (antigo → novo) e
@@ -84,7 +91,9 @@ export async function corrigirFato(ctx: ContextoLoja, item: string, textoBruto: 
   await exigirTitularElegivel(ctx);
   const i = itemPorId(item);
   if (!i) throw new ErroDeNegocio("Esse item não existe no retrato.");
-  const texto = minimizarTexto(textoBruto.replace(/\s+/g, " ").trim(), await nomesDaEquipe(ctx.tenantId)).slice(0, 200);
+  // Sem byte nulo nem caracteres de controle, como em enviarMensagem; uma linha só.
+  const limpo = String(textoBruto ?? "").replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim();
+  const texto = minimizarTexto(limpo, await nomesDaEquipe(ctx.tenantId)).slice(0, 200);
   if (texto.length < 1) throw new ErroDeNegocio("Escreva como é de verdade.");
   const conversa = await ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: ID } });
   const confirmado = !!conversa.retratoConfirmadoEm;

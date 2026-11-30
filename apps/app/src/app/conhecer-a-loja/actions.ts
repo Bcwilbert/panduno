@@ -3,7 +3,16 @@
 import { redirect } from "next/navigation";
 import { exigirLoja } from "@/lib/loja";
 import { AcessoNegado } from "@/lib/contexto";
-import { adiar, enviarMensagem, estadoDaConversa, listarMensagens, registrarCiencia, type EstadoDaConversa, type MensagemTela, type ResultadoEnvio } from "@/lib/onboarding/conversa";
+import { adiar, enviarMensagem, estadoDaConversa, listarMensagens, marcarApresentada, registrarCiencia, type EstadoDaConversa, type MensagemTela, type ResultadoEnvio } from "@/lib/onboarding/conversa";
+
+// A tela do aviso chegou ao navegador: a apresentação conta como vista (o Início não desvia mais). Sem efeito para
+// quem não é o titular elegível.
+export async function apresentacaoVista() {
+  const ctx = await exigirLoja();
+  await marcarApresentada(ctx).catch((e) => {
+    if (!(e instanceof AcessoNegado)) throw e;
+  });
+}
 
 // "Começar conversa" / "Continuar conversa": registra a ciência e abre a conversa.
 export async function comecarConversa() {

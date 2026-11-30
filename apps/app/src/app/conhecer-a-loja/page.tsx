@@ -2,13 +2,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { exigirLoja } from "@/lib/loja";
 import { configuracaoIaDaLoja } from "@/lib/ia/config";
-import { estadoDaConversa, listarMensagens, MENSAGEM_MAX_TITULAR, prepararRetomada, situacaoOnboarding } from "@/lib/onboarding/conversa";
+import { estadoDaConversa, listarMensagens, MENSAGEM_MAX_TITULAR, retomadaParaMostrar, situacaoOnboarding, type MensagemTela } from "@/lib/onboarding/conversa";
 import { nomeDoFornecedor } from "@/lib/onboarding/regras";
 import { PandaCirculo } from "@/components/panda";
 import { IconeAlerta } from "@/components/icones";
 import { ListaDoAviso } from "./aviso";
 import { agoraNao, comecarConversa } from "./actions";
 import { Conversa } from "./conversa";
+import { ApresentacaoVista } from "./apresentacao-vista";
 
 export const metadata = { title: "Conhecer a sua loja" };
 export const dynamic = "force-dynamic";
@@ -21,9 +22,18 @@ export default async function ConhecerALojaPage() {
   if (!s.elegivel) redirect("/");
   // Retrato confirmado: a conversa acabou; o que fica é o resultado (e o retrato, para corrigir).
   if (s.estado === "CONCLUIDO") redirect("/conhecer-a-loja/resultado");
+  // Sem a configuração do Center (mesmo com IA_RESERVA_* ligada), o piloto não roda: a conversa aparece pausada, no padrão
+  // do A1, e nunca o aviso sem o nome do fornecedor.
+  if (!s.fornecedorAtual) {
+    const [mensagens, estado] = await Promise.all([listarMensagens(ctx), estadoDaConversa(ctx)]);
+    return <Conversa mensagensIniciais={mensagens} estadoInicial={estado} pausadaNoInicio limite={MENSAGEM_MAX_TITULAR} />;
+  }
   if (!s.cienciaOk) return <Apresentacao fornecedor={nomeDoFornecedor(s.fornecedorAtual)} mudanca={s.mudancaDoAviso} />;
-  await prepararRetomada(ctx);
-  const [mensagens, estado, cfg] = await Promise.all([listarMensagens(ctx), estadoDaConversa(ctx), configuracaoIaDaLoja(ctx.tenantId)]);
+  const [lista, estado, cfg, retomada] = await Promise.all([listarMensagens(ctx), estadoDaConversa(ctx), configuracaoIaDaLoja(ctx.tenantId), retomadaParaMostrar(ctx)]);
+  // A retomada aparece agora e só é gravada quando o titular responder (nada grava ao abrir a tela).
+  const mensagens: MensagemTela[] = retomada
+    ? [...lista, { id: "retomada", autor: "PANDUNO", texto: retomada, criadoEm: new Date().toISOString(), respondida: true, chave: null, liberaEmSegundos: null, retomada: true }]
+    : lista;
   return <Conversa mensagensIniciais={mensagens} estadoInicial={estado} pausadaNoInicio={!cfg.disponivel} limite={MENSAGEM_MAX_TITULAR} />;
 }
 
@@ -57,6 +67,7 @@ function Apresentacao({ fornecedor, mudanca }: { fornecedor: string; mudanca: "f
               </span>
             </div>
           )}
+          {!mudanca && <ApresentacaoVista />}
           <h1 className="bb-titulo">Antes de começar</h1>
           <ListaDoAviso fornecedor={fornecedor} />
           <Link href="/conhecer-a-loja/dados" className="bb-link self-start">Como seus dados são usados</Link>

@@ -243,3 +243,49 @@ test("texto bruto grande é recusado antes de minimizar; caracteres de controle 
   const t = (await listarMensagens(l.ctx)).filter((m) => m.autor === "TITULAR").map((m) => m.texto);
   assert.deepEqual(t, ["Somos uma pizzaria."]);
 });
+
+// Herdado da revisão do 05 (ticket 09).
+test("09: login com o Início pedido duas vezes: o Início não marca a apresentação; o desvio só acaba quando o aviso aparece", opt, async () => {
+  const l = await lojaComTitular("LoginDuplo", { modelo: true, habilitada: true });
+  // replace("/") e refresh() do login: duas passagens pelo Início antes de o aviso aparecer.
+  for (let i = 0; i < 2; i++) assert.equal((await situacaoOnboarding(l.ctx)).desviar, true, `passagem ${i + 1} pelo Início`);
+  assert.equal((await l.ctx.db.onboardingConversa.findUnique({ where: { id: "principal" } }))?.apresentadaEm ?? null, null, "o Início não grava nada");
+  await marcarApresentada(l.ctx); // a tela do aviso apareceu no navegador
+  const primeira = (await l.ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: "principal" } })).apresentadaEm;
+  assert.ok(primeira);
+  assert.equal((await situacaoOnboarding(l.ctx)).desviar, false);
+  assert.equal((await situacaoOnboarding(l.ctx)).cartaoNoInicio, true);
+  await marcarApresentada(l.ctx);
+  assert.equal((await l.ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: "principal" } })).apresentadaEm?.getTime(), primeira!.getTime(), "a primeira vez fica");
+});
+
+test("09: sem a configuração do Center, nada de desvio nem de aviso sem fornecedor; a ciência é recusada", opt, async () => {
+  const l = await lojaComTitular("SemConfig", { modelo: true, habilitada: true });
+  await prisma.iaConfigProjecao.deleteMany();
+  try {
+    const s = await situacaoOnboarding(l.ctx);
+    assert.equal(s.elegivel, true);
+    assert.equal(s.fornecedorAtual, null);
+    assert.equal(s.desviar, false, "sem desvio para uma conversa que estaria pausada");
+    await assert.rejects(registrarCiencia(l.ctx), AcessoNegado);
+    assert.equal(await usos(l.tenantId), 0);
+  } finally {
+    await configurar();
+  }
+});
+
+test("09 (D3): ciência da versão anterior do aviso: \"aviso mudou\" e nenhum envio ao fornecedor até a nova ciência", opt, async () => {
+  const l = await lojaComTitular("AvisoNovo", { modelo: true, habilitada: true });
+  await registrarCiencia(l.ctx);
+  await l.ctx.db.onboardingConversa.update({ where: { id: "principal" }, data: { versaoAviso: "fatia-a-2026-11-30" } });
+  const s = await situacaoOnboarding(l.ctx);
+  assert.equal(s.cienciaOk, false);
+  assert.equal(s.mudancaDoAviso, "texto");
+  const chave = randomUUID();
+  assert.deepEqual(await enviarMensagem(l.ctx, "Somos uma padaria.", chave), { ok: false, motivo: "ciencia" });
+  assert.equal(await usos(l.tenantId), 0);
+  await registrarCiencia(l.ctx);
+  assert.equal((await l.ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: "principal" } })).versaoAviso, VERSAO_AVISO);
+  assert.deepEqual(await enviarMensagem(l.ctx, "Somos uma padaria.", chave), { ok: true });
+  assert.equal(await usos(l.tenantId), 1);
+});

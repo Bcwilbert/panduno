@@ -30,6 +30,17 @@ function rotuloDoDia(iso: string): string {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
+// Separador de data (especificação A1): linha centralizada, 13 px Espresso 600, traços de 2 px Espresso 100.
+function Separador({ rotulo }: { rotulo: string }) {
+  return (
+    <p className="flex items-center gap-3 text-[13px] font-semibold text-suave">
+      <span className="h-0.5 flex-1 bg-linha" aria-hidden="true" />
+      {rotulo}
+      <span className="h-0.5 flex-1 bg-linha" aria-hidden="true" />
+    </p>
+  );
+}
+
 export function Avatar() {
   return (
     <span className="bb-avatar" aria-hidden="true">
@@ -157,6 +168,7 @@ export function Conversa({
             setPausada(true);
           } else if (res.motivo === "tentativas_esgotadas") setPendente({ chave, texto: conteudo, estado: "esgotado", liberaEm: Date.now() + res.liberaEmSegundos * 1000 });
           else if (res.motivo === "ciencia") router.refresh();
+          else if (res.motivo === "concluida") router.replace("/conhecer-a-loja/resultado");
           else if (res.motivo === "demora") setPendente({ chave, texto: conteudo, estado: "demorando" });
           else if (res.motivo === "em_andamento") {
             // Outra aba ou um toque duplo já está processando este turno: busca de novo daqui a pouco.
@@ -224,11 +236,7 @@ export function Conversa({
             const inicioDaSequencia = m.autor === "PANDUNO" && (!anterior || anterior.autor !== "PANDUNO" || novoDia);
             return (
               <li key={m.id} className="flex flex-col gap-3">
-                {novoDia && (
-                  <p className="bb-legenda self-center" aria-hidden={i === 0 ? undefined : true}>
-                    {rotuloDoDia(m.criadoEm)}
-                  </p>
-                )}
+                {(novoDia || m.retomada) && <Separador rotulo={m.retomada ? `${rotuloDoDia(m.criadoEm)}, você voltou` : rotuloDoDia(m.criadoEm)} />}
                 {m.autor === "PANDUNO" ? (
                   <div className="flex items-start gap-3">
                     {inicioDaSequencia ? <Avatar /> : <span className="w-11 flex-none" />}

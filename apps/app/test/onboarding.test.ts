@@ -121,3 +121,11 @@ test("histórico que cabe: corta as trocas mais antigas até caber nos 40.000 ca
   assert.equal(h2[0].papel, "user", "o corte por quantidade não começa no assistente");
   assert.ok(h2.length <= 40);
 });
+
+test("09: depois do corte, o histórico enviado começa sempre pelo titular, do 21º turno em diante", () => {
+  const sistema = sistemaDaConversa();
+  for (let turnos = 21; turnos <= 35; turnos++) {
+    const ms = Array.from({ length: turnos * 2 }, (_, i) => ({ papel: (i % 2 === 0 ? "user" : "assistant") as "user" | "assistant", texto: `m${i}` }));
+    assert.equal(historicoQueCabe(sistema, ms)[0].papel, "user", `${turnos} turnos`);
+  }
+});

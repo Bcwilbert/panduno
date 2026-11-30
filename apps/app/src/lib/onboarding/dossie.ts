@@ -61,12 +61,13 @@ export const ITENS: readonly Item[] = [
   { id: "pico", assunto: "caixa", rotulo: "Horário de pico", pergunta: "Qual é a hora em que mais aperta?", confere: (t) => temHora(t) || /\b(pico|movimento|aperta|cheio|lota|corrido)\b/.test(semAcento(t)), horario: false },
 ];
 
-export const ASSUNTOS: readonly { id: AssuntoId; nome: string }[] = [
-  { id: "operacao", nome: "Operação" },
-  { id: "atendimento", nome: "Atendimento" },
-  { id: "rotina", nome: "Rotina" },
-  { id: "equipe", nome: "Equipe" },
-  { id: "caixa", nome: "Caixa e pico" },
+// paramosNa: o assunto com o artigo, para a fala de retomada ("Da última vez paramos na operação.").
+export const ASSUNTOS: readonly { id: AssuntoId; nome: string; paramosNa: string }[] = [
+  { id: "operacao", nome: "Operação", paramosNa: "na operação" },
+  { id: "atendimento", nome: "Atendimento", paramosNa: "no atendimento" },
+  { id: "rotina", nome: "Rotina", paramosNa: "na rotina" },
+  { id: "equipe", nome: "Equipe", paramosNa: "na equipe" },
+  { id: "caixa", nome: "Caixa e pico", paramosNa: "no caixa e no pico" },
 ];
 
 export const itemPorId = (id: string): Item | undefined => ITENS.find((i) => i.id === id);
@@ -88,6 +89,8 @@ const NUMEROS: Record<string, number> = {
 const NUMERO = `(${Object.keys(NUMEROS).sort((a, b) => b.length - a.length).join("|")}|[01]?\\d|2[0-3])`;
 // Hora falada: "às 18", "das 10 às 22", "sete da manhã", "6 e meia", "seis e pouco". Só conta com um marcador de hora
 // antes (às, das, até, pelas, umas) ou um complemento depois (e meia, da manhã...), para "12 funcionários" não virar hora.
+// Palavras que podem vir logo depois de uma hora falada sem "h" ("às 18 e o pico...", "das 10 às 22").
+const LIGA_HORA = new Set(["e", "ou", "as", "ate", "da", "de", "do", "em", "no", "na", "pra", "para", "horas", "hora", "h", "mais", "menos", "que", "quando", "depois", "antes", "ai", "porque", "pelas", "a", "o", "mas", "tambem", "certinho", "ponto"]);
 const FALADA = new RegExp(`\\b(?:(as|das|ate|pelas|umas)\\s+)?${NUMERO}(?:\\s+e\\s+(meia|quinze|trinta|pouco))?(?:\\s+da\\s+(manha|tarde|noite|madrugada))?\\b`, "g");
 
 // Horários como números ("18h", "18:00", "18 horas" -> "18:00"; "17h30" -> "17:30"; "sete da manhã" -> "07:00";
@@ -99,13 +102,26 @@ export function horariosDe(t: string): string[] {
     saida.push(`${qual.startsWith("meio") ? "12" : "00"}:${meia ? "30" : "00"}`);
     return " ";
   });
-  resto = resto.replace(/\b([01]?\d|2[0-3])\s*(?:h|:|horas?\b)\s*([0-5]\d)?/g, (_, h: string, m?: string) => {
-    saida.push(`${h.padStart(2, "0")}:${m ?? "00"}`);
+  // "24h" (loja aberta o dia inteiro) é hora, para não virar valor sem prova ("padaria 24h").
+  resto = resto.replace(/\b24\s*(?:h|horas?)\b/g, () => {
+    saida.push("24:00");
+    return " ";
+  });
+  // Hora em número, com o período depois ("7h da noite" = 19:00, "6h da tarde" = 18:00).
+  resto = resto.replace(/\b([01]?\d|2[0-3])\s*(?:h|:|horas?\b)(?:\s*([0-5]\d))?(?:\s+da\s+(manha|tarde|noite|madrugada))?/g, (_, h: string, m?: string, periodo?: string) => {
+    let n = Number(h);
+    if ((periodo === "tarde" || periodo === "noite") && n < 12) n += 12;
+    saida.push(`${String(n).padStart(2, "0")}:${m ?? "00"}`);
     return " ";
   });
   for (const m of resto.matchAll(FALADA)) {
     const [, marcador, numero, fracao, periodo] = m;
     if (!marcador && !fracao && !periodo) continue;
+    // Marcador seguido de número e substantivo não é hora ("umas 12 pessoas", "até 10 pedidos", "as duas lojas").
+    if (!fracao && !periodo) {
+      const seguinte = /^\s+([a-z]+)/.exec(resto.slice((m.index ?? 0) + m[0].length))?.[1];
+      if (seguinte && !LIGA_HORA.has(seguinte)) continue;
+    }
     let h = NUMEROS[numero] ?? Number(numero);
     if (!(h >= 0 && h <= 23)) continue;
     if ((periodo === "tarde" || periodo === "noite") && h < 12) h += 12;
@@ -131,12 +147,16 @@ const HORA_DO_ITEM: Partial<Record<ItemId, { palavra: RegExp; acima: RegExp[] }>
   chegada_equipe: { palavra: /\b(cheg\w*|entr\w*|comec\w*)/, acima: [/\bcaixa\b/] },
   horario_atendimento: { palavra: /\b(abr\w*|atend\w*|funcion\w*|fech\w*|aberto|aberta|salao|loja|das|ate)\b/, acima: [/\bcaixa\b/, /\b(cheg\w*|entr\w*|comec\w*)/] },
 };
-const oracoes = (t: string) => semAcento(t).split(/[.;!?,]|\s+e\s+(?=(?:o|a|os|as|depois|ai|eu|nos|ele|ela)\b)/).map((o) => o.trim()).filter(Boolean);
+// Orações: separa por pontuação e por "e" que não seja parte de hora ("6 e meia"). "O caixa abre às 6h e fechamos às
+// 22h" vira duas orações.
+const oracoes = (t: string) => semAcento(t).split(/[.;!?,]|\s+e\s+(?!(?:meia|quinze|trinta|pouco)\b|\d)/).map((o) => o.trim()).filter(Boolean);
 function horasDoItem(item: ItemId, trecho: string, perguntado: boolean): Set<string> {
   const regra = HORA_DO_ITEM[item];
   if (!regra) return new Set(horariosDe(trecho));
   const os = oracoes(trecho);
-  let alvo = os.filter((o) => regra.palavra.test(o) && !regra.acima.some((r) => r.test(o)));
+  // Oração do item sem hora: o sujeito continua na seguinte ("O caixa e a cozinha abrem às 6h").
+  const comSujeito = os.map((o, i) => (horariosDe(o).length === 0 && os[i + 1] ? `${o} ${os[i + 1]}` : o));
+  let alvo = comSujeito.filter((o) => regra.palavra.test(o) && !regra.acima.some((r) => r.test(o)));
   // Resposta curta ao item que acabou de ser perguntado ("Às 9h"): vale a oração que não fala de outro item.
   if (alvo.length === 0 && perguntado) {
     const outros = Object.entries(HORA_DO_ITEM).filter(([id]) => id !== item).map(([, r]) => r!.palavra);
@@ -155,6 +175,13 @@ function valorApoiado(item: ItemId, valor: string, trecho: string): boolean {
     const nao = /\b(nao|nunca|sem)\b/;
     return nao.test(v) ? nao.test(t) : !nao.test(t) && /\b(sim|tem|temos|claro|abre|abrimos|abrem|caixa)\b/.test(t);
   }
+  // Hora do valor só com a mesma hora no trecho, em qualquer item (o pico também: "na hora do almoço" não vira
+  // "12h às 14h"), e número do valor só com o mesmo número no trecho.
+  // (Nos itens de hora, a conferência por oração vem depois e dá o motivo "hora_sem_fonte".)
+  const horasDoTrecho = new Set(horariosDe(t));
+  if (!itemPorId(item)?.horario && horariosDe(v).some((h) => !horasDoTrecho.has(h))) return false;
+  const numerosDoTrecho = new Set(t.match(/\d+/g) ?? []);
+  if ((v.replace(/\b([01]?\d|2[0-4])\s*(h|:|horas?)\s*([0-5]\d)?/g, " ").match(/\d+/g) ?? []).some((n) => !numerosDoTrecho.has(n))) return false;
   const doTrecho = palavras(t);
   const doValor = palavras(v).filter((w) => horariosDe(w).length === 0 && !NUMEROS[w]);
   return doValor.every((w) => doTrecho.some((x) => x === w || (w.length >= 5 && x.startsWith(w.slice(0, 5)))));
@@ -214,7 +241,9 @@ export function conferirFatos(propostas: PropostaFato[], mensagensDoTitular: Rea
       }
     }
     // Item já confirmado: vira mudança a confirmar; o valor confirmado continua valendo até o titular confirmar (B5).
+    // Proposta com o mesmo valor do confirmado é ignorada (não trava o "Está certo").
     const proposta = atual[item.id]?.situacao === "CONFIRMADO";
+    if (proposta && normaliza(atual[item.id]!.valor ?? "") === normaliza(valor)) continue;
     aceitos.push({ item: item.id, valor, situacao: "INFORMADO", mensagemId: p.mensagemId, trecho: trecho.slice(0, 300), proposta });
   }
   return { aceitos, recusados };

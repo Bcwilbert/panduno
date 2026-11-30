@@ -92,10 +92,12 @@ export function adaptadorAnthropic(transporte: TransporteIa = transporteFetch): 
       const corpo = JSON.stringify({
         model: p.modelo,
         max_tokens: p.maxTokensSaida,
+        // Esforço baixo: o raciocínio conta em max_tokens e, no padrão, cortaria ou esvaziaria a resposta (limites.ts).
+        output_config: { effort: LIMITES.esforcoRaciocinio },
         system: p.formato === "json" ? p.sistema + INSTRUCAO_JSON : p.sistema,
         messages: p.mensagens.map((m) => ({ role: m.papel, content: m.texto })),
       });
-      const r = await transporte({ url: `${api}/v1/messages`, headers: { "x-api-key": p.chave, "anthropic-version": "2023-06-01" }, corpo, signal: p.signal });
+      const r = await transporte({ url: `${api}/v1/messages`, headers: { "x-api-key": p.chave, "anthropic-version": "2026-10-21" }, corpo, signal: p.signal });
       if (r.status < 200 || r.status >= 300) throw erroDoStatus(r.status);
       const j = lerJson(r.corpo);
       const blocos = Array.isArray(j.content) ? (j.content as { type?: unknown; text?: unknown }[]) : [];
@@ -115,6 +117,8 @@ export function adaptadorOpenAi(transporte: TransporteIa = transporteFetch): Ada
       const corpo = JSON.stringify({
         model: p.modelo,
         max_completion_tokens: p.maxTokensSaida,
+        // Esforço baixo pelo mesmo motivo; o gpt-6.2-sol recusa "none" (limites.ts).
+        reasoning_effort: LIMITES.esforcoRaciocinio,
         messages: [{ role: "system", content: p.formato === "json" ? p.sistema + INSTRUCAO_JSON : p.sistema }, ...p.mensagens.map((m) => ({ role: m.papel, content: m.texto }))],
         ...(p.formato === "json" ? { response_format: { type: "json_object" } } : {}),
       });

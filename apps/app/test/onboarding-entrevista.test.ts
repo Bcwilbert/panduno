@@ -8,7 +8,7 @@ import { encerrarCentro } from "../src/worker/centro";
 import { encerrarTodosOsPools } from "../src/lib/tenant/pool";
 import { aceitarConvite } from "../src/lib/convites";
 import { filaDoSimulado, recebidosPeloSimulado } from "../src/lib/ia/adaptadores";
-import { enviarMensagem, estadoDaConversa, lerDossie, listarMensagens, MENSAGEM_MAX_TITULAR, registrarCiencia } from "../src/lib/onboarding/conversa";
+import { enviarMensagem, estadoDaConversa, lerDossie, listarMensagens, MENSAGEM_MAX_TITULAR, registrarCiencia, retomadaParaMostrar } from "../src/lib/onboarding/conversa";
 import { LIMITE_TURNOS } from "../src/lib/onboarding/dossie";
 import { VERSAO_ROTEIRO } from "../src/lib/onboarding/regras";
 import { cifrarChaveIa } from "../../admin/src/lib/ia/cripto";
@@ -163,4 +163,34 @@ test("B8: a mensagem no limite da tela passa (com o marcador M<n> cabendo nos 2.
   for (let i = 0; i < 10; i++) assert.ok((await enviarMensagem(l.ctx, `curta ${i}`, randomUUID())).ok);
   assert.ok((await enviarMensagem(l.ctx, "b".repeat(MENSAGEM_MAX_TITULAR), randomUUID())).ok, "a 12ª mensagem, com marcador de 5 caracteres, também cabe");
   assert.deepEqual(await enviarMensagem(l.ctx, "c".repeat(MENSAGEM_MAX_TITULAR + 1), randomUUID()), { ok: false, motivo: "grande" });
+});
+
+test("09: nada grava ao abrir a tela: seis aberturas juntas mostram a mesma retomada (\"paramos na…\") e a resposta grava uma só", opt, async () => {
+  const l = await loja("RetomadaUma");
+  responde("Anotei. Aí na loja tem abertura de caixa?", [{ item: "tipo_operacao", valor: "doceria", mensagem: "M1", trecho: "Somos uma doceria" }]);
+  assert.ok((await enviarMensagem(l.ctx, "Somos uma doceria.", randomUUID())).ok);
+  await l.ctx.db.$executeRaw`UPDATE "OnboardingMensagem" SET "criadoEm" = "criadoEm" - interval '3 hours'`;
+  const antes = await l.ctx.db.onboardingMensagem.count();
+  const falas = await Promise.all(Array.from({ length: 6 }, () => retomadaParaMostrar(l.ctx)));
+  assert.equal(new Set(falas).size, 1);
+  assert.match(falas[0]!, /^Que bom te ver de novo\. Da última vez paramos na operação\./);
+  assert.equal(await l.ctx.db.onboardingMensagem.count(), antes, "abrir a tela não grava");
+  responde("Certo.", [{ item: "tem_caixa", valor: "sim", mensagem: "M2", trecho: "Tem sim" }]);
+  assert.ok((await enviarMensagem(l.ctx, "Tem sim.", randomUUID())).ok);
+  const ms = await listarMensagens(l.ctx);
+  assert.equal(ms.filter((m) => m.retomada).length, 1, "uma fala de retomada só");
+  const i = ms.findIndex((m) => m.retomada);
+  assert.equal(ms[i + 1].autor, "TITULAR", "a retomada fica antes da resposta");
+  assert.equal(await retomadaParaMostrar(l.ctx), null, "voltou a conversar: não é mais retomada");
+});
+
+test("09: fato recusado fica registrado só com o item e o motivo, sem texto", opt, async () => {
+  const l = await loja("Recusas");
+  responde("Anotei.", [{ item: "tipo_operacao", valor: "pizzaria de luxo", mensagem: "M1", trecho: "Somos uma doceria" }, { item: "inventado", valor: "x", mensagem: "M1", trecho: "Somos" }]);
+  assert.ok((await enviarMensagem(l.ctx, "Somos uma doceria.", randomUUID())).ok);
+  const a = await l.ctx.db.auditTrail.findFirstOrThrow({ where: { acao: "onboarding.fatos_recusados" }, orderBy: { em: "desc" } });
+  const detalhe = a.detalhe as { fornecedor: string; recusas: { item: string; motivo: string }[] };
+  assert.deepEqual(detalhe.recusas, [{ item: "tipo_operacao", motivo: "valor_sem_apoio" }, { item: "desconhecido", motivo: "item_desconhecido" }]);
+  assert.ok(detalhe.fornecedor);
+  assert.doesNotMatch(JSON.stringify(a.detalhe), /pizzaria|doceria|inventado/);
 });

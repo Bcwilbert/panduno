@@ -31,10 +31,10 @@ test("retrato: valor, não informado e mudança a confirmar; parcial quando há 
 test("C1: o resumo do código afirma só fatos confirmados e escreve as lacunas", () => {
   const linhas = resumoFiel({ ...d, chegada_equipe: { item: "chegada_equipe", valor: "às 16h", situacao: "INFORMADO", mensagemId: "m2", trecho: "às 16h" } });
   const texto = linhas.join(" ");
-  assert.ok(linhas.length >= 3 && linhas.length <= 6);
-  assert.match(texto, /uma doceria/);
-  assert.match(texto, /de terça a domingo, das 9h às 19h/);
-  assert.match(texto, /A chegada da equipe não foi informada/, "fato só informado (não confirmado) não entra");
+  assert.equal(linhas.length, 5);
+  assert.equal(linhas[0], "Tipo de loja: uma doceria");
+  assert.equal(linhas[1], "Atendimento: de terça a domingo, das 9h às 19h");
+  assert.equal(linhas[2], "Chegada da equipe: não informada", "fato só informado (não confirmado) não entra");
   assert.ok(!texto.includes("16h"));
 });
 
@@ -76,4 +76,28 @@ test("C1 (estrito): outro alfabeto, dígito de largura total, linha vazia de pal
     assert.equal(resumoDaIaEhFiel([ok, l], d), false, l);
   }
   assert.equal(resumoDaIaEhFiel([ok, "O horário de atendimento não foi informado."], d), true);
+});
+
+test("09: resumo do código no formato \"rótulo: valor\" com valores curtos e faltas escritas (especificação A4)", () => {
+  const c = (item: string, valor: string) => ({ item, valor, situacao: "CONFIRMADO", mensagemId: "m1", trecho: valor });
+  const cheio = {
+    tipo_operacao: c("tipo_operacao", "doceria"), dias_funcionamento: c("dias_funcionamento", "terça a domingo"), horario_atendimento: c("horario_atendimento", "9h às 19h"),
+    chegada_equipe: c("chegada_equipe", "7h"), primeira_atividade: c("primeira_atividade", "acender o forno"), horario_abertura_caixa: c("horario_abertura_caixa", "9h30"),
+    funcao_caixa: c("funcao_caixa", "gerente"), praca_caixa: c("praca_caixa", "balcão"), pico: c("pico", "12h às 14h"),
+  } as Parameters<typeof resumoFiel>[0];
+  assert.deepEqual(resumoFiel(cheio), [
+    "Tipo de loja: doceria",
+    "Atendimento: terça a domingo, 9h às 19h",
+    "Chegada da equipe: 7h; primeira tarefa: acender o forno",
+    "Abertura do caixa: 9h30; quem abre: gerente; praça: balcão",
+    "Movimento forte: 12h às 14h",
+  ]);
+  assert.deepEqual(resumoFiel({ dias_funcionamento: c("dias_funcionamento", "terça a domingo"), primeira_atividade: c("primeira_atividade", "acender o forno"), funcao_caixa: c("funcao_caixa", "gerente") } as Parameters<typeof resumoFiel>[0]), [
+    "Tipo de loja: não informado",
+    "Atendimento: terça a domingo; horário não informado",
+    "Chegada da equipe: horário não informado; primeira tarefa: acender o forno",
+    "Abertura do caixa: horário não informado; quem abre: gerente; praça: não informada",
+    "Movimento forte: não informado",
+  ]);
+  assert.deepEqual(resumoFiel({}), ["Tipo de loja: não informado", "Atendimento: não informado", "Chegada da equipe: não informada", "Abertura do caixa: não informada", "Movimento forte: não informado"]);
 });

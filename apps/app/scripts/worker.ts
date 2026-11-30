@@ -1,6 +1,7 @@
 // Worker do produto: consome os ProvisioningJob do Center e esvazia a outbox de e-mails.
 // Uso: npm run worker   (precisa de CENTER_DATABASE_URL, ADMIN_DATABASE_URL, IDENTITY_DATABASE_URL e das chaves)
 import "dotenv/config";
+import { avisoDoSimulado } from "../src/lib/ia/aviso-simulado";
 import { enviarPendentes } from "../src/worker/emails";
 import { atualizarLojasDefasadas } from "../src/worker/atualizar-lojas";
 import { materializarTodasAsLojas } from "../src/worker/turnos";
@@ -25,6 +26,8 @@ const dorme = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
   console.log(`[worker] ${idDoWorker} no ar`);
+  const avisoSimulado = avisoDoSimulado();
+  if (avisoSimulado) console.warn(avisoSimulado);
   while (!parar) {
     try {
       const r = await processarProximo();

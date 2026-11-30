@@ -64,7 +64,7 @@ export function sistemaDaConversa(d: Dossie = {}, passo: Passo = { tipo: "pergun
     "",
     `Agora: ${instrucaoDoPasso(passo, corrigindo)}`,
     "",
-    "As mensagens do titular vêm marcadas como M1, M2, ... Para cada fato que o titular contou e que ainda não está confirmado, informe o item, o valor curto, a mensagem (por exemplo M3) e o trecho copiado literalmente da mensagem que sustenta o fato. Sem trecho literal, não informe o fato. Se o titular disse que não sabe ou prefere não dizer o item perguntado, coloque o item em emAberto.",
+    "As mensagens do titular vêm marcadas como M1, M2, ... Para cada fato que o titular contou e que ainda não está confirmado, informe o item, o valor curto com as palavras do próprio titular (copiadas do trecho, sem trocar por sinônimo nem acrescentar nada), a mensagem (por exemplo M3) e o trecho copiado literalmente da mensagem que sustenta o fato. Sem trecho literal, não informe o fato. Se o titular disse que não sabe ou prefere não dizer o item perguntado, coloque o item em emAberto.",
     'Responda somente com um objeto JSON: {"resposta": "sua próxima fala ao titular", "fatos": [{"item": "...", "valor": "...", "mensagem": "M3", "trecho": "..."}], "emAberto": ["..."]}',
   ].join("\n");
 }
@@ -86,8 +86,8 @@ export const FALA_LIMITE = "Já conversamos bastante. Vou te mostrar o que enten
 export function falaDeRetomada(p: Passo): string {
   if (p.tipo === "perguntar") {
     const i = itemPorId(p.item)!;
-    return `Que bom te ver de novo. Da última vez paramos em ${ASSUNTOS.find((a) => a.id === i.assunto)!.nome.toLowerCase()}. ${i.pergunta}`;
+    return `Que bom te ver de novo. Da última vez paramos ${ASSUNTOS.find((a) => a.id === i.assunto)!.paramosNa}. ${i.pergunta}`;
   }
-  if (p.tipo === "conferir") return `Que bom te ver de novo. Da última vez paramos em ${ASSUNTOS.find((a) => a.id === p.assunto)!.nome.toLowerCase()}.`;
+  if (p.tipo === "conferir") return `Que bom te ver de novo. Da última vez paramos ${ASSUNTOS.find((a) => a.id === p.assunto)!.paramosNa}.`;
   return "Que bom te ver de novo. Já tenho o que preciso para te mostrar o retrato da loja.";
 }

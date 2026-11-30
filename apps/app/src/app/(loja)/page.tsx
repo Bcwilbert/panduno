@@ -9,7 +9,7 @@ import { IconeAlerta, IconeAssinatura, IconeChamados, IconeEquipamentos, IconePe
 import { IconeModulo } from "@/components/modulos";
 import { Pill } from "@/components/pill";
 import { BotaoSuporte } from "@/components/suporte";
-import { marcarApresentada, situacaoOnboarding } from "@/lib/onboarding/conversa";
+import { situacaoOnboarding } from "@/lib/onboarding/conversa";
 import { CartaoRetomada } from "@/components/onboarding";
 
 export const metadata = { title: "Início" };
@@ -73,10 +73,8 @@ export default async function InicioPage({ searchParams }: { searchParams: Promi
   // Conhecer a loja com o Panduno (onboarding-ia): na primeira passagem pelo Início, o titular elegível vê a
   // apresentação, uma vez só. Links diretos para os módulos não passam por aqui e nunca são desviados.
   const onboarding = await situacaoOnboarding(ctx);
-  if (onboarding.desviar) {
-    await marcarApresentada(ctx);
-    redirect("/conhecer-a-loja");
-  }
+  // Só redireciona: a apresentação conta como vista quando a tela do aviso aparece (ou com "Começar"/"Agora não").
+  if (onboarding.desviar) redirect("/conhecer-a-loja");
 
   const { aviso } = await searchParams;
   const cartoes = cartoesDeModulos(ctx.ator, contratados);

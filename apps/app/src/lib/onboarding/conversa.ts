@@ -75,7 +75,8 @@ export async function situacaoOnboarding(ctx: ContextoLoja): Promise<SituacaoOnb
     fornecedorAtual,
     cienciaOk: cienciaValida(ciencia, fornecedorAtual),
     mudancaDoAviso: mudancaDoAviso(ciencia, fornecedorAtual),
-    desviar: desviarNoInicio(eleg, estado, apresentadaEm),
+    // Sem a configuração do Center, nada de desvio: a conversa estaria pausada (o piloto roda só com ela).
+    desviar: desviarNoInicio(eleg, estado, apresentadaEm) && !!fornecedorAtual,
     cartaoNoInicio: mostrarCartaoNoInicio(eleg, estado, apresentadaEm),
   };
 }
@@ -87,9 +88,13 @@ export async function exigirTitularElegivel(ctx: ContextoLoja): Promise<Situacao
 }
 
 // O Início desviou para a apresentação: não desvia de novo, mesmo se o titular sair sem decidir.
+// A apresentação conta como vista só quando a tela do aviso chegou ao navegador (a tela chama isto depois de aparecer)
+// ou quando o titular escolhe "Começar" ou "Agora não". O Início só redireciona: marcar ali, antes do redirecionamento,
+// deixava o refresh() do login refazer o Início sem o desvio (achado da revisão do 05). Grava a primeira vez só.
 export async function marcarApresentada(ctx: ContextoLoja) {
   await exigirTitularElegivel(ctx);
-  await ctx.db.onboardingConversa.upsert({ where: { id: ID }, create: { id: ID, estado: "PENDENTE", apresentadaEm: new Date() }, update: { apresentadaEm: new Date() } });
+  await ctx.db.onboardingConversa.upsert({ where: { id: ID }, create: { id: ID, estado: "PENDENTE", apresentadaEm: new Date() }, update: {} });
+  await ctx.db.onboardingConversa.updateMany({ where: { id: ID, apresentadaEm: null }, data: { apresentadaEm: new Date() } });
 }
 
 // "Agora não": volta aos módulos, sem nenhuma chamada. A conversa fica disponível pelo cartão do Início.
@@ -110,6 +115,7 @@ export async function registrarCiencia(ctx: ContextoLoja) {
       create: { id: ID, estado: "EM_ANDAMENTO", apresentadaEm: agora, versaoAviso: VERSAO_AVISO, cienciaFornecedor: fornecedor, cienciaEm: agora, cienciaPor: ctx.ator.identityId },
       update: {
         estado: s.estado === "PENDENTE" || s.estado === "DISPENSADO" ? "EM_ANDAMENTO" : s.estado,
+        apresentadaEm: s.apresentadaEm ?? agora,
         versaoAviso: VERSAO_AVISO,
         cienciaFornecedor: fornecedor,
         cienciaEm: agora,
@@ -131,7 +137,8 @@ export async function registrarCiencia(ctx: ContextoLoja) {
 // chave: a chave do turno da mensagem do titular (aleatória, gerada pela própria tela), para reenviar a que ficou sem resposta.
 // liberaEmSegundos: só na mensagem do titular com o turno esgotado; quanto falta para uma nova tentativa ser aceita
 // (0 = já pode). Calculado com a hora do banco.
-export type MensagemTela = { id: string; autor: "TITULAR" | "PANDUNO"; texto: string; criadoEm: string; respondida: boolean; chave: string | null; liberaEmSegundos: number | null };
+// retomada: a fala de "Que bom te ver de novo" (a tela põe o separador "Hoje, você voltou" antes dela).
+export type MensagemTela = { id: string; autor: "TITULAR" | "PANDUNO"; texto: string; criadoEm: string; respondida: boolean; chave: string | null; liberaEmSegundos: number | null; retomada: boolean };
 
 // Turnos esgotados e parados (nenhuma tentativa em curso), com o tempo que falta para liberar, pela hora do banco: a hora
 // gravada pelo now() do banco nunca é comparada com o relógio do Node (o fuso do banco não muda o resultado).
@@ -149,9 +156,12 @@ export async function listarMensagens(ctx: ContextoLoja): Promise<MensagemTela[]
   await exigirTitularElegivel(ctx);
   const [ms, parados] = await Promise.all([ctx.db.onboardingMensagem.findMany({ orderBy: [{ criadoEm: "asc" }, { id: "asc" }] }), esgotados(ctx.db)]);
   const respondidas = new Set(ms.map((m) => m.respostaDe).filter(Boolean));
+  const doPanduno = new Set(ms.filter((m) => m.autor === "PANDUNO").map((m) => m.id));
   return ms.map((m) => {
     const respondida = m.autor !== "TITULAR" || respondidas.has(m.id);
-    return { id: m.id, autor: m.autor as "TITULAR" | "PANDUNO", texto: m.texto, criadoEm: m.criadoEm.toISOString(), respondida, chave: m.chaveTurno, liberaEmSegundos: respondida ? null : (parados.get(m.id) ?? null) };
+    // A retomada gravada responde à última fala do Panduno de antes da pausa.
+    const retomada = m.autor === "PANDUNO" && !!m.respostaDe && doPanduno.has(m.respostaDe);
+    return { id: m.id, autor: m.autor as "TITULAR" | "PANDUNO", texto: m.texto, criadoEm: m.criadoEm.toISOString(), respondida, chave: m.chaveTurno, liberaEmSegundos: respondida ? null : (parados.get(m.id) ?? null), retomada };
   });
 }
 
@@ -191,7 +201,7 @@ export function historicoParaIa(ms: { autor: string; texto: string }[]): Mensage
 
 export type ResultadoEnvio =
   | { ok: true }
-  | { ok: false; motivo: "vazia" | "grande" | "ciencia" | "pausada" | "demora" | "falhou" | "em_andamento" | "limite" }
+  | { ok: false; motivo: "vazia" | "grande" | "ciencia" | "pausada" | "demora" | "falhou" | "em_andamento" | "limite" | "concluida" }
   | { ok: false; motivo: "tentativas_esgotadas"; liberaEmSegundos: number };
 
 export async function lerDossie(db: ContextoLoja["db"]): Promise<Dossie> {
@@ -255,6 +265,8 @@ async function gravarFatos(db: ContextoLoja["db"], fatos: Fato[]) {
 // voltou gravam a mensagem uma vez e geram no máximo uma resposta.
 export async function enviarMensagem(ctx: ContextoLoja, textoBruto: string, chaveTurno: string): Promise<ResultadoEnvio> {
   const s = await exigirTitularElegivel(ctx);
+  // Concluída: a conversa fechou e o excedente foi apagado (aviso A0). Nada é gravado, nem por turno repetido ou aba antiga.
+  if (s.estado === "CONCLUIDO") return { ok: false, motivo: "concluida" };
   // Sem nenhuma ciência ainda, nada é gravado (a conversa nem começou).
   if (!s.cienciaOk && !s.mudancaDoAviso) return { ok: false, motivo: "ciencia" };
   if (!/^[A-Za-z0-9-]{8,64}$/.test(chaveTurno)) return { ok: false, motivo: "falhou" };
@@ -269,6 +281,8 @@ export async function enviarMensagem(ctx: ContextoLoja, textoBruto: string, chav
   if (!msg) {
     // Limite de turnos por levantamento (B8): a mensagem que passaria do limite não é gravada nem enviada.
     if ((await ctx.db.onboardingMensagem.count({ where: { autor: "TITULAR" } })) >= LIMITE_TURNOS) return { ok: false, motivo: "limite" };
+    // Voltou depois de horas: a fala de retomada que a tela mostrou é gravada agora, antes da resposta (uma vez só).
+    await gravarRetomadaSeDevida(ctx.db, new Date());
     try {
       msg = await ctx.db.onboardingMensagem.create({ data: { autor: "TITULAR", texto, identityId: ctx.ator.identityId, chaveTurno } });
     } catch (e) {
@@ -340,7 +354,12 @@ export async function enviarMensagem(ctx: ContextoLoja, textoBruto: string, chav
 
     // O código decide o que vale: só fatos com trecho literal da mensagem citada e do assunto certo.
     const propostas = r.dados.fatos.map((f) => ({ item: f.item, valor: f.valor, mensagemId: rotulo.get(f.mensagem.trim().toUpperCase()) ?? "", trecho: f.trecho }));
-    const { aceitos } = conferirFatos(propostas, doTitular, dossieAntes, { itemPerguntado: conversa.itemEmPergunta, ultimaMensagemId: msg.id });
+    const { aceitos, recusados } = conferirFatos(propostas, doTitular, dossieAntes, { itemPerguntado: conversa.itemEmPergunta, ultimaMensagemId: msg.id });
+    // Fatos recusados ficam registrados só com o item e o motivo, sem texto, para medir a taxa por fornecedor.
+    if (recusados.length > 0) {
+      const recusas = recusados.map((x) => ({ item: itemPorId(x.item) ? x.item : "desconhecido", motivo: x.motivo }));
+      await ctx.db.auditTrail.create({ data: { atorId: ctx.ator.identityId, acao: "onboarding.fatos_recusados", entidade: "onboarding", detalhe: { fornecedor: r.fornecedor, modelo: r.modelo, recusas } } }).catch(() => undefined);
+    }
     await gravarFatos(ctx.db, aceitos);
     const itemPerguntado = conversa.itemEmPergunta;
     if (itemPerguntado && r.dados.emAberto.includes(itemPerguntado) && !aceitos.some((f) => f.item === itemPerguntado) && dossieAntes[itemPerguntado as ItemId]?.situacao !== "CONFIRMADO") {
@@ -374,13 +393,32 @@ export async function enviarMensagem(ctx: ContextoLoja, textoBruto: string, chav
 // Retomada (A1): quem volta depois de um tempo vê a fala de retomada do guia de voz, com a próxima pergunta. Texto fixo,
 // sem chamada; uma vez por volta.
 export const RETOMADA_DEPOIS_MS = 2 * 60 * 60_000;
-export async function prepararRetomada(ctx: ContextoLoja, agora: Date = new Date()) {
+// A retomada só é calculada ao abrir a tela (nada grava na renderização: seis aberturas juntas não geram seis falas).
+// Ela é gravada uma vez, quando o titular responde (gravarRetomadaSeDevida, dentro do enviarMensagem).
+async function retomadaDevida(db: ContextoLoja["db"], agora: Date) {
+  const ultima = await db.onboardingMensagem.findFirst({ orderBy: [{ criadoEm: "desc" }, { id: "desc" }] });
+  if (!ultima || ultima.autor !== "PANDUNO" || agora.getTime() - ultima.criadoEm.getTime() < RETOMADA_DEPOIS_MS) return null;
+  const passo = proximoPasso(await lerDossie(db));
+  if (passo.tipo === "fim") return null;
+  return { ultima, passo, texto: falaDeRetomada(passo) };
+}
+
+// A fala de retomada que a tela mostra agora, sem gravar nada. null = não é retomada.
+export async function retomadaParaMostrar(ctx: ContextoLoja, agora: Date = new Date()): Promise<string | null> {
   await exigirTitularElegivel(ctx);
-  const ultima = await ctx.db.onboardingMensagem.findFirst({ orderBy: [{ criadoEm: "desc" }, { id: "desc" }] });
-  if (!ultima || ultima.autor !== "PANDUNO" || agora.getTime() - ultima.criadoEm.getTime() < RETOMADA_DEPOIS_MS) return;
-  const d = await lerDossie(ctx.db);
-  const passo = proximoPasso(d);
-  if (passo.tipo === "fim") return;
-  await ctx.db.onboardingMensagem.create({ data: { autor: "PANDUNO", texto: falaDeRetomada(passo) } });
-  await ctx.db.onboardingConversa.update({ where: { id: ID }, data: { itemEmPergunta: passo.tipo === "perguntar" ? passo.item : null, blocoEmConferencia: passo.tipo === "conferir" ? passo.assunto : null } });
+  return (await retomadaDevida(ctx.db, agora))?.texto ?? null;
+}
+
+// Grava a fala de retomada antes da resposta do titular. "respostaDe" (único) aponta para a última fala de antes da
+// pausa, então duas abas ou um reenvio nunca gravam duas retomadas.
+async function gravarRetomadaSeDevida(db: ContextoLoja["db"], agora: Date) {
+  const r = await retomadaDevida(db, agora);
+  if (!r) return;
+  try {
+    await db.onboardingMensagem.create({ data: { autor: "PANDUNO", texto: r.texto, respostaDe: r.ultima.id, criadoEm: new Date(agora.getTime() - 1) } });
+  } catch (e) {
+    if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
+    return;
+  }
+  await db.onboardingConversa.update({ where: { id: ID }, data: { itemEmPergunta: r.passo.tipo === "perguntar" ? r.passo.item : null, blocoEmConferencia: r.passo.tipo === "conferir" ? r.passo.assunto : null } });
 }

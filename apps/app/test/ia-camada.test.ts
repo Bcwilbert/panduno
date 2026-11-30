@@ -23,6 +23,7 @@ import { custoMicro, diaEmSaoPaulo, estimarCustoMicro, mesEmSaoPaulo } from "../
 import { LIMITES } from "../src/lib/ia/limites";
 import { FORNECEDORES, PRECOS_FONTE } from "../src/lib/ia/catalogo";
 import { registrarErro } from "../src/lib/log";
+import { avisoDoSimulado } from "../src/lib/ia/aviso-simulado";
 
 const RAIZ_APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CANARIO = "CANARIO-camada-" + "w".repeat(24);
@@ -116,6 +117,8 @@ test("Anthropic: endereço fixo, chave no cabeçalho, roteiro em system e pedido
   assert.equal(r.headers["x-api-key"], CANARIO);
   const corpo = JSON.parse(r.corpo);
   assert.equal(corpo.max_tokens, LIMITES.saidaMaxTokens);
+  assert.deepEqual(corpo.output_config, { effort: "low" }, "esforço baixo: o raciocínio conta em max_tokens");
+  assert.equal(r.headers["anthropic-version"], "2026-10-21");
   assert.match(corpo.system, /JSON/);
   assert.deepEqual(corpo.messages, [{ role: "user", content: "Oi, somos uma padaria." }]);
 });
@@ -128,6 +131,7 @@ test("OpenAI: endereço fixo, chave no cabeçalho, roteiro como mensagem de sist
   assert.equal(r.headers.authorization, `Bearer ${CANARIO}`);
   const corpo = JSON.parse(r.corpo);
   assert.equal(corpo.max_completion_tokens, LIMITES.saidaMaxTokens);
+  assert.equal(corpo.reasoning_effort, "low", "esforço baixo, nunca \"none\" (o gpt-6.2-sol recusa)");
   assert.equal(corpo.messages[0].role, "system");
   assert.deepEqual(corpo.response_format, { type: "json_object" });
 });
@@ -222,4 +226,11 @@ test("simulado do ensaio de telas: um passo por chamada, tirado do arquivo; a fa
   } finally {
     await rm(pasta, { recursive: true, force: true });
   }
+});
+
+test("09: com o simulado ligado, app e worker avisam no log ao subir; desligado, nada", () => {
+  assert.equal(avisoDoSimulado({}), null);
+  assert.equal(avisoDoSimulado({ IA_FORNECEDOR_SIMULADO: "desligado" }), null);
+  assert.match(avisoDoSimulado({ IA_FORNECEDOR_SIMULADO: "ligado" })!, /SIMULADO ligado.*Nunca ligue em produção/);
+  assert.match(avisoDoSimulado({ IA_FORNECEDOR_SIMULADO: "ligado", IA_SIMULADO_ROTEIRO: "/tmp/x" })!, /IA_SIMULADO_ROTEIRO/);
 });

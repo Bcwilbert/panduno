@@ -52,7 +52,7 @@ test("B9 e C4: sem confirmação não há resultado; depois, consultar e reabrir
     ["chegada_equipe", "às 16h"], ["primeira_atividade", "a produção"], ["funcao_caixa", "gerente"], ["praca_caixa", "Caixa"],
     ["horario_abertura_caixa", "às 17h45"], ["pico", "das 19h às 21h"],
   ];
-  for (const [item, valor] of fatos) await ctx.db.onboardingFato.create({ data: { item, valor, situacao: "INFORMADO", mensagemId: "m1", trecho: valor } });
+  for (const [item, valor] of fatos) await ctx.db.onboardingFato.create({ data: { item, valor, situacao: "CONFIRMADO", mensagemId: "m1", trecho: valor } });
 
   assert.equal(await obterResultado(ctx), null, "antes da confirmação explícita, nada de pontos nem sugestão");
   assert.equal(await temResultado(ctx), false);

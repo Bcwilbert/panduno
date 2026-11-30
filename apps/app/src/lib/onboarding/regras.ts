@@ -4,9 +4,11 @@ import { fornecedorPorId } from "@/lib/ia/catalogo";
 
 // Versão do aviso mostrado antes da conversa (texto da fatia A, confirmado pelo CMO em 2026-11-30).
 // Mudou o texto = nova versão = o titular lê de novo antes do próximo envio.
-export const VERSAO_AVISO = "fatia-a-2026-11-30";
+// "-d3": item 3 novo e item "Corrigir" (critério D3 do ticket 09). Quem deu ciência na versão anterior lê de novo.
+export const VERSAO_AVISO = "fatia-a-2026-11-30-d3";
 // Versão do roteiro que vai junto de cada chamada (fica no uso, para o QA reproduzir).
-export const VERSAO_ROTEIRO = "onboarding-06-v1";
+// 09: o valor do fato pede as palavras do próprio titular.
+export const VERSAO_ROTEIRO = "onboarding-09-v1";
 
 export type EstadoOnboarding = "PENDENTE" | "EM_ANDAMENTO" | "CONCLUIDO" | "DISPENSADO";
 

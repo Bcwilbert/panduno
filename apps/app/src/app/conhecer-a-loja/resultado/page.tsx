@@ -30,7 +30,7 @@ export default async function ResultadoPage() {
         <section className="bb-cartao" aria-labelledby="t-loja">
           <h2 id="t-loja" className="mb-2 font-titulo text-[22px] font-medium leading-7">Como a sua loja funciona</h2>
           <ul className="flex list-disc flex-col gap-1 pl-5">
-            {r.resumo.map((l, i) => <li key={i}>{l}</li>)}
+            {r.resumo.map((l, i) => <li key={i}><LinhaDoResumo linha={l} /></li>)}
           </ul>
           <Link href="/conhecer-a-loja/retrato" className="bb-btn bb-btn-terciario bb-btn-aux mt-2 -ml-3">Corrigir o retrato</Link>
         </section>
@@ -57,6 +57,20 @@ export default async function ResultadoPage() {
         <Link href="/checklists" className="bb-btn bb-btn-principal self-start">Ir para os checklists</Link>
       </main>
     </div>
+  );
+}
+
+// "rótulo: valor" (especificação A4): rótulo em 600, valor em 400, "não informado" sempre escrito em Espresso 600 e
+// horários com algarismos de largura fixa. Linha sem dois-pontos (resumo antigo) sai como veio.
+function LinhaDoResumo({ linha }: { linha: string }) {
+  const i = linha.indexOf(": ");
+  if (i < 0) return <>{linha}</>;
+  const partes = linha.slice(i + 2).split(/(n[ãa]o informad[oa]s?)/);
+  return (
+    <span className="tabular-nums">
+      <span className="font-semibold">{linha.slice(0, i + 1)}</span>{" "}
+      {partes.map((p, k) => (/^n[ãa]o informad/.test(p) ? <span key={k} className="text-suave">{p}</span> : <span key={k}>{p}</span>))}
+    </span>
   );
 }
 
