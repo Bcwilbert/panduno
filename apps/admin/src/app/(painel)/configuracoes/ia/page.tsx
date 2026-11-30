@@ -1,6 +1,7 @@
 import { exigirAcesso } from "@/lib/sessao";
 import { fornecedorPorId, modeloDe } from "@/lib/ia/catalogo";
 import { historicoIa, situacaoIa } from "@/lib/ia/config";
+import { simuladoLigado } from "@/lib/ia/teste-conexao";
 import { CAMPO_CHAVE, dolaresParaCampo } from "@/lib/ia/regras";
 import { diaEHora, legendaDoTeste, momentoDoTeste } from "@/lib/ia/textos";
 import { IconeChave } from "@/components/icones";
@@ -22,6 +23,8 @@ export default async function IaPage({ searchParams }: { searchParams: Promise<{
 
   const dados: DadosPagina = {
     cifraOk: s.cifraOk,
+    chaveIlegivel: s.chaveIlegivel,
+    simulado: simuladoLigado(),
     salvo: {
       ligada: s.ligada,
       fornecedor: s.fornecedor,

@@ -45,8 +45,11 @@ export async function testarFornecedor(
     estourou = true;
     controle.abort();
   }, limite);
+  // O relógio também corre por fora: um transporte que ignora o sinal, ou responde depois do limite, vira "demora".
+  const prazo = new Promise<never>((_, rejeitar) => controle.signal.addEventListener("abort", () => rejeitar(new Error("demora")), { once: true }));
   try {
-    const { status } = await (opcoes.transporte ?? transporteSimuladoOuFetch())({ ...req, signal: controle.signal });
+    const { status } = await Promise.race([(opcoes.transporte ?? transporteSimuladoOuFetch())({ ...req, signal: controle.signal }), prazo]);
+    if (estourou) return "demora";
     return classificarStatus(status);
   } catch {
     // Qualquer falha de rede vira só o tipo; o objeto de erro (que pode trazer a requisição) não sai daqui.
@@ -69,6 +72,8 @@ export function transporteSimulado(): Transporte {
   };
 }
 
+export const simuladoLigado = () => process.env.IA_FORNECEDOR_SIMULADO === "ligado";
+
 function transporteSimuladoOuFetch(): Transporte {
-  return process.env.IA_FORNECEDOR_SIMULADO === "ligado" ? transporteSimulado() : transporteFetch;
+  return simuladoLigado() ? transporteSimulado() : transporteFetch;
 }

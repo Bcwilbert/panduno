@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { podeEditar } from "@/lib/permissoes";
 import type { Sessao } from "@/lib/sessao";
 import { fornecedorPorId, type FornecedorId } from "./catalogo";
-import { cifraIaDisponivel, cifrarChaveIa, decifrarChaveIa } from "./cripto";
+import { chaveLegivel, cifraIaDisponivel, cifrarChaveIa, decifrarChaveIa } from "./cripto";
 import { mudancasDaConfig, validarConfig, type ConfigAtual, type EntradaConfig, type LojaHabilitada, type Validacao } from "./regras";
 import { resultadoValido, testarFornecedor, type ResultadoTeste, type Transporte } from "./teste-conexao";
 
@@ -27,12 +27,14 @@ async function linha() {
   return prisma.aiConfig.findUnique({ where: { id: ID } });
 }
 
+// Chave que não abre (IA_ENCRYPTION_KEY trocada, texto corrompido ou par fornecedor/chave trocado) conta como ausente:
+// a tela pede para colar de novo, e salvar com o campo vazio não "mantém" uma chave inútil.
 function atualDe(c: Awaited<ReturnType<typeof linha>>): ConfigAtual {
   return {
     ligada: c?.ligada ?? false,
     fornecedor: c?.fornecedor ?? null,
     modelo: c?.modelo ?? null,
-    temChave: !!c?.chaveCifrada,
+    temChave: chaveLegivel(c?.chaveCifrada, c?.fornecedor),
     tetoLevantamentoCentavos: c?.tetoLevantamentoCentavos ?? null,
     tetoMensalCentavos: c?.tetoMensalCentavos ?? null,
     lojas: lerLojas(c?.lojas),
@@ -48,6 +50,8 @@ export async function lojasModelo(): Promise<{ tenantId: string; nome: string }[
 export type SituacaoIa = ConfigAtual & {
   cifraOk: boolean;
   chaveFim: string | null;
+  // Há uma chave salva, mas ela não abre: a tela avisa e pede para colar de novo.
+  chaveIlegivel: boolean;
   ultimoTeste: { em: Date; resultado: ResultadoTeste; por: string | null; fornecedor: string | null; modelo: string | null } | null;
   lojasModelo: { tenantId: string; nome: string; habilitadaDesde: string | null }[];
 };
@@ -61,7 +65,8 @@ export async function situacaoIa(s: Pick<Sessao, "role">): Promise<SituacaoIa> {
   return {
     ...atual,
     cifraOk: cifraIaDisponivel(),
-    chaveFim: c?.chaveCifrada ? (c.chaveFim ?? null) : null,
+    chaveFim: atual.temChave ? (c?.chaveFim ?? null) : null,
+    chaveIlegivel: cifraIaDisponivel() && !!c?.chaveCifrada && !atual.temChave,
     ultimoTeste:
       c?.ultimoTesteEm && resultadoValido(c.ultimoTesteResultado)
         ? { em: c.ultimoTesteEm, resultado: c.ultimoTesteResultado, por: c.ultimoTestePor, fornecedor: c.ultimoTesteFornecedor, modelo: c.ultimoTesteModelo }
@@ -81,13 +86,22 @@ export async function salvarConfigIa(s: Pick<Sessao, "id" | "name" | "role">, e:
   exigirOwner(s);
   if (!cifraIaDisponivel()) return { ok: false, erros: {}, geral: "sem_cifra" };
   const modelos = await lojasModelo();
-  const nomes = new Map(modelos.map((l) => [l.tenantId, l.nome]));
+  const habilitaveis = new Set(modelos.map((l) => l.tenantId));
   return prisma.$transaction(async (tx) => {
+    // Trava a linha antes de ler: duas gravações ao mesmo tempo passam uma depois da outra, e a segunda valida contra o
+    // que a primeira gravou (sem isso, uma aba antiga podia gravar o fornecedor antigo com a chave nova).
+    await tx.$executeRaw`INSERT INTO "AiConfig" (id, "atualizadoEm") VALUES (${ID}, now()) ON CONFLICT (id) DO NOTHING`;
+    await tx.$queryRaw`SELECT id FROM "AiConfig" WHERE id = ${ID} FOR UPDATE`;
     const c = await tx.aiConfig.findUnique({ where: { id: ID } });
     const atual = atualDe(c);
-    const v = validarConfig(atual, e, new Set(nomes.keys()), agora);
+    const v = validarConfig(atual, e, habilitaveis, agora);
     if (!v.ok) return v;
     const n = v.nova;
+    // Nome de toda loja citada, inclusive a que deixou de ser modelo (o histórico mostra o nome, não o id).
+    const citadas = [...new Set([...atual.lojas.map((l) => l.tenantId), ...n.lojas.map((l) => l.tenantId)])];
+    const nomes = new Map(
+      (await tx.tenantRegistry.findMany({ where: { id: { in: citadas } }, select: { id: true, client: { select: { nome: true } } } })).map((l) => [l.id, l.client.nome]),
+    );
     const mudancas = mudancasDaConfig(atual, n, (id) => nomes.get(id) ?? id);
     // Teste antigo não vale para outra chave, outro fornecedor ou outro modelo.
     const zeraTeste = !!n.chaveNova || n.fornecedor !== atual.fornecedor || n.modelo !== atual.modelo;
@@ -98,7 +112,8 @@ export async function salvarConfigIa(s: Pick<Sessao, "id" | "name" | "role">, e:
       tetoLevantamentoCentavos: n.tetoLevantamentoCentavos,
       tetoMensalCentavos: n.tetoMensalCentavos,
       lojas: n.lojas,
-      ...(n.chaveNova ? { chaveCifrada: cifrarChaveIa(n.chaveNova), chaveFim: n.chaveNova.slice(-4) } : {}),
+      // A chave é cifrada amarrada ao fornecedor (AAD): o par só abre junto.
+      ...(n.chaveNova ? { chaveCifrada: cifrarChaveIa(n.chaveNova, n.fornecedor), chaveFim: n.chaveNova.slice(-4) } : {}),
       ...(zeraTeste ? { ultimoTesteEm: null, ultimoTesteResultado: null, ultimoTestePor: null, ultimoTesteFornecedor: null, ultimoTesteModelo: null } : {}),
     };
     await tx.aiConfig.upsert({ where: { id: ID }, create: { id: ID, ...dados }, update: dados });
@@ -113,7 +128,7 @@ export async function salvarConfigIa(s: Pick<Sessao, "id" | "name" | "role">, e:
 
 export type ResultadoTesteIa =
   | { ok: true; resultado: ResultadoTeste; em: Date; por: string; fornecedor: string; modelo: string }
-  | { ok: false; motivo: "sem_config" | "sem_cifra" };
+  | { ok: false; motivo: "sem_config" | "sem_cifra" | "chave_ilegivel" };
 
 // Testa só a configuração SALVA: a chave que vai ao fornecedor é a dele mesmo (fornecedor e chave mudam juntos no salvar).
 export async function testarConexaoIa(s: Pick<Sessao, "name" | "role">, opcoes: { transporte?: Transporte; tempoLimiteMs?: number } = {}): Promise<ResultadoTesteIa> {
@@ -124,9 +139,10 @@ export async function testarConexaoIa(s: Pick<Sessao, "name" | "role">, opcoes: 
   if (!c?.chaveCifrada || !f || !c.modelo) return { ok: false, motivo: "sem_config" };
   let chave: string;
   try {
-    chave = decifrarChaveIa(c.chaveCifrada);
+    // Abre só com o fornecedor salvo: chave de outro fornecedor não abre e nunca sai daqui.
+    chave = decifrarChaveIa(c.chaveCifrada, f.id);
   } catch {
-    return { ok: false, motivo: "sem_config" };
+    return { ok: false, motivo: "chave_ilegivel" };
   }
   const resultado = await testarFornecedor({ fornecedor: f.id as FornecedorId, modelo: c.modelo, chave }, opcoes);
   const em = new Date();

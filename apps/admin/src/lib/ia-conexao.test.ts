@@ -1,7 +1,7 @@
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { AAD_IA, cifraIaDisponivel, cifrarChaveIa, decifrarChaveIa } from "./ia/cripto";
+import { AAD_IA, chaveLegivel, cifraIaDisponivel, cifrarChaveIa, decifrarChaveIa } from "./ia/cripto";
 import { classificarStatus, montarRequisicao, testarFornecedor, transporteSimulado, type Requisicao, type Transporte } from "./ia/teste-conexao";
 import { TEXTO_RESULTADO } from "./ia/resultado-teste";
 
@@ -13,23 +13,43 @@ before(() => {
 
 test("cifra da chave: volta igual, não contém a chave e não abre com outra chave de cifra", () => {
   assert.equal(cifraIaDisponivel(), true);
-  const c = cifrarChaveIa(CANARIO);
+  const c = cifrarChaveIa(CANARIO, "anthropic");
   assert.match(c, /^ia1:/);
   assert.ok(!c.includes(CANARIO));
-  assert.equal(decifrarChaveIa(c), CANARIO);
-  assert.notEqual(cifrarChaveIa(CANARIO), c, "IV novo a cada vez");
+  assert.equal(decifrarChaveIa(c, "anthropic"), CANARIO);
+  assert.notEqual(cifrarChaveIa(CANARIO, "anthropic"), c, "IV novo a cada vez");
   const original = process.env.IA_ENCRYPTION_KEY;
   process.env.IA_ENCRYPTION_KEY = randomBytes(32).toString("base64");
-  assert.throws(() => decifrarChaveIa(c));
+  assert.throws(() => decifrarChaveIa(c, "anthropic"));
   process.env.IA_ENCRYPTION_KEY = original;
   assert.equal(AAD_IA, "panduno:ia:v1");
 });
 
 test("texto cifrado adulterado não abre (GCM com dados associados)", () => {
-  const [v, iv, tag, dados] = cifrarChaveIa(CANARIO).split(":");
+  const [v, iv, tag, dados] = cifrarChaveIa(CANARIO, "anthropic").split(":");
   const outro = Buffer.from(dados, "base64");
   outro[0] ^= 1;
-  assert.throws(() => decifrarChaveIa([v, iv, tag, outro.toString("base64")].join(":")));
+  assert.throws(() => decifrarChaveIa([v, iv, tag, outro.toString("base64")].join(":"), "anthropic"));
+  assert.throws(() => decifrarChaveIa([v, iv, tag, dados, "a-mais"].join(":"), "anthropic"), "exatamente 4 partes");
+});
+
+test("a chave fica amarrada ao fornecedor: guardada como de outro, não abre", () => {
+  const daOpenAi = cifrarChaveIa(CANARIO, "openai");
+  assert.equal(decifrarChaveIa(daOpenAi, "openai"), CANARIO);
+  assert.throws(() => decifrarChaveIa(daOpenAi, "anthropic"));
+  assert.equal(chaveLegivel(daOpenAi, "anthropic"), false);
+  assert.equal(chaveLegivel(daOpenAi, "openai"), true);
+});
+
+test("chave de cifra só zeros ou igual à da Stripe é recusada", () => {
+  const original = process.env.IA_ENCRYPTION_KEY;
+  process.env.IA_ENCRYPTION_KEY = Buffer.alloc(32).toString("base64");
+  assert.equal(cifraIaDisponivel(), false);
+  process.env.IA_ENCRYPTION_KEY = original;
+  process.env.SETTINGS_ENCRYPTION_KEY = original;
+  assert.equal(cifraIaDisponivel(), false);
+  delete process.env.SETTINGS_ENCRYPTION_KEY;
+  assert.equal(cifraIaDisponivel(), true);
 });
 
 test("sem IA_ENCRYPTION_KEY, a cifra se declara indisponível", () => {
@@ -76,6 +96,15 @@ test("simulado: sucesso, chave recusada, limite, erro e demora", async () => {
     assert.equal(g.recebidas.length, 1, "uma única chamada");
     assert.ok(!JSON.stringify(r).includes(CANARIO));
   }
+});
+
+test("tempo limite vale mesmo com transporte que ignora o sinal ou responde depois do prazo", async () => {
+  const ignora: Transporte = () => new Promise(() => undefined);
+  const inicio = Date.now();
+  assert.equal(await testarFornecedor({ fornecedor: "openai", modelo: "gpt-6-luna", chave: CANARIO }, { transporte: ignora, tempoLimiteMs: 40 }), "demora");
+  assert.ok(Date.now() - inicio < 1000);
+  const atrasado: Transporte = () => new Promise((r) => setTimeout(() => r({ status: 200 }), 120));
+  assert.equal(await testarFornecedor({ fornecedor: "openai", modelo: "gpt-6-luna", chave: CANARIO }, { transporte: atrasado, tempoLimiteMs: 40 }), "demora");
 });
 
 test("os textos dos cinco resultados não trazem corpo nem cabeçalho do fornecedor", () => {
