@@ -401,6 +401,26 @@ jobs:
             return null;
           }
 
+          // Para o log de uma falha: onde a página está e o que ela diz (só telas fictícias desta rodada).
+          async function diagnostico(page) {
+            try {
+              return await page.evaluate(() => {
+                const t = (el) => (el?.innerText ?? "").replace(/\s+/g, " ").trim().slice(0, 160);
+                const avisos = [...document.querySelectorAll('[role="alert"],[role="status"]')].map(t).filter(Boolean).slice(0, 3);
+                const titulo = t(document.querySelector("h1")) || t(document.querySelector("h2"));
+                return `em ${location.pathname}${titulo ? `, título "${titulo}"` : ""}${avisos.length ? `, avisos: ${avisos.map((a) => `"${a}"`).join("; ")}` : ""}`;
+              });
+            } catch {
+              return "sem diagnóstico da página";
+            }
+          }
+          // Clica com o alvo no meio da tela: no celular, barras fixas cobrem o que fica na borda.
+          async function clicar(alvo) {
+            await alvo.first().evaluate((el) => el.scrollIntoView({ block: "center" })).catch(() => {});
+            if (await alvo.first().isDisabled().catch(() => false)) throw new Error("o botão está desativado");
+            await alvo.first().click({ timeout: 15000 });
+          }
+
           async function ir(page, url) {
             const resposta = await page.goto(url, { waitUntil: "domcontentloaded" });
             if (resposta && resposta.status() >= 400) throw new Error(`${new URL(url).pathname} respondeu HTTP ${resposta.status()} (erro no lugar do estado)`);
@@ -441,7 +461,7 @@ jobs:
             await ir(page, base + "/login");
             await page.locator('input[name="email"]').fill(email);
             await page.locator('input[name="senha"]').fill(senha);
-            await page.getByRole("button", { name: "Entrar" }).click();
+            await clicar(page.getByRole("button", { name: "Entrar" }));
             await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: ESPERA_MS }).catch(() => {
               throw new Error("o login pela tela real não saiu da tela de login");
             });
@@ -465,7 +485,11 @@ jobs:
             await enquadrar(page, est.enquadramento, t.topoFixo);
             await dorme(transiente ? 100 : 300);
             await conferirDesvio();
-            for (const texto of est.textos) if (!(await naArea(page, texto))) throw new Error(`o texto "${texto}" ficou fora da área da captura`);
+            for (const texto of est.textos) {
+              if (await naArea(page, texto)) continue;
+              const b = await (await visivel(page, texto))?.boundingBox().catch(() => null);
+              throw new Error(`o texto "${texto}" ficou fora da área da captura${b ? ` (topo em ${Math.round(b.y)} px de ${t.h})` : ""}`);
+            }
             for (const texto of est.proibidos ?? []) if (await naArea(page, texto)) throw new Error(`texto que não pode aparecer está visível: "${texto}"`);
             if (t.w === 390) r.rolagemLateral = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
             const arquivo = join(SAIDA, `${nome}.png`);
@@ -490,8 +514,9 @@ jobs:
                 r.ok = true;
               } catch (e) {
                 r.motivo = String(e?.message ?? e).split("\n")[0].slice(0, 300);
+                r.onde = await diagnostico(page);
               }
-              console.log(`${r.ok ? "ok   " : "FALHA"} ${nome}${r.motivo ? `: ${r.motivo}` : ""}`);
+              console.log(`${r.ok ? "ok   " : "FALHA"} ${nome}${r.motivo ? `: ${r.motivo} (${r.onde})` : ""}`);
               resultados.push(r);
             }
             feitos.add(id);
@@ -535,7 +560,7 @@ jobs:
             if (o.todasAsLojas) for (const c of await page.locator('input[name="loja"]').all()) await c.setChecked(true, { force: true });
             if (o.tetoLevantamento) await page.locator("#tetoLevantamento").fill(o.tetoLevantamento);
             if (o.tetoMensal) await page.locator("#tetoMensal").fill(o.tetoMensal);
-            await page.getByRole("button", { name: "Salvar configuração" }).click();
+            await clicar(page.getByRole("button", { name: "Salvar configuração" }));
             await ate(async () => !!(await visivel(page, "Configuração salva")), ESPERA_MS, "o Center não confirmou o salvamento da configuração de IA");
           }
 
@@ -552,11 +577,11 @@ jobs:
           }
           async function enviar(page, texto, { esperar = true } = {}) {
             await page.getByPlaceholder("Escreva sua resposta").fill(texto);
-            await page.getByRole("button", { name: "Enviar resposta" }).click();
+            await clicar(page.getByRole("button", { name: "Enviar resposta" }));
             if (esperar) await esperarResposta(page);
           }
           async function rapida(page, texto) {
-            await page.getByRole("group", { name: "Respostas rápidas" }).getByRole("button", { name: texto }).click();
+            await clicar(page.getByRole("group", { name: "Respostas rápidas" }).getByRole("button", { name: texto }));
             await esperarResposta(page);
           }
           async function tabAte(page, confere, limite = 60) {
@@ -573,12 +598,23 @@ jobs:
             await page.getByPlaceholder(/Escreva sua resposta|Espere a resposta do Panduno/).first().waitFor({ timeout: ESPERA_MS }).catch(() => {});
           }
 
+          // Página em uso na fase, para o diagnóstico de uma parada.
+          const emUso = { page: null };
+          function bancoParaDiagnostico() {
+            try {
+              execFileSync("docker", ["exec", "pg", "psql", "-U", "postgres", "-d", "panduno_identity", "-c",
+                `SELECT "tenantId", "statusLoja", "iaHabilitada", modulos::text FROM "TenantProjection"`, "-c",
+                `SELECT ligada, fornecedor, modelo, "tetoLevantamentoCentavos", "tetoMensalCentavos", "verificadoEm" FROM "IaConfigProjecao"`], { stdio: ["ignore", "inherit", "inherit"] });
+            } catch {}
+          }
           async function fase(nome, estados, fn) {
             try {
               await fn();
             } catch (e) {
-              const motivo = `a fase "${nome}" parou: ${String(e?.message ?? e).split("\n")[0].slice(0, 200)}`;
+              const onde = emUso.page ? await diagnostico(emUso.page) : "";
+              const motivo = `a fase "${nome}" parou: ${String(e?.message ?? e).split("\n")[0].slice(0, 200)}${onde ? ` (${onde})` : ""}`;
               console.log(`::error title=Ensaio::${motivo}`);
+              console.log("::group::Banco na parada (só dados fictícios)"); bancoParaDiagnostico(); console.log("::endgroup::");
               for (const id of estados) if (!feitos.has(id)) pendencias.set(id, motivo);
             }
           }
@@ -587,6 +623,7 @@ jobs:
             zerarRoteiro();
             const dono = await novoContexto(browser);
             const c = dono.page;
+            emUso.page = c;
             const lojas = { ref: process.env.LOJA1_TENANT, limite: process.env.LOJA2_TENANT, conflito: process.env.LOJA3_TENANT };
 
             await fase("Center: configuração de IA", ["center__configuracoes-usuarios", "center__ia-testando", "center__ia-configurada", "center__ia-foco", "center__ia-troca-de-fornecedor"], async () => {
@@ -598,12 +635,12 @@ jobs:
                 transiente: true,
                 porTamanho: async (p) => {
                   await ir(p, CENTER + "/configuracoes/ia");
-                  await p.getByRole("button", { name: "Testar conexão" }).click();
+                  await clicar(p.getByRole("button", { name: "Testar conexão" }));
                 },
               });
               await salvarIa(c, { chave: "sim-ok-ensaio-4321" });
               await ir(c, CENTER + "/configuracoes/ia");
-              await c.getByRole("button", { name: "Testar conexão" }).click();
+              await clicar(c.getByRole("button", { name: "Testar conexão" }));
               await ate(async () => !!(await visivel(c, "Conexão funcionando")), ESPERA_MS, "o teste de conexão simulado não deu certo");
               await foto(c, "center__ia-configurada", { porTamanho: (p) => ir(p, CENTER + "/configuracoes/ia") });
               await foto(c, "center__ia-foco", {
@@ -626,13 +663,15 @@ jobs:
             const loja1 = ["loja__aviso", "loja__aviso-foco", "loja__conversa", "loja__devolucao", "loja__espera", "loja__espera-demorando", "loja__nao-enviada", "loja__inicio-retomada", "loja__retomada", "loja__indisponivel", "loja__teto", "center__ia-teto-atingido", "loja__retrato", "loja__retrato-correcao", "loja__montando", "loja__resultado", "loja__resultado-resumo", "loja__atalho-checklists", "loja__inicio", "center__ia-consumo-e-historico"];
             await fase("Loja Modelo: cenário de referência (17h45)", loja1, async () => {
               let t = await novoContexto(browser);
+              emUso.page = t.page;
               await entrar(t.page, LOJA, process.env.TITULAR_EMAIL, process.env.SENHA_LOJA);
               // A projeção da IA chega pelo worker: a primeira visita ao Início leva ao aviso quando a loja está habilitada.
               await ate(async () => { await ir(t.page, LOJA + "/"); return new URL(t.page.url()).pathname === "/conhecer-a-loja"; }, 60000, "o Início não levou o titular ao aviso (loja habilitada?)");
               let p = t.page;
+              emUso.page = p;
               await foto(p, "loja__aviso");
               await foto(p, "loja__aviso-foco", { porTamanho: (q) => tabAte(q, () => (document.activeElement?.textContent ?? "").includes("Começar conversa")) });
-              await p.getByRole("button", { name: "Começar conversa" }).click();
+              await clicar(p.getByRole("button", { name: "Começar conversa" }));
               await p.getByPlaceholder("Escreva sua resposta").waitFor({ timeout: ESPERA_MS });
 
               roteiro(fala("Que bom. Aí na loja tem abertura de caixa, com troco e conferência?", [["tipo_operacao", "lanchonete de bairro com jantar", "lanchonete de bairro"]]));
@@ -656,7 +695,7 @@ jobs:
               await ate(async () => !!(await visivel(p, "Tentar de novo")), 60000, "o aviso de demora não apareceu");
               await foto(p, "loja__espera-demorando");
               roteiro(fala("Certo.", [["horario_atendimento", "18h às 23h", "das 18h às 23h"]]));
-              await p.getByRole("button", { name: "Tentar de novo" }).click();
+              await clicar(p.getByRole("button", { name: "Tentar de novo" }));
               await esperarResposta(p);
               roteiro(fala("A que horas chega a primeira pessoa da equipe?"));
               await rapida(p, "Está certo");
@@ -668,7 +707,7 @@ jobs:
               await foto(p, "loja__nao-enviada");
               await t.context.setOffline(false);
               roteiro(fala("E o que essa pessoa faz primeiro quando chega?", [["chegada_equipe", "16h", "chega às 16h"]]));
-              await p.getByRole("button", { name: "Tentar de novo" }).first().click();
+              await clicar(p.getByRole("button", { name: "Tentar de novo" }));
               await esperarResposta(p);
               roteiro(fala("Entendi.", [["primeira_atividade", "liga os equipamentos e confere o estoque", "liga os equipamentos"]]));
               await enviar(p, "Primeiro a cozinha liga os equipamentos e confere o estoque.");
@@ -676,7 +715,7 @@ jobs:
               await rapida(p, "Está certo");
 
               // Continuar depois: volta ao Início com o cartão de retomada.
-              await p.getByRole("link", { name: "Continuar depois" }).click();
+              await clicar(p.getByRole("link", { name: "Continuar depois" }));
               await p.waitForURL((u) => u.pathname === "/", { timeout: ESPERA_MS });
               await foto(p, "loja__inicio-retomada", { porTamanho: (q) => ir(q, LOJA + "/") });
               await t.context.close();
@@ -685,9 +724,10 @@ jobs:
               sqlDaLoja(lojas.ref, `UPDATE "OnboardingMensagem" SET "criadoEm" = "criadoEm" - interval '3 hours'`);
               t = await novoContexto(browser);
               p = t.page;
+              emUso.page = p;
               await entrar(p, LOJA, process.env.TITULAR_EMAIL, process.env.SENHA_LOJA);
               await ir(p, LOJA + "/");
-              await p.getByRole("link", { name: "Continuar conversa" }).or(p.getByRole("button", { name: "Continuar conversa" })).first().click();
+              await clicar(p.getByRole("link", { name: "Continuar conversa" }).or(p.getByRole("button", { name: "Continuar conversa" })));
               await p.waitForURL((u) => u.pathname === "/conhecer-a-loja", { timeout: ESPERA_MS });
               await foto(p, "loja__retomada");
 
@@ -701,7 +741,7 @@ jobs:
               await esperarCopia();
               roteiro(fala("O caixa fica no salão, no balcão ou em outro lugar?", [["funcao_caixa", "gerente", "gerente assume o caixa"]]));
               await conversaAberta(p);
-              await p.getByRole("button", { name: "Tentar de novo" }).first().click();
+              await clicar(p.getByRole("button", { name: "Tentar de novo" }));
               await esperarResposta(p);
 
               // Teto geral abaixo do consumo do mês: o titular vê a mesma pausa; o Center mostra o teto atingido.
@@ -716,7 +756,7 @@ jobs:
               await esperarCopia();
               roteiro(fala("Entendi."  , [["praca_caixa", "balcão da frente", "balcão da frente"]]));
               await conversaAberta(p);
-              await p.getByRole("button", { name: "Tentar de novo" }).first().click();
+              await clicar(p.getByRole("button", { name: "Tentar de novo" }));
               await esperarResposta(p);
               roteiro(fala("A que horas essa pessoa abre o caixa?"));
               await rapida(p, "Está certo");
@@ -733,14 +773,14 @@ jobs:
               await foto(p, "loja__retrato-correcao", {
                 porTamanho: async (q) => {
                   await ir(q, LOJA + "/conhecer-a-loja/retrato");
-                  await q.getByRole("button", { name: /abertura do caixa/i }).first().click();
+                  await clicar(q.getByRole("button", { name: /abertura do caixa/i }));
                   await q.getByLabel("Como é de verdade?").fill("17h45");
                 },
               });
-              await p.getByRole("button", { name: "Confirmar mudança" }).click();
+              await clicar(p.getByRole("button", { name: "Confirmar mudança" }));
               await ate(async () => !(await visivel(p, "Como é de verdade?")), ESPERA_MS, "a folha de correção não fechou");
               await ir(p, LOJA + "/conhecer-a-loja/retrato");
-              await p.getByRole("button", { name: "Está certo" }).click();
+              await clicar(p.getByRole("button", { name: "Está certo" }));
               await p.waitForURL((u) => u.pathname === "/conhecer-a-loja/resultado", { timeout: 60000 });
               await foto(p, "loja__resultado", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja/resultado") });
               await foto(p, "loja__resultado-resumo", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja/resultado") });
@@ -751,7 +791,7 @@ jobs:
                 transiente: true,
                 porTamanho: async (q) => {
                   await ir(q, LOJA + "/conhecer-a-loja/retrato");
-                  await q.getByRole("link", { name: "Ver o resultado" }).click();
+                  await clicar(q.getByRole("link", { name: "Ver o resultado" }));
                 },
               });
               await p.unrouteAll({ behavior: "ignoreErrors" });
@@ -768,9 +808,10 @@ jobs:
             await fase("Segunda loja: limite de turnos e conclusão parcial", ["loja__limite-de-turnos", "loja__conclusao-parcial", "loja__resultado-lacuna"], async () => {
               const t = await novoContexto(browser);
               const p = t.page;
+              emUso.page = p;
               await entrar(p, LOJA, process.env.TITULAR2_EMAIL, process.env.SENHA_LOJA);
               await ate(async () => { await ir(p, LOJA + "/"); return new URL(p.url()).pathname === "/conhecer-a-loja"; }, 60000, "o Início não levou o segundo titular ao aviso");
-              await p.getByRole("button", { name: "Começar conversa" }).click();
+              await clicar(p.getByRole("button", { name: "Começar conversa" }));
               await p.getByPlaceholder("Escreva sua resposta").waitFor({ timeout: ESPERA_MS });
               roteiro(fala("E aí tem abertura de caixa?", [["tipo_operacao", "cantina", "Somos uma cantina"]]));
               await enviar(p, "Somos uma cantina de escola.");
@@ -782,10 +823,10 @@ jobs:
                 await enviar(p, `Vou conferir com a equipe e te conto depois (${i}).`);
               }
               await foto(p, "loja__limite-de-turnos");
-              await p.getByRole("link", { name: "Ver o que eu entendi" }).click();
+              await clicar(p.getByRole("link", { name: "Ver o que eu entendi" }));
               await p.waitForURL((u) => u.pathname === "/conhecer-a-loja/retrato", { timeout: ESPERA_MS });
               await foto(p, "loja__conclusao-parcial", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja/retrato") });
-              await p.getByRole("button", { name: "Está certo" }).click();
+              await clicar(p.getByRole("button", { name: "Está certo" }));
               await p.waitForURL((u) => u.pathname === "/conhecer-a-loja/resultado", { timeout: 60000 });
               await foto(p, "loja__resultado-lacuna", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja/resultado") });
               await t.context.close();
@@ -794,9 +835,10 @@ jobs:
             await fase("Terceira loja: troca de fornecedor e conflito com o pico", ["loja__aviso-mudou", "loja__resultado-conflito"], async () => {
               const t = await novoContexto(browser);
               const p = t.page;
+              emUso.page = p;
               await entrar(p, LOJA, process.env.TITULAR3_EMAIL, process.env.SENHA_LOJA);
               await ate(async () => { await ir(p, LOJA + "/"); return new URL(p.url()).pathname === "/conhecer-a-loja"; }, 60000, "o Início não levou o terceiro titular ao aviso");
-              await p.getByRole("button", { name: "Começar conversa" }).click();
+              await clicar(p.getByRole("button", { name: "Começar conversa" }));
               await p.getByPlaceholder("Escreva sua resposta").waitFor({ timeout: ESPERA_MS });
               roteiro(fala("Entendi.", [["tipo_operacao", "lanchonete", "Somos uma lanchonete"], ["tem_caixa", "sim", "tem abertura de caixa"]]));
               await enviar(p, "Somos uma lanchonete e tem abertura de caixa todo dia.");
@@ -807,7 +849,7 @@ jobs:
               await esperarCopia();
               await ir(p, LOJA + "/conhecer-a-loja");
               await foto(p, "loja__aviso-mudou", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja") });
-              await p.getByRole("button", { name: "Continuar conversa" }).click();
+              await clicar(p.getByRole("button", { name: "Continuar conversa" }));
               await p.getByPlaceholder("Escreva sua resposta").waitFor({ timeout: ESPERA_MS });
               roteiro(fala("Entendi.", [["dias_funcionamento", "terça a sábado", "de terça a sábado"], ["horario_atendimento", "17h às 23h", "das 17h às 23h"]]));
               await enviar(p, "Abrimos de terça a sábado, das 17h às 23h.");
@@ -826,7 +868,7 @@ jobs:
               roteiro(fala("Entendi o que eu precisava."));
               await rapida(p, "Está certo");
               await ir(p, LOJA + "/conhecer-a-loja/retrato");
-              await p.getByRole("button", { name: "Está certo" }).click();
+              await clicar(p.getByRole("button", { name: "Está certo" }));
               await p.waitForURL((u) => u.pathname === "/conhecer-a-loja/resultado", { timeout: 60000 });
               await foto(p, "loja__resultado-conflito", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja/resultado") });
               await t.context.close();
