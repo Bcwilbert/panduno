@@ -21,30 +21,36 @@ const linha = (p: Partial<LinhaProjecao> = {}): LinhaProjecao => ({
   ligada: true,
   fornecedor: "anthropic",
   modelo: "claude-haiku-5-5",
-  chaveCifrada: cifrarChaveIa(CANARIO),
+  chaveCifrada: cifrarChaveIa(CANARIO, "anthropic"),
   tetoLevantamentoCentavos: 100,
   tetoMensalCentavos: 3000,
   ...p,
 });
 
-test("o app abre o que o Center cifrou (mesmo formato e mesmo AAD)", () => {
-  assert.equal(abrirChaveIa(cifrarChaveIa(CANARIO)), CANARIO);
+test("o app abre o que o Center cifrou (mesmo formato e mesmo AAD com o fornecedor)", () => {
+  assert.equal(abrirChaveIa(cifrarChaveIa(CANARIO, "anthropic"), "anthropic"), CANARIO);
   assert.equal(AAD_IA, "panduno:ia:v1");
 });
 
+test("chave guardada ao lado de outro fornecedor não abre no app", () => {
+  assert.equal(abrirChaveIa(cifrarChaveIa(CANARIO, "openai"), "anthropic"), null);
+  assert.deepEqual(resolverConfigIa(linha({ chaveCifrada: cifrarChaveIa(CANARIO, "openai") }), {}), { disponivel: false, motivo: "chave_ilegivel" });
+});
+
 test("cópia com um byte alterado, de outro contexto ou com outra chave de cifra é recusada antes do uso", () => {
-  const c = cifrarChaveIa(CANARIO);
+  const c = cifrarChaveIa(CANARIO, "anthropic");
   const [v, iv, tag, dados] = c.split(":");
   const b = Buffer.from(dados, "base64");
   b[b.length - 1] ^= 1;
-  assert.equal(abrirChaveIa([v, iv, tag, b.toString("base64")].join(":")), null, "byte alterado");
-  assert.equal(abrirChaveIa(c, "panduno:outra-coisa:v1"), null, "outro contexto (AAD)");
-  assert.equal(abrirChaveIa("v1:" + c.slice(4)), null, "outro formato");
+  assert.equal(abrirChaveIa([v, iv, tag, b.toString("base64")].join(":"), "anthropic"), null, "byte alterado");
+  assert.equal(abrirChaveIa(c, "outro-contexto"), null, "outro contexto (AAD)");
+  assert.equal(abrirChaveIa("v1:" + c.slice(4), "anthropic"), null, "outro formato");
+  assert.equal(abrirChaveIa(`${c}:a-mais`, "anthropic"), null, "parte a mais");
   const original = process.env.IA_ENCRYPTION_KEY;
   process.env.IA_ENCRYPTION_KEY = randomBytes(32).toString("base64");
-  assert.equal(abrirChaveIa(c), null, "outra chave de cifra");
+  assert.equal(abrirChaveIa(c, "anthropic"), null, "outra chave de cifra");
   delete process.env.IA_ENCRYPTION_KEY;
-  assert.equal(abrirChaveIa(c), null, "sem chave de cifra");
+  assert.equal(abrirChaveIa(c, "anthropic"), null, "sem chave de cifra");
   process.env.IA_ENCRYPTION_KEY = original;
 });
 

@@ -63,8 +63,17 @@ export async function sincronizarIa(pool: Pool = centro()): Promise<ResultadoIa>
     await prisma.iaConfigProjecao.upsert({ where: { id: "principal" }, create: { id: "principal", ...dados }, update: dados });
   }
 
-  // Habilitação por loja: reflete a lista do Center em toda rodada (barato e corrige qualquer desvio).
-  const lojas = lojasDe(c.lojas);
+  // Habilitação por loja: reflete a lista do Center em toda rodada (barato e corrige qualquer desvio), cruzada com os
+  // clientes que são modelo AGORA. Cliente que deixou de ser modelo perde a IA aqui, mesmo que a lista não tenha mudado.
+  const lista = lojasDe(c.lojas);
+  const modelos = lista.size
+    ? new Set(
+        (await pool.query<{ id: string }>(`SELECT t.id FROM "TenantRegistry" t JOIN "Client" k ON k.id = t."clientId" WHERE k.modelo AND t.id = ANY($1)`, [[...lista.keys()]])).rows.map(
+          (l) => l.id,
+        ),
+      )
+    : new Set<string>();
+  const lojas = new Map([...lista].filter(([id]) => modelos.has(id)));
   const ids = [...lojas.keys()];
   await prisma.tenantProjection.updateMany({ where: { iaHabilitada: true, tenantId: { notIn: ids } }, data: { iaHabilitada: false, iaHabilitadaDesde: null } });
   for (const [tenantId, desde] of lojas) {

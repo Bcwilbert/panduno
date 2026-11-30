@@ -65,7 +65,8 @@ export function resolverConfigIa(linha: LinhaProjecao | null, env: Ambiente = pr
     return { disponivel: false, motivo: "incompleta" };
   }
   if (!cifraIaDisponivel()) return { disponivel: false, motivo: "chave_ilegivel" };
-  const chave = abrirChaveIa(linha.chaveCifrada);
+  // Abre com o fornecedor da própria linha: par trocado não abre.
+  const chave = abrirChaveIa(linha.chaveCifrada, linha.fornecedor);
   if (!chave) return { disponivel: false, motivo: "chave_ilegivel" };
   return {
     disponivel: true,

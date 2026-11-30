@@ -14,5 +14,6 @@ CREATE TABLE "IaConfigProjecao" (
     "versaoCenter" TIMESTAMP(3) NOT NULL,
     "copiadoEm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "IaConfigProjecao_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "IaConfigProjecao_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "IaConfigProjecao_linha_unica" CHECK ("id" = 'principal')
 );

@@ -46,9 +46,17 @@ before(async () => {
   await c.query(`GRANT CONNECT ON DATABASE panduno TO ${ROLE}`);
   await c.query(`GRANT USAGE ON SCHEMA public TO ${ROLE}`);
   for (const g of grantsIa) await c.query(g.replace(/panduno_worker_center/g, ROLE));
+  // O worker já tem SELECT em Client e TenantRegistry em produção (linhas anteriores do init-producao.sql).
+  await c.query(`GRANT SELECT ON "Client", "TenantRegistry" TO ${ROLE}`);
   restrito = new Pool({ connectionString: urlComo(process.env.CENTER_DATABASE_URL!, ROLE, SENHA), max: 1 });
 
   anterior = (await c.query(`SELECT * FROM "AiConfig" WHERE id = 'principal'`)).rows[0] ?? null;
+  // As duas lojas existem no Center como lojas de cliente modelo (o worker só habilita loja de cliente modelo).
+  for (const [i, tenantId] of [lojaHabilitada, lojaFora].entries()) {
+    const clientId = `cli_ia_${randomBytes(5).toString("hex")}`;
+    await c.query(`INSERT INTO "Client" (id, nome, contato, whatsapp, email, modelo) VALUES ($1, $2, 'Equipe', '11999990000', $3, true)`, [clientId, `Loja IA ${i}`, `${clientId}@exemplo.test`]);
+    await c.query(`INSERT INTO "TenantRegistry" (id, "clientId") VALUES ($1, $2)`, [tenantId, clientId]);
+  }
   await prisma.tenantProjection.createMany({
     data: [lojaHabilitada, lojaFora].map((tenantId) => ({ tenantId, nomeLoja: "Loja de teste IA", statusLoja: "READY" })),
   });
@@ -60,11 +68,11 @@ after(async () => {
   await c.query(`DELETE FROM "AiConfig" WHERE id = 'principal'`);
   if (anterior) {
     const cols = Object.keys(anterior);
-    await c.query(`INSERT INTO "AiConfig" (${cols.map((k) => `"${k}"`).join(", ")}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(", ")})`, cols.map((k) => anterior![k]));
+    await c.query(`INSERT INTO "AiConfig" (${cols.map((k) => `"${k}"`).join(", ")}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(", ")})`, cols.map((k) => { const v = anterior![k]; return v !== null && typeof v === "object" && !(v instanceof Date) ? JSON.stringify(v) : v; }));
   }
   await prisma.tenantProjection.deleteMany({ where: { tenantId: { in: [lojaHabilitada, lojaFora] } } });
   await restrito?.end();
-  await c.query(`REVOKE ALL ON "AiConfig" FROM ${ROLE}`).catch(() => undefined);
+  await c.query(`REVOKE ALL ON "AiConfig", "Client", "TenantRegistry" FROM ${ROLE}`).catch(() => undefined);
   await c.query(`REVOKE USAGE ON SCHEMA public FROM ${ROLE}`).catch(() => undefined);
   await c.query(`REVOKE CONNECT ON DATABASE panduno FROM ${ROLE}`).catch(() => undefined);
   const prov = new Pool({ connectionString: process.env.ADMIN_DATABASE_URL, max: 1 });
@@ -85,7 +93,7 @@ async function gravarNoCenter(p: { ligada: boolean; chaveCifrada: string; lojas:
 }
 
 test("A9: a role restrita lê AiConfig e é recusada ao escrever nela e ao ler Setting e o histórico", opt, async () => {
-  await gravarNoCenter({ ligada: true, chaveCifrada: cifrarChaveIa(CANARIO), lojas: [] });
+  await gravarNoCenter({ ligada: true, chaveCifrada: cifrarChaveIa(CANARIO, "anthropic"), lojas: [] });
   const r = restrito!;
   assert.equal((await r.query(`SELECT count(*)::int AS n FROM "AiConfig"`)).rows[0].n, 1);
   await assert.rejects(r.query(`UPDATE "AiConfig" SET ligada = false`), /permission denied/);
@@ -96,7 +104,7 @@ test("A9: a role restrita lê AiConfig e é recusada ao escrever nela e ao ler S
 });
 
 test("A8: depois de uma rodada, o texto cifrado na identidade é idêntico ao do Center, com o worker sem IA_ENCRYPTION_KEY", opt, async () => {
-  const cifrada = cifrarChaveIa(CANARIO);
+  const cifrada = cifrarChaveIa(CANARIO, "anthropic");
   await gravarNoCenter({ ligada: true, chaveCifrada: cifrada, lojas: [{ tenantId: lojaHabilitada, desde: "2026-11-30T12:00:00.000Z" }] });
   const chave = process.env.IA_ENCRYPTION_KEY;
   delete process.env.IA_ENCRYPTION_KEY;
@@ -133,5 +141,14 @@ test("sem configuração no Center, a cópia some e nenhuma loja fica habilitada
   const r = await sincronizarIa(restrito!);
   assert.equal(r.configurado, false);
   assert.equal(await prisma.iaConfigProjecao.count(), 0);
+  assert.equal((await prisma.tenantProjection.findUniqueOrThrow({ where: { tenantId: lojaHabilitada } })).iaHabilitada, false);
+});
+
+test("loja cujo cliente deixou de ser modelo perde a IA na próxima rodada, mesmo com a lista igual", opt, async () => {
+  await gravarNoCenter({ ligada: true, chaveCifrada: cifrarChaveIa(CANARIO, "anthropic"), lojas: [{ tenantId: lojaHabilitada, desde: "2026-11-30T12:00:00.000Z" }] });
+  await sincronizarIa(restrito!);
+  assert.equal((await prisma.tenantProjection.findUniqueOrThrow({ where: { tenantId: lojaHabilitada } })).iaHabilitada, true);
+  await centro().query(`UPDATE "Client" SET modelo = false WHERE id = (SELECT "clientId" FROM "TenantRegistry" WHERE id = $1)`, [lojaHabilitada]);
+  await sincronizarIa(restrito!);
   assert.equal((await prisma.tenantProjection.findUniqueOrThrow({ where: { tenantId: lojaHabilitada } })).iaHabilitada, false);
 });
