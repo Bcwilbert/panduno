@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { minimizarTexto } from "../src/lib/onboarding/minimizar";
 import { cienciaValida, desviarNoInicio, elegivel, estadoEfetivo, mostrarCartaoNoInicio, mudancaDoAviso, VERSAO_AVISO, type DadosLoja } from "../src/lib/onboarding/regras";
-import { historicoParaIa } from "../src/lib/onboarding/conversa";
+import { historicoQueCabe, historicoParaIa } from "../src/lib/onboarding/conversa";
 import { ABERTURA, sistemaDaConversa } from "../src/lib/onboarding/roteiro";
 
 const RAIZ_APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -91,4 +91,33 @@ test("B7 (estático): o roteiro trata o texto do titular como relato e a tela nu
     assert.ok(!t.includes("dangerouslySetInnerHTML"), f);
   }
   assert.ok(ABERTURA.join(" ").includes("assistente automático"));
+});
+
+test("D4: matrícula, crachá e registro com dois-pontos e espaço também saem; nome com acento decomposto (NFD) também", () => {
+  for (const t of ["Matrícula: 12345", "RE: 123456", "registro: 99887 do turno", "crachá: 4455"]) assert.match(minimizarTexto(t), /\[número\]/, t);
+  const nfd = "quem abre é o Carlos Pereira e a Ana".normalize("NFD");
+  const r = minimizarTexto(nfd, ["Carlos Pereira", "Ana Lúcia"]);
+  assert.doesNotMatch(r, /Carlos|Pereira|\bAna\b/, r);
+});
+
+test("minimizador em tempo linear: um texto enorme sem @ não trava o processo", () => {
+  const inicio = Date.now();
+  minimizarTexto("a".repeat(1_000_000));
+  minimizarTexto("9".repeat(200_000));
+  assert.ok(Date.now() - inicio < 3000, `levou ${Date.now() - inicio} ms`);
+  assert.equal(minimizarTexto("fale com ana.souza@exemplo.com.br"), "fale com [e-mail]");
+});
+
+test("histórico que cabe: corta as trocas mais antigas até caber nos 40.000 caracteres e sempre começa no titular", () => {
+  const sistema = sistemaDaConversa();
+  const longo = (i: number) => `${i} ` + "x".repeat(1_900);
+  const ms = Array.from({ length: 40 }, (_, i) => ({ papel: (i % 2 === 0 ? "user" : "assistant") as "user" | "assistant", texto: longo(i) }));
+  const h = historicoQueCabe(sistema, ms);
+  assert.equal(h[0].papel, "user");
+  assert.ok(sistema.length + h.reduce((n, m) => n + m.texto.length, 0) <= 40_000);
+  assert.equal(h[h.length - 1], ms[ms.length - 1], "a última troca sempre vai");
+  const curtos = Array.from({ length: 45 }, (_, i) => ({ papel: (i % 2 === 0 ? "user" : "assistant") as "user" | "assistant", texto: `m${i}` }));
+  const h2 = historicoQueCabe(sistema, curtos);
+  assert.equal(h2[0].papel, "user", "o corte por quantidade não começa no assistente");
+  assert.ok(h2.length <= 40);
 });

@@ -15,7 +15,15 @@ import { cienciaValida, desviarNoInicio, elegivel, estadoEfetivo, mostrarCartaoN
 
 const ID = "principal";
 export const MAX_TENTATIVAS_POR_TURNO = 3;
+// Turno que esgotou as tentativas (o fornecedor falhou ou demorou três vezes) pode sair de novo depois deste tempo sem
+// nenhuma tentativa: a conversa nunca fica presa para sempre.
+export const ESGOTADO_LIBERA_MS = 10 * 60_000;
+// Texto bruto acima disto é recusado antes da minimização: as expressões regulares não rodam sobre 1 MB (o limite real da
+// mensagem, 2.000 caracteres, vale depois de minimizar).
+export const ENTRADA_BRUTA_MAX = 8_000;
 const HISTORICO_MAX = 40;
+// Recusas da camada de IA em que nada chegou ao fornecedor: a tentativa é devolvida (pausa e retomada não gastam turno).
+const SEM_CHAMADA = new Set(["indisponivel", "sem_orcamento", "teto_loja", "teto_geral", "ciencia_pendente", "pedido_invalido", "entrada_grande"]);
 
 export type SituacaoOnboarding = {
   elegivel: boolean;
@@ -134,6 +142,14 @@ async function nomesDaEquipe(tenantId: string): Promise<string[]> {
 
 // Histórico no formato da interface de IA: começa no titular (alguns fornecedores exigem) e junta mensagens seguidas do
 // mesmo autor. A abertura do Panduno vai no roteiro do sistema.
+// O histórico que vai numa chamada: as últimas trocas que cabem no limite de contexto do 04, começando sempre no titular.
+export function historicoQueCabe(sistema: string, historico: Mensagem[]): Mensagem[] {
+  let h = historico.slice(-HISTORICO_MAX);
+  const tamanho = () => sistema.length + h.reduce((n, m) => n + m.texto.length, 0);
+  while (h.length > 1 && (h[0].papel !== "user" || tamanho() > LIMITES.contextoMaxCaracteres)) h = h.slice(1);
+  return h;
+}
+
 export function historicoParaIa(ms: { autor: string; texto: string }[]): Mensagem[] {
   const saida: Mensagem[] = [];
   for (const m of ms) {
@@ -208,7 +224,10 @@ export async function enviarMensagem(ctx: ContextoLoja, textoBruto: string, chav
   // Sem nenhuma ciência ainda, nada é gravado (a conversa nem começou).
   if (!s.cienciaOk && !s.mudancaDoAviso) return { ok: false, motivo: "ciencia" };
   if (!/^[A-Za-z0-9-]{8,64}$/.test(chaveTurno)) return { ok: false, motivo: "falhou" };
-  const texto = minimizarTexto(textoBruto.replace(/\r\n?/g, "\n").trim(), await nomesDaEquipe(ctx.tenantId));
+  if (typeof textoBruto !== "string" || textoBruto.length > ENTRADA_BRUTA_MAX) return { ok: false, motivo: "grande" };
+  // Caracteres de controle (byte nulo incluído) saem antes de gravar; quebra de linha e tabulação ficam.
+  const limpo = textoBruto.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim();
+  const texto = minimizarTexto(limpo, await nomesDaEquipe(ctx.tenantId));
   if (!texto) return { ok: false, motivo: "vazia" };
   if (texto.length > LIMITES.mensagemMaxCaracteres) return { ok: false, motivo: "grande" };
 
@@ -228,14 +247,21 @@ export async function enviarMensagem(ctx: ContextoLoja, textoBruto: string, chav
   // mostra a mensagem com "Tentar de novo".
   if (!s.cienciaOk) return { ok: false, motivo: "ciencia" };
 
-  // Só um processamento por vez para a mesma mensagem, com novas tentativas limitadas.
+  // Só um processamento por vez para a mesma mensagem, com novas tentativas limitadas. Ao fim de cada tentativa,
+  // processandoAte guarda quando ela terminou: esgotado, o turno volta a poder sair depois de ESGOTADO_LIBERA_MS. A conta
+  // continua subindo (a chave de idempotência da IA leva o número da tentativa e não pode se repetir). Turno que já tem
+  // resposta não é reivindicado de novo (reenvio que chega no instante em que o primeiro termina).
   const reivindicada = await ctx.db.$queryRaw<{ tentativas: number }[]>`
-    UPDATE "OnboardingMensagem" SET "processandoAte" = now() + interval '90 seconds', tentativas = tentativas + 1
-     WHERE id = ${msg.id} AND ("processandoAte" IS NULL OR "processandoAte" < now()) AND tentativas < ${MAX_TENTATIVAS_POR_TURNO}
-     RETURNING tentativas`;
+    UPDATE "OnboardingMensagem" m SET "processandoAte" = now() + interval '90 seconds', tentativas = m.tentativas + 1
+     WHERE m.id = ${msg.id} AND (m."processandoAte" IS NULL OR m."processandoAte" < now())
+       AND (m.tentativas < ${MAX_TENTATIVAS_POR_TURNO} OR m."processandoAte" IS NULL OR m."processandoAte" < now() - make_interval(secs => ${ESGOTADO_LIBERA_MS / 1000}))
+       AND NOT EXISTS (SELECT 1 FROM "OnboardingMensagem" r WHERE r."respostaDe" = m.id)
+     RETURNING m.tentativas AS tentativas`;
   if (reivindicada.length === 0) {
-    const atual = await ctx.db.onboardingMensagem.findUniqueOrThrow({ where: { id: msg.id }, select: { tentativas: true } });
-    return { ok: false, motivo: atual.tentativas >= MAX_TENTATIVAS_POR_TURNO ? "tentativas_esgotadas" : "em_andamento" };
+    if (await ctx.db.onboardingMensagem.findUnique({ where: { respostaDe: msg.id }, select: { id: true } })) return { ok: true };
+    const atual = await ctx.db.onboardingMensagem.findUniqueOrThrow({ where: { id: msg.id }, select: { tentativas: true, processandoAte: true } });
+    const emCurso = !!atual.processandoAte && atual.processandoAte.getTime() > Date.now();
+    return { ok: false, motivo: !emCurso && atual.tentativas >= MAX_TENTATIVAS_POR_TURNO ? "tentativas_esgotadas" : "em_andamento" };
   }
 
   try {
@@ -257,6 +283,7 @@ export async function enviarMensagem(ctx: ContextoLoja, textoBruto: string, chav
     const marcadas = anteriores.map((m) => (m.autor === "TITULAR" ? { autor: m.autor, texto: `${[...rotulo].find(([, id]) => id === m.id)![0]}: ${m.texto}` } : m));
 
     const conversa = await ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: ID } });
+    const sistema = sistemaDaConversa(dossieAntes, passoAntes, corrigindo);
     const r = await chamarIa({
       tenantId: ctx.tenantId,
       identityId: ctx.ator.identityId,
@@ -264,12 +291,13 @@ export async function enviarMensagem(ctx: ContextoLoja, textoBruto: string, chav
       versaoRoteiro: VERSAO_ROTEIRO,
       chaveIdempotencia: `${ctx.tenantId}:${msg.id}:${reivindicada[0].tentativas}`,
       cienciaFornecedor: conversa.cienciaFornecedor,
-      sistema: sistemaDaConversa(dossieAntes, passoAntes, corrigindo),
-      mensagens: historicoParaIa(marcadas).slice(-HISTORICO_MAX),
+      sistema,
+      mensagens: historicoQueCabe(sistema, historicoParaIa(marcadas)),
       esquema: SAIDA,
     });
     if (!r.ok) {
       const t = r.motivo.tipo;
+      if (SEM_CHAMADA.has(t)) await ctx.db.$executeRaw`UPDATE "OnboardingMensagem" SET tentativas = GREATEST(tentativas - 1, 0) WHERE id = ${msg.id}`;
       if (t === "ciencia_pendente") return { ok: false, motivo: "ciencia" };
       if (t === "indisponivel" || t === "sem_orcamento" || t === "teto_loja" || t === "teto_geral") return { ok: false, motivo: "pausada" };
       if (t === "demora") return { ok: false, motivo: "demora" };
@@ -306,7 +334,7 @@ export async function enviarMensagem(ctx: ContextoLoja, textoBruto: string, chav
     registrarErro(`[onboarding] turno da loja ${ctx.tenantId} falhou:`, e);
     return { ok: false, motivo: "falhou" };
   } finally {
-    await ctx.db.onboardingMensagem.update({ where: { id: msg.id }, data: { processandoAte: null } }).catch(() => undefined);
+    await ctx.db.$executeRaw`UPDATE "OnboardingMensagem" SET "processandoAte" = now() WHERE id = ${msg.id}`.catch(() => undefined);
   }
 }
 

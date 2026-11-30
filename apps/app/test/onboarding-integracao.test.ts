@@ -9,7 +9,7 @@ import { encerrarTodosOsPools } from "../src/lib/tenant/pool";
 import { aceitarConvite } from "../src/lib/convites";
 import { AcessoNegado, type ContextoLoja } from "../src/lib/contexto";
 import { recebidosPeloSimulado } from "../src/lib/ia/adaptadores";
-import { enviarMensagem, listarMensagens, marcarApresentada, registrarCiencia, situacaoOnboarding } from "../src/lib/onboarding/conversa";
+import { ENTRADA_BRUTA_MAX, ESGOTADO_LIBERA_MS, MAX_TENTATIVAS_POR_TURNO, enviarMensagem, listarMensagens, marcarApresentada, registrarCiencia, situacaoOnboarding } from "../src/lib/onboarding/conversa";
 import { VERSAO_AVISO } from "../src/lib/onboarding/regras";
 import { cifrarChaveIa } from "../../admin/src/lib/ia/cripto";
 import { contextoDe, criarLojaNoCenter, opt as optBanco, provisionar, temBanco, tokenDoConviteDaOutbox } from "./helpers";
@@ -27,6 +27,8 @@ async function configurar(p: { fornecedor?: string; modelo?: string; tetoLevanta
     tetoLevantamentoCentavos: p.tetoLevantamentoCentavos ?? 100,
     tetoMensalCentavos: p.tetoMensalCentavos ?? 100_000,
     versaoCenter: new Date(),
+    // Cópia recém-verificada pelo worker: um banco com a linha antiga (mais de 10 min) daria copia_vencida.
+    verificadoEm: new Date(),
   };
   await prisma.iaConfigProjecao.upsert({ where: { id: "principal" }, create: { id: "principal", ...dados }, update: dados });
 }
@@ -187,4 +189,51 @@ test("D1: duas lojas do mesmo titular nunca misturam texto, nem na tela nem no q
   assert.ok(!JSON.stringify(recebidosPeloSimulado.map((p) => p.mensagens)).includes(canarioA), "o fornecedor não recebe o texto de A na conversa de B");
   assert.ok(!JSON.stringify(await listarMensagens(ctxB)).includes(canarioA));
   assert.ok(!JSON.stringify(await listarMensagens(a.ctx)).includes(canarioB));
+});
+
+test("A7/B6: turno que ficou pausado várias vezes ainda sai quando a IA volta (pausa não gasta tentativa)", opt, async () => {
+  const l = await lojaComTitular("PausaRepetida", { modelo: true, habilitada: true });
+  await registrarCiencia(l.ctx);
+  await configurar({ ligada: false });
+  const chave = randomUUID();
+  try {
+    for (let i = 0; i < MAX_TENTATIVAS_POR_TURNO + 1; i++) assert.deepEqual(await enviarMensagem(l.ctx, "Somos uma padaria.", chave), { ok: false, motivo: "pausada" });
+  } finally {
+    await configurar();
+  }
+  assert.deepEqual(await enviarMensagem(l.ctx, "Somos uma padaria.", chave), { ok: true }, "a IA voltou: o turno guardado sai");
+  assert.equal(await usos(l.tenantId), 1);
+  const ms = await listarMensagens(l.ctx);
+  assert.equal(ms.filter((m) => m.autor === "TITULAR").length, 1);
+  assert.ok(ms.find((m) => m.autor === "TITULAR")!.respondida);
+});
+
+test("turno esgotado (3 tentativas que chegaram ao fornecedor) volta a poder sair depois de um tempo, com chave nova na IA", opt, async () => {
+  const l = await lojaComTitular("Esgotado", { modelo: true, habilitada: true });
+  await registrarCiencia(l.ctx);
+  const chave = randomUUID();
+  // A mensagem guardada e três tentativas gastas, a última agora há pouco (o fornecedor falhou três vezes).
+  await configurar({ ligada: false });
+  assert.deepEqual(await enviarMensagem(l.ctx, "Somos um bar.", chave), { ok: false, motivo: "pausada" });
+  await configurar();
+  await l.ctx.db.$executeRaw`UPDATE "OnboardingMensagem" SET tentativas = ${MAX_TENTATIVAS_POR_TURNO}, "processandoAte" = now() WHERE "chaveTurno" = ${chave}`;
+  assert.deepEqual(await enviarMensagem(l.ctx, "Somos um bar.", chave), { ok: false, motivo: "tentativas_esgotadas" });
+  assert.equal(await usos(l.tenantId), 0);
+  // Passou o tempo sem nenhuma tentativa: o turno sai, como a 4ª tentativa (a chave de idempotência não se repete).
+  await l.ctx.db.$executeRaw`UPDATE "OnboardingMensagem" SET "processandoAte" = now() - make_interval(secs => ${ESGOTADO_LIBERA_MS / 1000 + 60}) WHERE "chaveTurno" = ${chave}`;
+  assert.deepEqual(await enviarMensagem(l.ctx, "Somos um bar.", chave), { ok: true });
+  const uso = await prisma.iaUso.findFirstOrThrow({ where: { tenantId: l.tenantId } });
+  assert.match(uso.chaveIdempotencia, new RegExp(`:${MAX_TENTATIVAS_POR_TURNO + 1}$`));
+});
+
+test("texto bruto grande é recusado antes de minimizar; caracteres de controle saem antes de gravar", opt, async () => {
+  const l = await lojaComTitular("Bruto", { modelo: true, habilitada: true });
+  await registrarCiencia(l.ctx);
+  const inicio = Date.now();
+  assert.deepEqual(await enviarMensagem(l.ctx, "a".repeat(1_000_000), randomUUID()), { ok: false, motivo: "grande" });
+  assert.deepEqual(await enviarMensagem(l.ctx, "b".repeat(ENTRADA_BRUTA_MAX + 1), randomUUID()), { ok: false, motivo: "grande" });
+  assert.ok(Date.now() - inicio < 2000, "a recusa não passa pelas expressões regulares");
+  assert.deepEqual(await enviarMensagem(l.ctx, "Somos\u0000 uma pizzaria.", randomUUID()), { ok: true });
+  const t = (await listarMensagens(l.ctx)).filter((m) => m.autor === "TITULAR").map((m) => m.texto);
+  assert.deepEqual(t, ["Somos uma pizzaria."]);
 });
