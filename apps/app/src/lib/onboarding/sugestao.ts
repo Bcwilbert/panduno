@@ -42,7 +42,10 @@ function janelaDoPico(valor: string | null | undefined, atendimento: Janela | nu
   if (hs.length >= 2) return { ini: minutos(hs[0]), fim: minutos(hs[1]) };
   if (hs.length === 0) return null;
   const h = minutos(hs[0]);
-  if (/\bate\b/.test(semAcento(valor ?? ""))) return { ini: atendimento?.ini ?? 0, fim: h };
+  // "até as 18h" fecha na hora; "das 18h até fechar" abre nela (o "até" vem depois da hora).
+  const t = semAcento(valor ?? "");
+  const ate = t.search(/\bate\b/);
+  if (ate >= 0 && /\d|meio|meia/.test(t.slice(ate)) && !/\d|meio|meia/.test(t.slice(0, ate))) return { ini: atendimento?.ini ?? 0, fim: h };
   return { ini: h, fim: atendimento?.fim ?? 0 };
 }
 
