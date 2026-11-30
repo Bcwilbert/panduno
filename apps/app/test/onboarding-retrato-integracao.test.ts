@@ -1,6 +1,6 @@
 // Integração do ticket 07: retrato, confirmação explícita, correção com prévia, resumo fiel e descarte do excedente,
 // numa Loja Modelo provisionada pelo worker. Uso: npm run test:integracao
-import { test, before, after } from "node:test";
+import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { prisma } from "../src/lib/db";
@@ -59,6 +59,11 @@ after(async () => {
   await encerrarCentro();
   await encerrarTodosOsPools();
   await prisma.$disconnect();
+});
+
+// O resumo deixou de chamar a IA (09): passo de simulado que um teste empilhou e não usou não pode vazar para o próximo.
+beforeEach(() => {
+  filaDoSimulado.length = 0;
 });
 
 test("B9 e C1: reabrir o retrato não confirma; 'Está certo' confirma e o resumo inventado pela IA dá lugar ao fiel", opt, async () => {
@@ -202,7 +207,8 @@ test("09: \"Está certo\" repetido é idempotente: a segunda confirmação (e ci
   const antes = await prisma.iaUso.count({ where: { tenantId: l.tenantId } });
   await Promise.all(Array.from({ length: 5 }, () => confirmarRetrato(l.ctx)));
   const depois1 = await prisma.iaUso.count({ where: { tenantId: l.tenantId } });
-  assert.equal(depois1 - antes, 1, "uma chamada só para o resumo");
+  assert.equal(depois1 - antes, 0, "o resumo é sempre o do código (especificação A4): nenhuma chamada à IA");
+  assert.equal(await l.ctx.db.auditTrail.count({ where: { acao: "onboarding.retrato_confirmado" } }), 1, "uma confirmação só");
   const c1 = await l.ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: "principal" } });
   await confirmarRetrato(l.ctx);
   const c2 = await l.ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: "principal" } });

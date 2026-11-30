@@ -93,7 +93,9 @@ export async function exigirTitularElegivel(ctx: ContextoLoja): Promise<Situacao
 // deixava o refresh() do login refazer o Início sem o desvio (achado da revisão do 05). Grava a primeira vez só.
 export async function marcarApresentada(ctx: ContextoLoja) {
   await exigirTitularElegivel(ctx);
-  await ctx.db.onboardingConversa.upsert({ where: { id: ID }, create: { id: ID, estado: "PENDENTE", apresentadaEm: new Date() }, update: {} });
+  // createMany com skipDuplicates vira INSERT … ON CONFLICT DO NOTHING: duas chamadas juntas numa loja sem linha não
+  // colidem (o upsert com update vazio do Prisma não usa o ON CONFLICT nativo e dava P2002).
+  await ctx.db.onboardingConversa.createMany({ data: [{ id: ID, estado: "PENDENTE", apresentadaEm: new Date() }], skipDuplicates: true });
   await ctx.db.onboardingConversa.updateMany({ where: { id: ID, apresentadaEm: null }, data: { apresentadaEm: new Date() } });
 }
 

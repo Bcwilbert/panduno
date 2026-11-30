@@ -67,7 +67,7 @@ function LinhaDoResumo({ linha }: { linha: string }) {
   if (i < 0) return <>{linha}</>;
   const partes = linha.slice(i + 2).split(/(n[ãa]o informad[oa]s?)/);
   return (
-    <span className="tabular-nums">
+    <span>
       <span className="font-semibold">{linha.slice(0, i + 1)}</span>{" "}
       {partes.map((p, k) => (/^n[ãa]o informad/.test(p) ? <span key={k} className="text-suave">{p}</span> : <span key={k}>{p}</span>))}
     </span>

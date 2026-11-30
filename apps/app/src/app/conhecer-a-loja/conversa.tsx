@@ -233,7 +233,8 @@ export function Conversa({
           {mensagens.map((m, i) => {
             const anterior = mensagens[i - 1];
             const novoDia = !anterior || diaDe(anterior.criadoEm) !== diaDe(m.criadoEm);
-            const inicioDaSequencia = m.autor === "PANDUNO" && (!anterior || anterior.autor !== "PANDUNO" || novoDia);
+            // Todo separador (dia novo ou "Hoje, você voltou") abre sequência nova: avatar, nome e etiqueta de novo.
+            const inicioDaSequencia = m.autor === "PANDUNO" && (!anterior || anterior.autor !== "PANDUNO" || novoDia || m.retomada);
             return (
               <li key={m.id} className="flex flex-col gap-3">
                 {(novoDia || m.retomada) && <Separador rotulo={m.retomada ? `${rotuloDoDia(m.criadoEm)}, você voltou` : rotuloDoDia(m.criadoEm)} />}

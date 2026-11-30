@@ -1,14 +1,12 @@
 // Retrato da loja no banco da loja (onboarding-ia, ticket 07). Toda função reconfere o titular elegível.
 import { prisma } from "@/lib/db";
 import type { ContextoLoja } from "@/lib/contexto";
-import { chamarIa } from "@/lib/ia/chamar";
 import { registrarErro } from "@/lib/log";
 import { ErroDeNegocio } from "@/lib/loja/erros";
 import { exigirTitularElegivel, lerDossie } from "./conversa";
 import { itemPorId, LIMITE_TURNOS, proximoPasso, type ItemId } from "./dossie";
 import { minimizarTexto } from "./minimizar";
-import { VERSAO_ROTEIRO } from "./regras";
-import { DEPENDENCIAS, montarRetrato, RESUMO_DA_IA, resumoDaIaEhFiel, resumoFiel, retratoParcial, sistemaDoResumo, temMudancaPendente, type BlocoRetrato } from "./retrato";
+import { DEPENDENCIAS, montarRetrato, resumoFiel, retratoParcial, temMudancaPendente, type BlocoRetrato } from "./retrato";
 
 const ID = "principal";
 
@@ -33,23 +31,11 @@ async function nomesDaEquipe(tenantId: string): Promise<string[]> {
   return vs.map((v) => v.identity.name).filter(Boolean);
 }
 
-// Resumo "Como a sua loja funciona": uma chamada; só vale se for fiel ao dossiê confirmado (C1). Senão, o do código.
-async function gerarResumo(ctx: ContextoLoja, chave: string): Promise<{ linhas: string[]; fonte: "ia" | "codigo" }> {
-  const d = await lerDossie(ctx.db);
-  const conversa = await ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: ID } });
-  const r = await chamarIa({
-    tenantId: ctx.tenantId,
-    identityId: ctx.ator.identityId,
-    funcao: "onboarding",
-    versaoRoteiro: VERSAO_ROTEIRO,
-    chaveIdempotencia: `${ctx.tenantId}:resumo:${chave}`,
-    cienciaFornecedor: conversa.cienciaFornecedor,
-    sistema: sistemaDoResumo(d),
-    mensagens: [{ papel: "user", texto: "Escreva o resumo da minha loja." }],
-    esquema: RESUMO_DA_IA,
-  });
-  if (r.ok && resumoDaIaEhFiel(r.dados.linhas, d)) return { linhas: r.dados.linhas, fonte: "ia" };
-  return { linhas: resumoFiel(d), fonte: "codigo" };
+// Resumo "Como a sua loja funciona": sempre a versão do código, no formato "rótulo: valor" da especificação A4 (o resumo da
+// IA só poderia aparecer se saísse idêntico; no ensaio com a OpenAI ele copiou o pedido e trocou palavras do titular).
+// Sem chamada à IA aqui.
+async function gerarResumo(ctx: ContextoLoja): Promise<{ linhas: string[]; fonte: "ia" | "codigo" }> {
+  return { linhas: resumoFiel(await lerDossie(ctx.db)), fonte: "codigo" };
 }
 
 // "Está certo": confirmação explícita. Os fatos informados passam a confirmados, as lacunas seguem como lacunas, o resumo
@@ -76,7 +62,7 @@ export async function confirmarRetrato(ctx: ContextoLoja) {
   if (!confirmou) return;
   let resumo: { linhas: string[]; fonte: "ia" | "codigo" };
   try {
-    resumo = await gerarResumo(ctx, agora.toISOString());
+    resumo = await gerarResumo(ctx);
   } catch (e) {
     registrarErro(`[onboarding] resumo da loja ${ctx.tenantId} falhou:`, e);
     resumo = { linhas: resumoFiel(await lerDossie(ctx.db)), fonte: "codigo" };
@@ -107,7 +93,7 @@ export async function corrigirFato(ctx: ContextoLoja, item: string, textoBruto: 
   await ctx.db.auditTrail.create({ data: { atorId: ctx.ator.identityId, acao: "onboarding.fato_corrigido", entidade: "onboarding", entidadeId: i.id } });
   const afetados = confirmado ? DEPENDENCIAS[i.id] : [];
   if (afetados.includes("resumo")) {
-    const resumo = await gerarResumo(ctx, `${i.id}:${Date.now()}`).catch(async () => ({ linhas: resumoFiel(await lerDossie(ctx.db)), fonte: "codigo" as const }));
+    const resumo = await gerarResumo(ctx).catch(async () => ({ linhas: resumoFiel(await lerDossie(ctx.db)), fonte: "codigo" as const }));
     await ctx.db.onboardingConversa.update({ where: { id: ID }, data: { resumo: resumo.linhas, resumoFonte: resumo.fonte } });
   }
   return { afetados };
@@ -127,7 +113,7 @@ export async function confirmarMudanca(ctx: ContextoLoja, item: ItemId) {
   const afetados = conversa.retratoConfirmadoEm ? DEPENDENCIAS[item] : [];
   // Depois da confirmação, refaz o que depende do item, como na correção do titular (B5).
   if (afetados.includes("resumo")) {
-    const resumo = await gerarResumo(ctx, `${item}:${Date.now()}`).catch(async () => ({ linhas: resumoFiel(await lerDossie(ctx.db)), fonte: "codigo" as const }));
+    const resumo = await gerarResumo(ctx).catch(async () => ({ linhas: resumoFiel(await lerDossie(ctx.db)), fonte: "codigo" as const }));
     await ctx.db.onboardingConversa.update({ where: { id: ID }, data: { resumo: resumo.linhas, resumoFonte: resumo.fonte } });
   }
   return { afetados };

@@ -187,6 +187,15 @@ function valorApoiado(item: ItemId, valor: string, trecho: string): boolean {
   return doValor.every((w) => doTrecho.some((x) => x === w || (w.length >= 5 && x.startsWith(w.slice(0, 5)))));
 }
 
+// Na tela, o valor entra sem artigo nem preposição no começo (especificação A4): o código tira UMA palavra inicial desta
+// lista fechada. "depois das 18h" e "antes do almoço" ficam inteiros; maiúsculas não mudam.
+const INICIAIS = new Set(["o", "a", "os", "as", "no", "na", "nos", "nas", "do", "da", "dos", "das", "de", "ao", "aos", "à", "às", "em"]);
+export function semArtigoInicial(v: string): string {
+  const t = v.trim();
+  const m = /^(\S+)\s+(\S[\s\S]*)$/.exec(t);
+  return m && INICIAIS.has(m[1].toLowerCase()) ? m[2] : t;
+}
+
 // O valor do fato é texto do modelo: sai minimizado, numa linha só e curto antes de gravar ou voltar ao roteiro.
 export const VALOR_MAX = 80;
 export const limparValor = (v: string) => minimizarTexto(v.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim()).slice(0, VALOR_MAX).trim();

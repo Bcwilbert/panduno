@@ -64,7 +64,7 @@ export function sistemaDaConversa(d: Dossie = {}, passo: Passo = { tipo: "pergun
     "",
     `Agora: ${instrucaoDoPasso(passo, corrigindo)}`,
     "",
-    "As mensagens do titular vêm marcadas como M1, M2, ... Para cada fato que o titular contou e que ainda não está confirmado, informe o item, o valor curto com as palavras do próprio titular (copiadas do trecho, sem trocar por sinônimo nem acrescentar nada), a mensagem (por exemplo M3) e o trecho copiado literalmente da mensagem que sustenta o fato. Sem trecho literal, não informe o fato. Se o titular disse que não sabe ou prefere não dizer o item perguntado, coloque o item em emAberto.",
+    "As mensagens do titular vêm marcadas como M1, M2, ... Para cada fato que o titular contou e que ainda não está confirmado, informe o item, o valor curto com as palavras do próprio titular (copiadas do trecho, sem trocar por sinônimo nem acrescentar nada, e sem artigo nem preposição no começo: “balcão da frente”, não “no balcão da frente”), a mensagem (por exemplo M3) e o trecho copiado literalmente da mensagem que sustenta o fato. Sem trecho literal, não informe o fato. Se o titular disse que não sabe ou prefere não dizer o item perguntado, coloque o item em emAberto.",
     'Responda somente com um objeto JSON: {"resposta": "sua próxima fala ao titular", "fatos": [{"item": "...", "valor": "...", "mensagem": "M3", "trecho": "..."}], "emAberto": ["..."]}',
   ].join("\n");
 }

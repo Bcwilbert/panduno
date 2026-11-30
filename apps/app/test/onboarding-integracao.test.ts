@@ -289,3 +289,11 @@ test("09 (D3): ciência da versão anterior do aviso: \"aviso mudou\" e nenhum e
   assert.deepEqual(await enviarMensagem(l.ctx, "Somos uma padaria.", chave), { ok: true });
   assert.equal(await usos(l.tenantId), 1);
 });
+
+test("09: duplo toque: dez \"Agora não\" e aberturas do aviso juntos numa loja sem linha de estado não colidem", opt, async () => {
+  const l = await lojaComTitular("DuploToque", { modelo: true, habilitada: true });
+  await Promise.all(Array.from({ length: 10 }, () => marcarApresentada(l.ctx)));
+  const c = await l.ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: "principal" } });
+  assert.ok(c.apresentadaEm);
+  assert.equal(c.estado, "PENDENTE");
+});

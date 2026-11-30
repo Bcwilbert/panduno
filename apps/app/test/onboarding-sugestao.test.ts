@@ -152,3 +152,10 @@ test("template só vale com quem aprovou e data válida", () => {
     assert.equal(avaliarSugestao(base(), FUSO, [{ ...t, aprovado } as Template]).tipo, "sem_modelo", JSON.stringify(aprovado));
   }
 });
+
+test("09 (A4): o cartão do checklist mostra Praça, Dias e Quem faz sem artigo nem preposição no começo", () => {
+  const s = avaliarSugestao(base({ praca_caixa: fato("praca_caixa", "no balcão da frente"), dias_funcionamento: fato("dias_funcionamento", "de terça a sábado"), funcao_caixa: fato("funcao_caixa", "o gerente") }), FUSO);
+  assert.equal(s.tipo, "completa");
+  if (s.tipo !== "completa") return;
+  assert.deepEqual([s.praca, s.dias, s.funcao], ["balcão da frente", "terça a sábado", "gerente"]);
+});

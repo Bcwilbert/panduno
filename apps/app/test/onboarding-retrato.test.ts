@@ -1,6 +1,7 @@
 // Retrato da loja (ticket 07), sem banco: linhas e lacunas, resumo fiel (C1) e o que depende de cada item (B5).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { semArtigoInicial } from "../src/lib/onboarding/dossie";
 import { DEPENDENCIAS, montarRetrato, resumoDaIaEhFiel, resumoFiel, retratoParcial, temMudancaPendente } from "../src/lib/onboarding/retrato";
 import type { Dossie } from "../src/lib/onboarding/dossie";
 
@@ -33,7 +34,7 @@ test("C1: o resumo do código afirma só fatos confirmados e escreve as lacunas"
   const texto = linhas.join(" ");
   assert.equal(linhas.length, 5);
   assert.equal(linhas[0], "Tipo de loja: uma doceria");
-  assert.equal(linhas[1], "Atendimento: de terça a domingo, das 9h às 19h");
+  assert.equal(linhas[1], "Atendimento: terça a domingo, 9h às 19h");
   assert.equal(linhas[2], "Chegada da equipe: não informada", "fato só informado (não confirmado) não entra");
   assert.ok(!texto.includes("16h"));
 });
@@ -100,4 +101,25 @@ test("09: resumo do código no formato \"rótulo: valor\" com valores curtos e f
     "Movimento forte: não informado",
   ]);
   assert.deepEqual(resumoFiel({}), ["Tipo de loja: não informado", "Atendimento: não informado", "Chegada da equipe: não informada", "Abertura do caixa: não informada", "Movimento forte: não informado"]);
+});
+
+test("09 (A4): valores na tela sem artigo nem preposição no começo; \"a loja não tem caixa\" vale antes da falta", () => {
+  assert.equal(semArtigoInicial("no balcão da frente"), "balcão da frente");
+  assert.equal(semArtigoInicial("o gerente"), "gerente");
+  assert.equal(semArtigoInicial("de terça a sábado"), "terça a sábado");
+  assert.equal(semArtigoInicial("das 18h às 23h"), "18h às 23h");
+  assert.equal(semArtigoInicial("às 17h45"), "17h45");
+  assert.equal(semArtigoInicial("depois das 18h"), "depois das 18h");
+  assert.equal(semArtigoInicial("antes do almoço"), "antes do almoço");
+  assert.equal(semArtigoInicial("Na frente"), "frente");
+  assert.equal(semArtigoInicial("a"), "a", "palavra sozinha fica");
+  const c = (item: string, valor: string) => ({ item, valor, situacao: "CONFIRMADO", mensagemId: "m1", trecho: valor });
+  const linhas = resumoFiel({
+    tipo_operacao: c("tipo_operacao", "uma lanchonete"), dias_funcionamento: c("dias_funcionamento", "de terça a sábado"), horario_atendimento: c("horario_atendimento", "das 18h às 23h"),
+    funcao_caixa: c("funcao_caixa", "o gerente"), praca_caixa: c("praca_caixa", "no balcão da frente"), horario_abertura_caixa: c("horario_abertura_caixa", "às 17h45"),
+  } as Parameters<typeof resumoFiel>[0]);
+  assert.equal(linhas[1], "Atendimento: terça a sábado, 18h às 23h");
+  assert.equal(linhas[3], "Abertura do caixa: 17h45; quem abre: gerente; praça: balcão da frente");
+  const semCaixa = resumoFiel({ tem_caixa: c("tem_caixa", "não tem caixa") } as Parameters<typeof resumoFiel>[0]);
+  assert.equal(semCaixa[3], "Abertura do caixa: a loja não tem caixa");
 });

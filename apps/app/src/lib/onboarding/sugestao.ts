@@ -1,7 +1,7 @@
 // Resultado do onboarding (onboarding-ia, ticket 08): no máximo uma sugestão, do template "Abertura de caixa", e de zero
 // a cinco pontos de atenção de um catálogo fechado. Tudo em código, só a partir do dossiê CONFIRMADO: nada é inventado,
 // nada é criado na loja (o rascunho é da fatia B). Puro: nada aqui toca banco nem rede.
-import { horariosDe, semAcento, type Dossie, type ItemId } from "./dossie";
+import { horariosDe, semAcento, type Dossie, type ItemId, semArtigoInicial } from "./dossie";
 
 // Templates editoriais. Só entram os aprovados pelo dono do Panduno (decisão do usuário): template novo ou alterado
 // precisa da aprovação dele antes de chegar a cliente, e a marca abaixo só muda com essa aprovação registrada no PR.
@@ -96,7 +96,8 @@ export function avaliarSugestao(d: Dossie, fuso: string | null, templates: reado
   const hora = horaCaixa ? horariosDe(horaCaixa.valor!)[0] : undefined;
   if (horaCaixa && !hora && !faltando.includes("horario_abertura_caixa")) faltando.push("horario_abertura_caixa");
   if (faltando.length > 0 || !fuso) {
-    const campos = { praca: confirmado(d, "praca_caixa")?.valor ?? null, dias: confirmado(d, "dias_funcionamento")?.valor ?? null, hora: hora ?? null, funcao: confirmado(d, "funcao_caixa")?.valor ?? null };
+    const tela = (id: ItemId) => { const f = confirmado(d, id); return f ? semArtigoInicial(f.valor!) : null; };
+    const campos = { praca: tela("praca_caixa"), dias: tela("dias_funcionamento"), hora: hora ?? null, funcao: tela("funcao_caixa") };
     return { tipo: "lacuna", template, faltando, campos };
   }
 
@@ -127,10 +128,11 @@ export function avaliarSugestao(d: Dossie, fuso: string | null, templates: reado
   return {
     tipo: "completa",
     template,
-    praca: confirmado(d, "praca_caixa")!.valor!,
-    dias: confirmado(d, "dias_funcionamento")!.valor!,
+    // Na tela, sem artigo nem preposição no começo (especificação A4), como no resumo.
+    praca: semArtigoInicial(confirmado(d, "praca_caixa")!.valor!),
+    dias: semArtigoInicial(confirmado(d, "dias_funcionamento")!.valor!),
     hora: hora!,
-    funcao: funcao.valor!,
+    funcao: semArtigoInicial(funcao.valor!),
     motivo: {
       texto: daCorrecao ? `Porque você corrigiu o horário: o caixa abre às ${horaLegivel(hora!)}.` : `Porque você contou que o caixa abre às ${horaLegivel(hora!)}.`,
       trecho: horaCaixa!.trecho ?? horaCaixa!.valor!,

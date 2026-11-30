@@ -57,7 +57,6 @@ test("B9 e C4: sem confirmação não há resultado; depois, consultar e reabrir
   assert.equal(await obterResultado(ctx), null, "antes da confirmação explícita, nada de pontos nem sugestão");
   assert.equal(await temResultado(ctx), false);
 
-  filaDoSimulado.push({ tipo: "invalida" });
   await confirmarRetrato(ctx);
 
   const contar = async () => ({
