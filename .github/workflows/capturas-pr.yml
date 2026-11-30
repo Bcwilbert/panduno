@@ -24,14 +24,14 @@ env:
   SHA_FATIA_A: "7a0dc2bfc7362cef813ebebc8e23062388fdf57e"
 
   # Manifesto da revisão do PR: os estados que existem nesta revisão. Cada um vira dois PNG
-  # <superfície>__<estado>__<largura>x<altura>.png, e só é fotografado depois que todos os "textos" aparecem
-  # na área visível. "textosNaPagina" precisam estar visíveis na página, mesmo abaixo da dobra (no celular, o enquadramento
-  # "topo" não alcança tudo). "proibidos" visíveis reprovam a captura. "enquadramento": "topo" ou {"rolar_ate": "texto"}.
+  # <superfície>__<estado>__<largura>x<altura>.png, e só é fotografado depois que todos os "textos" aparecem: o primeiro
+  # na área da captura, os demais visíveis na página (no celular, parte fica abaixo da dobra). "proibidos" visíveis na
+  # página reprovam a captura. "enquadramento": "topo", "fim" (conversa rolada até a última mensagem), "como-esta" ou
+  # {"rolar_ate": "texto"}.
   MANIFESTO_PR: |
     [
       {"superficie": "center", "estado": "configuracoes-usuarios", "grupo": "obrigatorio",
-       "caminho": "/configuracoes", "textos": ["Usuários do painel"], "textosNaPagina": ["O que cada perfil pode fazer"],
-       "enquadramento": "topo"},
+       "caminho": "/configuracoes", "textos": ["Usuários do painel", "O que cada perfil pode fazer"], "enquadramento": "topo"},
       {"superficie": "loja", "estado": "inicio", "grupo": "obrigatorio",
        "caminho": "/", "textos": ["Escolha um módulo para começar"], "enquadramento": "topo"}
     ]
@@ -44,32 +44,35 @@ env:
     loja__retrato loja__retrato-correcao loja__conclusao-parcial loja__montando loja__montando-erro loja__resultado
     loja__resultado-resumo loja__resultado-lacuna loja__resultado-conflito loja__resultado-sem-modelo loja__atalho-checklists
 
-  # Manifesto do ensaio da fatia A (lista final do FrontEnd, estados-a-capturar.md): os 32 estados, 18 obrigatórios.
+  # Manifesto do ensaio da fatia A (lista do FrontEnd, estados-a-capturar.md): 34 estados, 18 obrigatórios. Regra da lista:
+  # o primeiro texto prova o estado na área da captura; os demais, visíveis na página.
   # O caminho até cada estado é o percurso do ensaio no script (cenário de referência com o caixa corrigido para 17h45,
   # uma segunda loja para o limite de turnos e uma terceira para a troca de fornecedor e o conflito com o pico).
   MANIFESTO_FATIA_A: |
     [
-      {"superficie": "center", "estado": "configuracoes-usuarios", "grupo": "obrigatorio", "textos": ["Configurações"], "enquadramento": "topo", "textosNaPagina": ["Usuários do painel", "O que cada perfil pode fazer"]},
-      {"superficie": "center", "estado": "ia-configurada", "grupo": "obrigatorio", "textos": ["Configurações"], "enquadramento": "topo", "textosNaPagina": ["Situação", "Funcionando", "Conexão com o fornecedor", "Conexão funcionando."]},
+      {"superficie": "center", "estado": "configuracoes-usuarios", "grupo": "obrigatorio", "textos": ["Configurações", "Usuários do painel", "O que cada perfil pode fazer"], "enquadramento": "topo"},
+      {"superficie": "center", "estado": "ia-configurada", "grupo": "obrigatorio", "textos": ["Configurações", "Fornecedor e modelo", "Conexão com o fornecedor", "Conexão funcionando."], "enquadramento": "topo"},
       {"superficie": "center", "estado": "ia-testando", "grupo": "obrigatorio", "textos": ["Testando…"], "enquadramento": {"rolar_ate": "Testar conexão"}},
       {"superficie": "center", "estado": "ia-foco", "grupo": "obrigatorio", "textos": ["Chave da API"], "enquadramento": {"rolar_ate": "Chave da API"}},
       {"superficie": "center", "estado": "ia-consumo-e-historico", "grupo": "obrigatorio", "textos": ["Consumo de", "Dentro do teto", "Histórico de mudanças"], "enquadramento": {"rolar_ate": "Consumo de"}, "proibidos": ["Nada foi gasto ainda"]},
       {"superficie": "center", "estado": "ia-teto-atingido", "grupo": "obrigatorio", "textos": ["Teto geral atingido."], "enquadramento": {"rolar_ate": "Consumo de"}},
       {"superficie": "center", "estado": "ia-troca-de-fornecedor", "grupo": "complementar", "textos": ["Você trocou de Anthropic para OpenAI"], "enquadramento": {"rolar_ate": "Conexão com o fornecedor"}},
-      {"superficie": "loja", "estado": "aviso", "grupo": "obrigatorio", "textos": ["Antes de começar"], "enquadramento": "topo", "proibidos": ["{fornecedor"], "textosNaPagina": ["Começar conversa", "Anthropic"]},
+      {"superficie": "loja", "estado": "aviso", "grupo": "obrigatorio", "textos": ["Antes de começar", "Começar conversa", "Anthropic"], "enquadramento": "topo", "proibidos": ["{fornecedor"]},
       {"superficie": "loja", "estado": "aviso-foco", "grupo": "complementar", "textos": ["Começar conversa"], "enquadramento": {"rolar_ate": "Começar conversa"}},
-      {"superficie": "loja", "estado": "aviso-mudou", "grupo": "complementar", "textos": ["Mudou o fornecedor"], "enquadramento": "topo", "textosNaPagina": ["Continuar conversa"]},
-      {"superficie": "loja", "estado": "conversa", "grupo": "obrigatorio", "textos": ["Oi, eu sou o Panduno", "Assistente automático", "Continuar depois"], "enquadramento": "fim", "proibidos": ["Espere a resposta do Panduno"]},
+      {"superficie": "loja", "estado": "aviso-mudou", "grupo": "complementar", "textos": ["Mudou o fornecedor", "Continuar conversa"], "enquadramento": "topo"},
+      {"superficie": "loja", "estado": "conversa", "grupo": "obrigatorio", "textos": ["Continuar depois", "Assistente automático", "Oi, eu sou o Panduno"], "enquadramento": "fim", "proibidos": ["Espere a resposta do Panduno"]},
       {"superficie": "loja", "estado": "devolucao", "grupo": "complementar", "textos": ["É isso?", "Está certo", "Quero corrigir"], "enquadramento": "fim"},
       {"superficie": "loja", "estado": "espera", "grupo": "obrigatorio", "textos": ["Escrevendo…", "Espere a resposta do Panduno"], "enquadramento": "fim"},
       {"superficie": "loja", "estado": "espera-demorando", "grupo": "complementar", "textos": ["Está demorando mais que o normal", "Tentar de novo"], "enquadramento": "fim"},
       {"superficie": "loja", "estado": "nao-enviada", "grupo": "complementar", "textos": ["Não foi enviada.", "Sem conexão"], "enquadramento": "fim"},
+      {"superficie": "loja", "estado": "turno-esgotado", "grupo": "complementar", "textos": ["Não foi enviada.", "Sua mensagem está guardada. Tente de novo em alguns minutos"], "enquadramento": "fim", "proibidos": ["Tentar de novo", "Escrevendo…", "Espere a resposta do Panduno", "Não consegui enviar", "Agora não consigo continuar a conversa"]},
+      {"superficie": "loja", "estado": "turno-esgotado-liberado", "grupo": "complementar", "textos": ["Não foi enviada.", "Sua mensagem está guardada. Tente de novo em alguns minutos", "Tentar de novo"], "enquadramento": "fim", "proibidos": ["Escrevendo…", "Espere a resposta do Panduno"]},
       {"superficie": "loja", "estado": "inicio-retomada", "grupo": "obrigatorio", "textos": ["Vamos terminar de conhecer a sua loja?", "Continuar conversa"], "enquadramento": "topo"},
       {"superficie": "loja", "estado": "retomada", "grupo": "obrigatorio", "textos": ["Que bom te ver de novo."], "enquadramento": "fim"},
-      {"superficie": "loja", "estado": "indisponivel", "grupo": "obrigatorio", "textos": ["Agora não consigo continuar a conversa", "A conversa está pausada", "Ir para os checklists"], "enquadramento": "fim", "proibidos": ["teto", "chave", "fornecedor"]},
-      {"superficie": "loja", "estado": "teto", "grupo": "obrigatorio", "textos": ["Agora não consigo continuar a conversa", "A conversa está pausada", "Ir para os checklists"], "enquadramento": "fim", "proibidos": ["teto", "chave", "fornecedor"]},
+      {"superficie": "loja", "estado": "indisponivel", "grupo": "obrigatorio", "textos": ["A conversa está pausada", "Agora não consigo continuar a conversa", "Ir para os checklists"], "enquadramento": "fim", "proibidos": ["teto", "chave", "fornecedor"]},
+      {"superficie": "loja", "estado": "teto", "grupo": "obrigatorio", "textos": ["A conversa está pausada", "Agora não consigo continuar a conversa", "Ir para os checklists"], "enquadramento": "fim", "proibidos": ["teto", "chave", "fornecedor"]},
       {"superficie": "loja", "estado": "limite-de-turnos", "grupo": "complementar", "textos": ["Já conversamos bastante", "Ver o que eu entendi"], "enquadramento": "fim"},
-      {"superficie": "loja", "estado": "retrato", "grupo": "obrigatorio", "textos": ["O retrato da sua loja"], "enquadramento": "topo", "proibidos": ["Paramos antes do fim"], "textosNaPagina": ["17h30"]},
+      {"superficie": "loja", "estado": "retrato", "grupo": "obrigatorio", "textos": ["O retrato da sua loja", "17h30"], "enquadramento": "topo", "proibidos": ["Paramos antes do fim"]},
       {"superficie": "loja", "estado": "retrato-correcao", "grupo": "obrigatorio", "textos": ["Como é de verdade?", "Confirmar mudança", "17h45"], "enquadramento": "como-esta"},
       {"superficie": "loja", "estado": "conclusao-parcial", "grupo": "obrigatorio", "textos": ["Paramos antes do fim", "Não informado"], "enquadramento": "topo"},
       {"superficie": "loja", "estado": "montando", "grupo": "complementar", "textos": ["Montando o resultado"], "enquadramento": "topo"},
@@ -496,10 +499,11 @@ jobs:
             await enquadrar(page, est.enquadramento, t.topoFixo);
             await dorme(transiente ? 100 : 300);
             await conferirDesvio();
-            for (const texto of est.textos) {
-              if (await naArea(page, texto)) continue;
-              const b = await (await visivel(page, texto))?.boundingBox().catch(() => null);
-              throw new Error(`o texto "${texto}" ficou fora da área da captura${b ? ` (topo em ${Math.round(b.y)} px de ${t.h})` : ""}`);
+            // Regra da lista do FrontEnd: o primeiro texto prova o estado na área da captura; os demais, visíveis na página.
+            const primeiro = est.textos[0];
+            if (!(await naArea(page, primeiro))) {
+              const b = await (await visivel(page, primeiro))?.boundingBox().catch(() => null);
+              throw new Error(`o texto "${primeiro}" ficou fora da área da captura${b ? ` (topo em ${Math.round(b.y)} px de ${t.h})` : ""}`);
             }
             for (const texto of est.proibidos ?? []) if (await visivel(page, texto)) throw new Error(`texto que não pode aparecer está visível na página: "${texto}"`);
             if (t.w === 390) r.rolagemLateral = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
@@ -879,7 +883,7 @@ jobs:
               await t.context.close();
             });
 
-            await fase("Terceira loja: troca de fornecedor e conflito com o pico", ["loja__aviso-mudou", "loja__resultado-conflito"], async () => {
+            await fase("Terceira loja: troca de fornecedor, turno esgotado e conflito com o pico", ["loja__aviso-mudou", "loja__turno-esgotado", "loja__turno-esgotado-liberado", "loja__resultado-conflito"], async () => {
               await iaDeReferencia();
               const t = await novoContexto(browser);
               const p = t.page;
@@ -899,8 +903,22 @@ jobs:
               await foto(p, "loja__aviso-mudou", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja") });
               await clicar(p.getByRole("button", { name: "Continuar conversa" }));
               await p.getByPlaceholder("Escreva sua resposta").waitFor({ timeout: ESPERA_MS });
-              roteiro(fala("Entendi.", [["dias_funcionamento", "terça a sábado", "de terça a sábado"], ["horario_atendimento", "17h às 23h", "das 17h às 23h"]]));
+              // Turno esgotado: o simulado responde fora do formato três vezes seguidas na mesma mensagem.
+              roteiro({ tipo: "invalida" }, { tipo: "invalida" }, { tipo: "invalida" });
               await enviar(p, "Abrimos de terça a sábado, das 17h às 23h.");
+              for (let i = 0; i < 3; i++) {
+                await ate(async () => !!(await visivel(p, "Tentar de novo")), ESPERA_MS, "a mensagem que falhou não ofereceu nova tentativa");
+                await clicar(p.getByRole("button", { name: "Tentar de novo" }));
+                await esperarResposta(p);
+              }
+              await ate(async () => !!(await visivel(p, "Sua mensagem está guardada. Tente de novo em alguns minutos")), ESPERA_MS, "o turno não ficou esgotado");
+              await foto(p, "loja__turno-esgotado");
+              // Relógio da rodada: o banco da loja recua a última tentativa em 11 min (a janela é de 10). O produto não muda.
+              sqlDaLoja(lojas.conflito, `UPDATE "OnboardingMensagem" SET "processandoAte" = now() - interval '11 minutes' WHERE tentativas >= 3 AND "processandoAte" <= now()`);
+              await foto(p, "loja__turno-esgotado-liberado", { porTamanho: (q) => conversaAberta(q) });
+              roteiro(fala("Entendi.", [["dias_funcionamento", "terça a sábado", "de terça a sábado"], ["horario_atendimento", "17h às 23h", "das 17h às 23h"]]));
+              await clicar(p.getByRole("button", { name: "Tentar de novo" }));
+              await esperarResposta(p);
               roteiro(fala("A que horas chega a primeira pessoa?"));
               await rapida(p, "Está certo");
               roteiro(fala("Entendi.", [["chegada_equipe", "16h", "chega às 16h"], ["primeira_atividade", "liga os equipamentos", "liga os equipamentos"]]));
