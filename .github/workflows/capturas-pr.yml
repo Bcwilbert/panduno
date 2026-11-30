@@ -21,7 +21,7 @@ concurrency:
 env:
   # Ensaio da fatia A (ticket 02): SHA fixo das telas, lido só deste repositório público. Vazio = o job do ensaio não roda.
   # Fica vazio antes de pedir o merge, para a main não repetir para sempre um ensaio de código antigo.
-  SHA_FATIA_A: ""
+  SHA_FATIA_A: "fff775a8352552ef1befb4e92459ce98b66604a6"
 
   # Manifesto da revisão do PR: os estados que existem nesta revisão. Cada um vira dois PNG
   # <superfície>__<estado>__<largura>x<altura>.png, e só é fotografado depois que todos os "textos" aparecem
@@ -43,6 +43,48 @@ env:
     loja__nao-enviada loja__inicio-retomada loja__retomada loja__indisponivel loja__teto loja__limite-de-turnos
     loja__retrato loja__retrato-correcao loja__conclusao-parcial loja__montando loja__montando-erro loja__resultado
     loja__resultado-resumo loja__resultado-lacuna loja__resultado-conflito loja__resultado-sem-modelo loja__atalho-checklists
+
+  # Manifesto do ensaio da fatia A (lista final do FrontEnd, estados-a-capturar.md): os 32 estados, 18 obrigatórios.
+  # O caminho até cada estado é o percurso do ensaio no script (cenário de referência com o caixa corrigido para 17h45,
+  # uma segunda loja para o limite de turnos e uma terceira para a troca de fornecedor e o conflito com o pico).
+  MANIFESTO_FATIA_A: |
+    [
+      {"superficie": "center", "estado": "configuracoes-usuarios", "grupo": "obrigatorio", "textos": ["Usuários do painel"], "enquadramento": "topo", "textosNaPagina": ["O que cada perfil pode fazer"]},
+      {"superficie": "center", "estado": "ia-configurada", "grupo": "obrigatorio", "textos": ["Conexão com o fornecedor", "Conexão funcionando."], "enquadramento": "topo"},
+      {"superficie": "center", "estado": "ia-testando", "grupo": "obrigatorio", "textos": ["Testando…"], "enquadramento": {"rolar_ate": "Testar conexão"}},
+      {"superficie": "center", "estado": "ia-foco", "grupo": "obrigatorio", "textos": ["Chave da API"], "enquadramento": {"rolar_ate": "Chave da API"}},
+      {"superficie": "center", "estado": "ia-consumo-e-historico", "grupo": "obrigatorio", "textos": ["Consumo de", "Dentro do teto", "Histórico de mudanças"], "enquadramento": {"rolar_ate": "Consumo de"}, "proibidos": ["Nada foi gasto ainda"]},
+      {"superficie": "center", "estado": "ia-teto-atingido", "grupo": "obrigatorio", "textos": ["Teto geral atingido."], "enquadramento": {"rolar_ate": "Consumo de"}},
+      {"superficie": "center", "estado": "ia-troca-de-fornecedor", "grupo": "complementar", "textos": ["Você trocou de Anthropic para OpenAI"], "enquadramento": {"rolar_ate": "Conexão com o fornecedor"}},
+      {"superficie": "loja", "estado": "aviso", "grupo": "obrigatorio", "textos": ["Antes de começar", "Começar conversa", "Anthropic"], "enquadramento": "topo", "proibidos": ["{fornecedor"]},
+      {"superficie": "loja", "estado": "aviso-foco", "grupo": "complementar", "textos": ["Começar conversa"], "enquadramento": {"rolar_ate": "Começar conversa"}},
+      {"superficie": "loja", "estado": "aviso-mudou", "grupo": "complementar", "textos": ["Mudou o fornecedor", "Continuar conversa"], "enquadramento": "topo"},
+      {"superficie": "loja", "estado": "conversa", "grupo": "obrigatorio", "textos": ["Oi, eu sou o Panduno", "Assistente automático", "Continuar depois"], "enquadramento": "como-esta", "proibidos": ["Espere a resposta do Panduno"]},
+      {"superficie": "loja", "estado": "devolucao", "grupo": "complementar", "textos": ["É isso?", "Está certo", "Quero corrigir"], "enquadramento": "como-esta"},
+      {"superficie": "loja", "estado": "espera", "grupo": "obrigatorio", "textos": ["Escrevendo…", "Espere a resposta do Panduno"], "enquadramento": "como-esta"},
+      {"superficie": "loja", "estado": "espera-demorando", "grupo": "complementar", "textos": ["Está demorando mais que o normal", "Tentar de novo"], "enquadramento": "como-esta"},
+      {"superficie": "loja", "estado": "nao-enviada", "grupo": "complementar", "textos": ["Não foi enviada.", "Sem conexão"], "enquadramento": "como-esta"},
+      {"superficie": "loja", "estado": "inicio-retomada", "grupo": "obrigatorio", "textos": ["Vamos terminar de conhecer a sua loja?", "Continuar conversa"], "enquadramento": "topo"},
+      {"superficie": "loja", "estado": "retomada", "grupo": "obrigatorio", "textos": ["Que bom te ver de novo."], "enquadramento": "como-esta"},
+      {"superficie": "loja", "estado": "indisponivel", "grupo": "obrigatorio", "textos": ["Agora não consigo continuar a conversa", "A conversa está pausada", "Ir para os checklists"], "enquadramento": "topo", "proibidos": ["teto", "chave", "fornecedor"]},
+      {"superficie": "loja", "estado": "teto", "grupo": "obrigatorio", "textos": ["Agora não consigo continuar a conversa", "A conversa está pausada", "Ir para os checklists"], "enquadramento": "topo", "proibidos": ["teto", "chave", "fornecedor"]},
+      {"superficie": "loja", "estado": "limite-de-turnos", "grupo": "complementar", "textos": ["Já conversamos bastante", "Ver o que eu entendi"], "enquadramento": "topo"},
+      {"superficie": "loja", "estado": "retrato", "grupo": "obrigatorio", "textos": ["O retrato da sua loja", "17h30"], "enquadramento": "topo", "proibidos": ["Paramos antes do fim"]},
+      {"superficie": "loja", "estado": "retrato-correcao", "grupo": "obrigatorio", "textos": ["Como é de verdade?", "Confirmar mudança", "17h45"], "enquadramento": "como-esta"},
+      {"superficie": "loja", "estado": "conclusao-parcial", "grupo": "obrigatorio", "textos": ["Paramos antes do fim", "Não informado"], "enquadramento": "topo"},
+      {"superficie": "loja", "estado": "montando", "grupo": "complementar", "textos": ["Montando o resultado"], "enquadramento": "topo"},
+      {"superficie": "loja", "estado": "montando-erro", "grupo": "complementar", "textos": ["Não consegui montar o resultado agora", "Tentar de novo"], "enquadramento": "topo"},
+      {"superficie": "loja", "estado": "resultado", "grupo": "obrigatorio", "textos": ["Abertura de caixa", "17h45", "Caixa"], "enquadramento": {"rolar_ate": "Abertura de caixa"}, "proibidos": ["Usar este", "Ajustar"]},
+      {"superficie": "loja", "estado": "resultado-resumo", "grupo": "complementar", "textos": ["O que eu separei para você", "Como a sua loja funciona"], "enquadramento": "topo"},
+      {"superficie": "loja", "estado": "resultado-lacuna", "grupo": "complementar", "textos": ["Falta um dado", "Não informado"], "enquadramento": {"rolar_ate": "Checklist sugerido"}},
+      {"superficie": "loja", "estado": "resultado-conflito", "grupo": "complementar", "textos": ["Em espera", "Responder na conversa"], "enquadramento": {"rolar_ate": "Checklist sugerido"}},
+      {"superficie": "loja", "estado": "resultado-sem-modelo", "grupo": "complementar", "textos": ["Ainda não tenho um modelo de checklist"], "enquadramento": {"rolar_ate": "Checklist sugerido"}},
+      {"superficie": "loja", "estado": "atalho-checklists", "grupo": "complementar", "textos": ["Sugestão do Panduno: abertura de caixa"], "enquadramento": "topo"},
+      {"superficie": "loja", "estado": "inicio", "grupo": "obrigatorio", "textos": ["Escolha um módulo para começar"], "enquadramento": "topo"}
+    ]
+  # Estados que o fornecedor simulado não reproduz (registro no PR, o CTO decide): o erro ao montar o resultado vem de
+  # falha do banco, e "sem modelo" exige não haver template aprovado no código.
+  NAO_REPRODUZIVEIS_FATIA_A: loja__montando-erro loja__resultado-sem-modelo
 
 jobs:
   preparar:
@@ -92,6 +134,11 @@ jobs:
       # Só o fornecedor de IA simulado; nenhuma chave real existe nesta rodada.
       IA_FORNECEDOR_SIMULADO: ligado
       NEXT_TELEMETRY_DISABLED: "1"
+      ALVO: ${{ matrix.alvo }}
+      # Lojas Modelo fictícias: número|e-mail do titular|nome do titular|nome da loja. O ensaio usa três.
+      LOJAS: ${{ matrix.alvo == 'pr' && 'ref|titular@demo-panduno.test|Bia Demonstração|Loja Modelo Panduno' || 'ref|titular@demo-panduno.test|Bia Demonstração|Loja Modelo Panduno;limite|limite@demo-panduno.test|Caio Demonstração|Cantina de Ensaio;conflito|conflito@demo-panduno.test|Duda Demonstração|Lanchonete de Ensaio' }}
+      TITULAR2_EMAIL: limite@demo-panduno.test
+      TITULAR3_EMAIL: conflito@demo-panduno.test
     steps:
       - name: Marcar o início e medir a memória durante a rodada
         run: |
@@ -101,6 +148,9 @@ jobs:
           mkdir -p "$TEMPO/logs" "$TEMPO/png" "$TEMPO/env"
           chmod 700 "$TEMPO/env"
           echo "T_INICIO=$(date +%s)" >> "$GITHUB_ENV"
+          # Roteiro do fornecedor simulado do app (ensaio): o script escreve um passo antes de cada ação.
+          : > "$TEMPO/roteiro-ia.jsonl"
+          echo "IA_SIMULADO_ROTEIRO=$TEMPO/roteiro-ia.jsonl" >> "$GITHUB_ENV"
           # Amostra a memória usada a cada 2 s; o resumo mostra o pico.
           nohup bash -c 'while :; do free -m | awk "/^Mem:/{print \$3, \$2}" >> "$0"; sleep 2; done' "$TEMPO/memoria.txt" >/dev/null 2>&1 &
 
@@ -171,6 +221,8 @@ jobs:
           MEDIA_ROOT=$TEMPO/media
           MEDIA_SIGNING_KEY=$MEDIA_SIGNING_KEY
           IA_ENCRYPTION_KEY=$IA_ENCRYPTION_KEY
+          IA_FORNECEDOR_SIMULADO=ligado
+          IA_SIMULADO_ROTEIRO=$IA_SIMULADO_ROTEIRO
           TENANT_DB_HOST=127.0.0.1
           TENANT_DB_PORT=5432
           EOF
@@ -187,6 +239,7 @@ jobs:
           TENANT_DB_PORT=5432
           EMAIL_ENVIO_ATIVO=false
           WORKER_INTERVALO_MS=1000
+          IA_INTERVALO_MS=2000
           MEDIA_ROOT=$TEMPO/media
           EOF
           chmod 600 "$TEMPO"/env/*
@@ -250,31 +303,33 @@ jobs:
           (set -a; . "$TEMPO/env/center"; set +a
            CREATE_OWNER_PASSWORD="$SENHA_DONO" npx tsx scripts/create-owner.ts --email "$DONO_EMAIL" --name "$DONO_NOME")
 
-      - name: Criar a Loja Modelo e esperar o worker deixá-la Pronta
+      - name: Criar as Lojas Modelo fictícias, esperar o worker deixá-las Prontas e montá-las
         run: |
           set -euo pipefail
-          saida=$(set -a; . "$TEMPO/env/center"; set +a; cd apps/admin && \
-            MODELO_TITULAR_EMAIL="$TITULAR_EMAIL" MODELO_TITULAR_NOME="$TITULAR_NOME" npx tsx scripts/criar-loja-modelo.ts)
-          echo "$saida"
-          tenant=$(sed -n 's/^MODELO_TENANT_ID=\(lj_[0-9a-f]\{24\}\)$/\1/p' <<<"$saida")
-          [ -n "$tenant" ] || { echo "::error::O script loja-modelo não informou o MODELO_TENANT_ID."; exit 1; }
-          echo "MODELO_TENANT_ID=$tenant" >> "$GITHUB_ENV"
-          for i in $(seq 180); do
-            status=$(docker exec pg psql -tA -U postgres -d panduno_identity \
-              -c "SELECT \"statusLoja\" FROM \"TenantProjection\" WHERE \"tenantId\" = '$tenant'" || true)
-            [ "$status" = "READY" ] && { echo "Loja Pronta depois de ${i} s."; exit 0; }
-            sleep 1
+          IFS=';' read -ra lojas <<<"$LOJAS"
+          n=0
+          for l in "${lojas[@]}"; do
+            IFS='|' read -r rotulo email nome loja <<<"$l"
+            n=$((n + 1))
+            saida=$(set -a; . "$TEMPO/env/center"; set +a; cd apps/admin && \
+              MODELO_TITULAR_EMAIL="$email" MODELO_TITULAR_NOME="$nome" MODELO_NOME="$loja" npx tsx scripts/criar-loja-modelo.ts)
+            echo "$saida"
+            tenant=$(sed -n 's/^MODELO_TENANT_ID=\(lj_[0-9a-f]\{24\}\)$/\1/p' <<<"$saida")
+            [ -n "$tenant" ] || { echo "::error::O script loja-modelo não informou o MODELO_TENANT_ID ($rotulo)."; exit 1; }
+            echo "LOJA${n}_TENANT=$tenant" >> "$GITHUB_ENV"
+            status=""
+            for i in $(seq 180); do
+              status=$(docker exec pg psql -tA -U postgres -d panduno_identity \
+                -c "SELECT \"statusLoja\" FROM \"TenantProjection\" WHERE \"tenantId\" = '$tenant'" || true)
+              [ "$status" = "READY" ] && { echo "Loja $rotulo Pronta depois de ${i} s."; break; }
+              sleep 1
+            done
+            [ "$status" = "READY" ] || { echo "::error::A loja $rotulo não ficou Pronta em 180 s (status: ${status:-sem projeção})."; tail -n 60 "$TEMPO/logs/worker.log"; exit 1; }
+            # popular-loja-modelo aceita o convite do titular com a senha da rodada; a saída lista credenciais e não vai para o log.
+            (set -a; . "$TEMPO/env/app"; set +a; cd apps/app && \
+              MODELO_TENANT_ID="$tenant" MODELO_SENHA="$SENHA_LOJA" npx tsx scripts/popular-loja-modelo.ts > /dev/null 2> "$TEMPO/logs/popular.log") \
+              || { echo "::error::popular-loja-modelo falhou ($rotulo)."; tail -n 40 "$TEMPO/logs/popular.log"; exit 1; }
           done
-          echo "::error::A Loja Modelo não ficou Pronta em 180 s (status: ${status:-sem projeção})."
-          tail -n 60 "$TEMPO/logs/worker.log"; exit 1
-
-      - name: Montar a Loja Modelo (popular-loja-modelo; a saída lista credenciais e não vai para o log)
-        run: |
-          set -euo pipefail
-          cd apps/app
-          (set -a; . "$TEMPO/env/app"; set +a
-           MODELO_SENHA="$SENHA_LOJA" npx tsx scripts/popular-loja-modelo.ts > /dev/null 2> "$TEMPO/logs/popular.log") \
-            || { echo "::error::popular-loja-modelo falhou."; tail -n 40 "$TEMPO/logs/popular.log"; exit 1; }
           echo "T_DADOS=$(date +%s)" >> "$GITHUB_ENV"
 
       - name: Instalar o navegador (Playwright com Chromium) fora do repositório
@@ -290,23 +345,26 @@ jobs:
         env:
           MANIFESTO: ${{ matrix.alvo == 'pr' && env.MANIFESTO_PR || env.MANIFESTO_FATIA_A }}
           FUTUROS: ${{ matrix.alvo == 'pr' && env.FUTUROS_PR || '' }}
+          NAO_REPRODUZIVEIS: ${{ matrix.alvo == 'pr' && '' || env.NAO_REPRODUZIVEIS_FATIA_A }}
         run: |
           set -euo pipefail
           cd "$TEMPO/navegador"
           # O script nasce aqui, na rodada, e some com o runner (um único arquivo versionado no PR: este workflow).
           cat > capturar.mjs <<'JS'
           import { chromium } from "playwright";
-          import { readFileSync, writeFileSync } from "node:fs";
+          import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+          import { execFileSync } from "node:child_process";
           import { join } from "node:path";
 
           const manifesto = JSON.parse(process.env.MANIFESTO);
+          const porId = new Map(manifesto.map((e) => [`${e.superficie}__${e.estado}`, e]));
           const futuros = (process.env.FUTUROS ?? "").split(/\s+/).filter(Boolean);
+          const naoReproduziveis = (process.env.NAO_REPRODUZIVEIS ?? "").split(/\s+/).filter(Boolean);
           const SAIDA = join(process.env.TEMPO, "png");
+          const ROTEIRO = process.env.IA_SIMULADO_ROTEIRO;
           const TAMANHOS = [{ w: 390, h: 844, topoFixo: 64 }, { w: 1440, h: 900, topoFixo: 80 }];
-          const SUPERFICIES = {
-            center: { base: process.env.CENTER_URL, email: process.env.DONO_EMAIL, senha: process.env.SENHA_DONO },
-            loja: { base: process.env.LOJA_URL, email: process.env.TITULAR_EMAIL, senha: process.env.SENHA_LOJA },
-          };
+          const CENTER = process.env.CENTER_URL;
+          const LOJA = process.env.LOJA_URL;
           // Página de erro do Next ou da aplicação no lugar do estado: reprova a captura.
           const SINAIS_DE_ERRO = ["Application error", "This page couldn", "This page could not be found", "Internal Server Error", "Algo deu errado"];
           const ESPERA_MS = 30000;
@@ -343,17 +401,13 @@ jobs:
             return null;
           }
 
-          async function executar(page, passo, sup) {
-            const [acao, arg] = Object.entries(passo)[0];
-            if (acao === "ir") {
-              const resposta = await page.goto(sup.base + arg, { waitUntil: "domcontentloaded" });
-              if (resposta && resposta.status() >= 400) throw new Error(`a página respondeu HTTP ${resposta.status()} (erro no lugar do estado)`);
-              return;
-            }
-            throw new Error(`passo desconhecido no manifesto: ${acao}`);
+          async function ir(page, url) {
+            const resposta = await page.goto(url, { waitUntil: "domcontentloaded" });
+            if (resposta && resposta.status() >= 400) throw new Error(`${new URL(url).pathname} respondeu HTTP ${resposta.status()} (erro no lugar do estado)`);
           }
 
           async function enquadrar(page, enq, topoFixo) {
+            if (enq === "como-esta") return;
             if (!enq || enq === "topo") return page.evaluate(() => window.scrollTo(0, 0));
             if (enq.rolar_ate) {
               const el = await visivel(page, enq.rolar_ate);
@@ -374,74 +428,424 @@ jobs:
             });
           }
 
-          async function entrar(page, sup) {
-            await page.goto(sup.base + "/login", { waitUntil: "domcontentloaded" });
-            await page.locator('input[name="email"]').fill(sup.email);
-            await page.locator('input[name="senha"]').fill(sup.senha);
+          async function novoContexto(browser) {
+            // Um contexto por pessoa/aparelho: as duas aplicações em localhost não dividem cookies.
+            const context = await browser.newContext({
+              locale: "pt-BR", timezoneId: "America/Sao_Paulo", colorScheme: "light",
+              deviceScaleFactor: 1, reducedMotion: "no-preference", viewport: { width: 1440, height: 900 },
+            });
+            return { context, page: await context.newPage() };
+          }
+
+          async function entrar(page, base, email, senha) {
+            await ir(page, base + "/login");
+            await page.locator('input[name="email"]').fill(email);
+            await page.locator('input[name="senha"]').fill(senha);
             await page.getByRole("button", { name: "Entrar" }).click();
             await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: ESPERA_MS }).catch(() => {
               throw new Error("o login pela tela real não saiu da tela de login");
             });
           }
 
-          async function capturar(page, sup, est, t, id, r) {
-            for (const passo of est.passos ?? [{ ir: est.caminho }]) await executar(page, passo, sup);
-            // Enquanto espera os textos, uma página de erro ou a volta ao login reprovam na hora, com o motivo certo.
+          // ---------- fotos ----------
+          const resultados = [];
+          const feitos = new Set();
+          const pendencias = new Map(); // estado -> motivo de não ter sido fotografado
+
+          async function capturar(page, est, t, nome, r, transiente) {
             const conferirDesvio = async () => {
               if (new URL(page.url()).pathname.startsWith("/login")) throw new Desvio("caiu na tela de login");
               for (const sinal of SINAIS_DE_ERRO) if (await visivel(page, sinal)) throw new Desvio(`página de erro no lugar do estado ("${sinal}")`);
             };
             for (const texto of [...est.textos, ...(est.textosNaPagina ?? [])]) {
-              await ate(async () => (await conferirDesvio(), !!(await visivel(page, texto))), ESPERA_MS, `o texto "${texto}" não apareceu`);
+              await ate(async () => (await conferirDesvio(), !!(await visivel(page, texto))), transiente ? 8000 : ESPERA_MS, `o texto "${texto}" não apareceu`);
             }
-            await estabilizar(page);
+            if (!transiente) await estabilizar(page);
+            else await page.evaluate(() => document.fonts.ready);
             await enquadrar(page, est.enquadramento, t.topoFixo);
-            await dorme(300);
+            await dorme(transiente ? 100 : 300);
             await conferirDesvio();
             for (const texto of est.textos) if (!(await naArea(page, texto))) throw new Error(`o texto "${texto}" ficou fora da área da captura`);
             for (const texto of est.proibidos ?? []) if (await naArea(page, texto)) throw new Error(`texto que não pode aparecer está visível: "${texto}"`);
             if (t.w === 390) r.rolagemLateral = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-            const arquivo = join(SAIDA, `${id}.png`);
+            const arquivo = join(SAIDA, `${nome}.png`);
             await page.screenshot({ path: arquivo, animations: "allow" });
             const png = readFileSync(arquivo);
             if (png.length < 2000 || png.subarray(1, 4).toString() !== "PNG") throw new Error("PNG vazio ou inválido");
             r.kb = Math.round(png.length / 1024);
           }
 
-          const resultados = [];
-          const browser = await chromium.launch();
-          try {
-            for (const [nome, sup] of Object.entries(SUPERFICIES)) {
-              const estados = manifesto.filter((e) => e.superficie === nome);
+          // Fotografa um estado nos dois tamanhos. porTamanho: refaz o caminho antes de cada tamanho (estados passageiros ou
+          // que dependem de foco). transiente: o estado some sozinho (Testando…, Escrevendo…), então não espera a rede parar.
+          async function foto(page, id, { porTamanho = null, transiente = false } = {}) {
+            const est = porId.get(id);
+            if (!est) throw new Error(`estado fora do manifesto: ${id}`);
+            for (const t of TAMANHOS) {
+              const nome = `${id}__${t.w}x${t.h}`;
+              const r = { id: nome, grupo: est.grupo ?? "obrigatorio", ok: false };
+              try {
+                await page.setViewportSize({ width: t.w, height: t.h });
+                if (porTamanho) await porTamanho(page, t);
+                await capturar(page, est, t, nome, r, transiente);
+                r.ok = true;
+              } catch (e) {
+                r.motivo = String(e?.message ?? e).split("\n")[0].slice(0, 300);
+              }
+              console.log(`${r.ok ? "ok   " : "FALHA"} ${nome}${r.motivo ? `: ${r.motivo}` : ""}`);
+              resultados.push(r);
+            }
+            feitos.add(id);
+          }
+
+          // ---------- revisão do PR: cada estado é uma rota ----------
+          async function percursoDoPr(browser) {
+            const pessoas = { center: [CENTER, process.env.DONO_EMAIL, process.env.SENHA_DONO], loja: [LOJA, process.env.TITULAR_EMAIL, process.env.SENHA_LOJA] };
+            for (const [sup, [base, email, senha]] of Object.entries(pessoas)) {
+              const estados = manifesto.filter((e) => e.superficie === sup);
               if (estados.length === 0) continue;
-              // Um contexto por superfície: as duas aplicações em localhost não dividem cookies.
-              const context = await browser.newContext({
-                locale: "pt-BR", timezoneId: "America/Sao_Paulo", colorScheme: "light",
-                deviceScaleFactor: 1, reducedMotion: "no-preference", viewport: { width: 1440, height: 900 },
-              });
-              const page = await context.newPage();
-              let semLogin = null;
-              await entrar(page, sup).catch((e) => (semLogin = e.message));
-              for (const est of estados) {
-                for (const t of TAMANHOS) {
-                  const id = `${nome}__${est.estado}__${t.w}x${t.h}`;
-                  const r = { id, grupo: est.grupo ?? "obrigatorio", ok: false };
-                  try {
-                    if (semLogin) throw new Error(semLogin);
-                    await page.setViewportSize({ width: t.w, height: t.h });
-                    await capturar(page, sup, est, t, id, r);
-                    r.ok = true;
-                  } catch (e) {
-                    r.motivo = String(e?.message ?? e).split("\n")[0].slice(0, 300);
-                  }
-                  console.log(`${r.ok ? "ok   " : "FALHA"} ${id}${r.motivo ? `: ${r.motivo}` : ""}`);
-                  resultados.push(r);
-                }
+              const { context, page } = await novoContexto(browser);
+              try {
+                await entrar(page, base, email, senha);
+                for (const e of estados) await foto(page, `${sup}__${e.estado}`, { porTamanho: (p) => ir(p, base + e.caminho) });
+              } catch (e) {
+                for (const est of estados) pendencias.set(`${sup}__${est.estado}`, String(e.message).slice(0, 200));
               }
               await context.close();
             }
+          }
+
+          // ---------- ensaio da fatia A ----------
+          // O fornecedor simulado do app lê um passo por chamada deste arquivo (IA_SIMULADO_ROTEIRO).
+          const roteiro = (...passos) => { for (const p of passos) appendFileSync(ROTEIRO, JSON.stringify(p) + "\n"); };
+          const fala = (resposta, fatos = [], extra = {}) => ({ tipo: "fala", resposta, fatos: fatos.map(([item, valor, trecho]) => ({ item, valor, trecho })), ...extra });
+          const zerarRoteiro = () => writeFileSync(ROTEIRO, "");
+
+          // "Passa o tempo" no banco da loja (a retomada só aparece depois de 2 h). Só dados fictícios desta rodada.
+          function sqlDaLoja(tenantId, consulta) {
+            execFileSync("docker", ["exec", "pg", "psql", "-q", "-U", "postgres", "-d", `panduno_t_${tenantId.slice(3)}`, "-v", "ON_ERROR_STOP=1", "-c", consulta], { stdio: ["ignore", "ignore", "inherit"] });
+          }
+
+          async function salvarIa(page, o) {
+            await ir(page, CENTER + "/configuracoes/ia");
+            await page.locator("#fornecedor").waitFor();
+            if (o.fornecedor) await page.selectOption("#fornecedor", o.fornecedor);
+            if (o.modelo) await page.selectOption("#modelo", o.modelo);
+            if (o.chave) await page.locator("#chave").fill(o.chave);
+            if (o.ligada !== undefined) await page.locator('input[name="ligada"]').setChecked(o.ligada, { force: true });
+            if (o.todasAsLojas) for (const c of await page.locator('input[name="loja"]').all()) await c.setChecked(true, { force: true });
+            if (o.tetoLevantamento) await page.locator("#tetoLevantamento").fill(o.tetoLevantamento);
+            if (o.tetoMensal) await page.locator("#tetoMensal").fill(o.tetoMensal);
+            await page.getByRole("button", { name: "Salvar configuração" }).click();
+            await ate(async () => !!(await visivel(page, "Configuração salva")), ESPERA_MS, "o Center não confirmou o salvamento da configuração de IA");
+          }
+
+          // O worker copia a configuração do Center para o app a cada 2 s nesta rodada; folga para a cópia chegar.
+          const esperarCopia = () => dorme(7000);
+
+          async function esperarResposta(page) {
+            await page.getByPlaceholder("Espere a resposta do Panduno").waitFor({ timeout: 3000 }).catch(() => {});
+            await ate(async () =>
+              (await page.getByPlaceholder("Escreva sua resposta").isEnabled().catch(() => false)) ||
+              !!(await visivel(page, "A conversa está pausada")) || !!(await visivel(page, "Ver o que eu entendi")) || !!(await visivel(page, "Não foi enviada")),
+            45000, "a resposta do Panduno não chegou");
+            await dorme(400);
+          }
+          async function enviar(page, texto, { esperar = true } = {}) {
+            await page.getByPlaceholder("Escreva sua resposta").fill(texto);
+            await page.getByRole("button", { name: "Enviar resposta" }).click();
+            if (esperar) await esperarResposta(page);
+          }
+          async function rapida(page, texto) {
+            await page.getByRole("group", { name: "Respostas rápidas" }).getByRole("button", { name: texto }).click();
+            await esperarResposta(page);
+          }
+          async function tabAte(page, confere, limite = 60) {
+            await page.evaluate(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0); });
+            await page.locator("body").click({ position: { x: 1, y: 1 } }).catch(() => {});
+            for (let i = 0; i < limite; i++) {
+              await page.keyboard.press("Tab");
+              if (await page.evaluate(confere)) return;
+            }
+            throw new Error("a tecla Tab não chegou ao elemento esperado");
+          }
+          async function conversaAberta(page) {
+            await ir(page, LOJA + "/conhecer-a-loja");
+            await page.getByPlaceholder(/Escreva sua resposta|Espere a resposta do Panduno/).first().waitFor({ timeout: ESPERA_MS }).catch(() => {});
+          }
+
+          async function fase(nome, estados, fn) {
+            try {
+              await fn();
+            } catch (e) {
+              const motivo = `a fase "${nome}" parou: ${String(e?.message ?? e).split("\n")[0].slice(0, 200)}`;
+              console.log(`::error title=Ensaio::${motivo}`);
+              for (const id of estados) if (!feitos.has(id)) pendencias.set(id, motivo);
+            }
+          }
+
+          async function ensaioDaFatiaA(browser) {
+            zerarRoteiro();
+            const dono = await novoContexto(browser);
+            const c = dono.page;
+            const lojas = { ref: process.env.LOJA1_TENANT, limite: process.env.LOJA2_TENANT, conflito: process.env.LOJA3_TENANT };
+
+            await fase("Center: configuração de IA", ["center__configuracoes-usuarios", "center__ia-testando", "center__ia-configurada", "center__ia-foco", "center__ia-troca-de-fornecedor"], async () => {
+              await entrar(c, CENTER, process.env.DONO_EMAIL, process.env.SENHA_DONO);
+              await foto(c, "center__configuracoes-usuarios", { porTamanho: (p) => ir(p, CENTER + "/configuracoes") });
+              // Primeira chave fictícia: o simulado do Center demora até o tempo limite com "sim-demora". Depois ela é substituída.
+              await salvarIa(c, { fornecedor: "anthropic", modelo: "claude-sonnet-5-5", chave: "sim-demora-ensaio-0001", ligada: true, todasAsLojas: true, tetoLevantamento: "1,00", tetoMensal: "30,00" });
+              await foto(c, "center__ia-testando", {
+                transiente: true,
+                porTamanho: async (p) => {
+                  await ir(p, CENTER + "/configuracoes/ia");
+                  await p.getByRole("button", { name: "Testar conexão" }).click();
+                },
+              });
+              await salvarIa(c, { chave: "sim-ok-ensaio-4321" });
+              await ir(c, CENTER + "/configuracoes/ia");
+              await c.getByRole("button", { name: "Testar conexão" }).click();
+              await ate(async () => !!(await visivel(c, "Conexão funcionando")), ESPERA_MS, "o teste de conexão simulado não deu certo");
+              await foto(c, "center__ia-configurada", { porTamanho: (p) => ir(p, CENTER + "/configuracoes/ia") });
+              await foto(c, "center__ia-foco", {
+                porTamanho: async (p) => {
+                  await ir(p, CENTER + "/configuracoes/ia");
+                  await p.locator("#chave").waitFor();
+                  await tabAte(p, () => document.activeElement?.id === "chave");
+                },
+              });
+              await foto(c, "center__ia-troca-de-fornecedor", {
+                porTamanho: async (p) => {
+                  await ir(p, CENTER + "/configuracoes/ia");
+                  await p.selectOption("#fornecedor", "openai");
+                },
+              });
+              await ir(c, CENTER + "/configuracoes/ia"); // sai sem salvar a troca
+              await esperarCopia();
+            });
+
+            const loja1 = ["loja__aviso", "loja__aviso-foco", "loja__conversa", "loja__devolucao", "loja__espera", "loja__espera-demorando", "loja__nao-enviada", "loja__inicio-retomada", "loja__retomada", "loja__indisponivel", "loja__teto", "center__ia-teto-atingido", "loja__retrato", "loja__retrato-correcao", "loja__montando", "loja__resultado", "loja__resultado-resumo", "loja__atalho-checklists", "loja__inicio", "center__ia-consumo-e-historico"];
+            await fase("Loja Modelo: cenário de referência (17h45)", loja1, async () => {
+              let t = await novoContexto(browser);
+              await entrar(t.page, LOJA, process.env.TITULAR_EMAIL, process.env.SENHA_LOJA);
+              // A projeção da IA chega pelo worker: a primeira visita ao Início leva ao aviso quando a loja está habilitada.
+              await ate(async () => { await ir(t.page, LOJA + "/"); return new URL(t.page.url()).pathname === "/conhecer-a-loja"; }, 60000, "o Início não levou o titular ao aviso (loja habilitada?)");
+              let p = t.page;
+              await foto(p, "loja__aviso");
+              await foto(p, "loja__aviso-foco", { porTamanho: (q) => tabAte(q, () => (document.activeElement?.textContent ?? "").includes("Começar conversa")) });
+              await p.getByRole("button", { name: "Começar conversa" }).click();
+              await p.getByPlaceholder("Escreva sua resposta").waitFor({ timeout: ESPERA_MS });
+
+              roteiro(fala("Que bom. Aí na loja tem abertura de caixa, com troco e conferência?", [["tipo_operacao", "lanchonete de bairro com jantar", "lanchonete de bairro"]]));
+              await enviar(p, "Somos uma lanchonete de bairro e servimos jantar.");
+              await foto(p, "loja__conversa");
+              roteiro(fala("Entendi.", [["tem_caixa", "sim, com troco", "tem abertura de caixa"]]));
+              await enviar(p, "Sim, tem abertura de caixa todo dia, com troco.");
+              await foto(p, "loja__devolucao");
+              roteiro(fala("Em quais dias vocês abrem?"));
+              await rapida(p, "Está certo");
+
+              // Espera: o simulado demora 9 s; os dois tamanhos saem dentro da espera, antes do "Ainda pensando…".
+              roteiro(fala("Anotado. De que horas a que horas vocês atendem?", [["dias_funcionamento", "terça a sábado", "de terça a sábado"]], { atrasoMs: 9000 }));
+              await enviar(p, "Abrimos de terça a sábado, só no jantar.", { esperar: false });
+              await foto(p, "loja__espera", { transiente: true });
+              await esperarResposta(p);
+
+              // Demora acima do tempo limite (30 s): aviso com "Tentar de novo"; a nova tentativa responde.
+              roteiro({ tipo: "lento" });
+              await enviar(p, "Atendemos das 18h às 23h.", { esperar: false });
+              await ate(async () => !!(await visivel(p, "Tentar de novo")), 60000, "o aviso de demora não apareceu");
+              await foto(p, "loja__espera-demorando");
+              roteiro(fala("Certo.", [["horario_atendimento", "18h às 23h", "das 18h às 23h"]]));
+              await p.getByRole("button", { name: "Tentar de novo" }).click();
+              await esperarResposta(p);
+              roteiro(fala("A que horas chega a primeira pessoa da equipe?"));
+              await rapida(p, "Está certo");
+
+              // Sem conexão ao enviar: a mensagem fica com "Não foi enviada." e o aviso acima do compositor.
+              await t.context.setOffline(true);
+              await enviar(p, "A equipe chega às 16h.", { esperar: false });
+              await ate(async () => !!(await visivel(p, "Não foi enviada")), ESPERA_MS, "a mensagem sem conexão não ficou marcada");
+              await foto(p, "loja__nao-enviada");
+              await t.context.setOffline(false);
+              roteiro(fala("E o que essa pessoa faz primeiro quando chega?", [["chegada_equipe", "16h", "chega às 16h"]]));
+              await p.getByRole("button", { name: "Tentar de novo" }).first().click();
+              await esperarResposta(p);
+              roteiro(fala("Entendi.", [["primeira_atividade", "liga os equipamentos e confere o estoque", "liga os equipamentos"]]));
+              await enviar(p, "Primeiro a cozinha liga os equipamentos e confere o estoque.");
+              roteiro(fala("Quem assume o caixa nesse turno? Pode ser a função, como gerente ou atendente."));
+              await rapida(p, "Está certo");
+
+              // Continuar depois: volta ao Início com o cartão de retomada.
+              await p.getByRole("link", { name: "Continuar depois" }).click();
+              await p.waitForURL((u) => u.pathname === "/", { timeout: ESPERA_MS });
+              await foto(p, "loja__inicio-retomada", { porTamanho: (q) => ir(q, LOJA + "/") });
+              await t.context.close();
+
+              // Outro aparelho, horas depois: o banco da loja recua as mensagens em 3 h (a retomada exige 2 h sem conversa).
+              sqlDaLoja(lojas.ref, `UPDATE "OnboardingMensagem" SET "criadoEm" = "criadoEm" - interval '3 hours'`);
+              t = await novoContexto(browser);
+              p = t.page;
+              await entrar(p, LOJA, process.env.TITULAR_EMAIL, process.env.SENHA_LOJA);
+              await ir(p, LOJA + "/");
+              await p.getByRole("link", { name: "Continuar conversa" }).or(p.getByRole("button", { name: "Continuar conversa" })).first().click();
+              await p.waitForURL((u) => u.pathname === "/conhecer-a-loja", { timeout: ESPERA_MS });
+              await foto(p, "loja__retomada");
+
+              // IA desligada no Center: o titular envia e vê a conversa pausada, sem a causa.
+              await salvarIa(c, { ligada: false });
+              await esperarCopia();
+              await conversaAberta(p);
+              await enviar(p, "O gerente assume o caixa.");
+              await foto(p, "loja__indisponivel");
+              await salvarIa(c, { ligada: true });
+              await esperarCopia();
+              roteiro(fala("O caixa fica no salão, no balcão ou em outro lugar?", [["funcao_caixa", "gerente", "gerente assume o caixa"]]));
+              await conversaAberta(p);
+              await p.getByRole("button", { name: "Tentar de novo" }).first().click();
+              await esperarResposta(p);
+
+              // Teto geral abaixo do consumo do mês: o titular vê a mesma pausa; o Center mostra o teto atingido.
+              await salvarIa(c, { tetoMensal: "0,01" });
+              await esperarCopia();
+              await conversaAberta(p);
+              await enviar(p, "O caixa fica no balcão da frente.");
+              await foto(p, "loja__teto");
+              await ir(c, CENTER + "/configuracoes/ia");
+              await foto(c, "center__ia-teto-atingido", { porTamanho: (q) => ir(q, CENTER + "/configuracoes/ia") });
+              await salvarIa(c, { tetoMensal: "30,00" });
+              await esperarCopia();
+              roteiro(fala("Entendi."  , [["praca_caixa", "balcão da frente", "balcão da frente"]]));
+              await conversaAberta(p);
+              await p.getByRole("button", { name: "Tentar de novo" }).first().click();
+              await esperarResposta(p);
+              roteiro(fala("A que horas essa pessoa abre o caixa?"));
+              await rapida(p, "Está certo");
+              roteiro(fala("E qual é a hora em que mais aperta?", [["horario_abertura_caixa", "17h30", "abre o caixa às 17h30"]]));
+              await enviar(p, "O gerente abre o caixa às 17h30.");
+              roteiro(fala("Entendi.", [["pico", "depois das 18h", "movimento forte começa depois das 18h"]]));
+              await enviar(p, "O movimento forte começa depois das 18h.");
+              roteiro(fala("Entendi o que eu precisava."));
+              await rapida(p, "Está certo");
+
+              // Retrato com o caixa às 17h30; correção para 17h45 com a prévia.
+              await ir(p, LOJA + "/conhecer-a-loja/retrato");
+              await foto(p, "loja__retrato", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja/retrato") });
+              await foto(p, "loja__retrato-correcao", {
+                porTamanho: async (q) => {
+                  await ir(q, LOJA + "/conhecer-a-loja/retrato");
+                  await q.getByRole("button", { name: /abertura do caixa/i }).first().click();
+                  await q.getByLabel("Como é de verdade?").fill("17h45");
+                },
+              });
+              await p.getByRole("button", { name: "Confirmar mudança" }).click();
+              await ate(async () => !(await visivel(p, "Como é de verdade?")), ESPERA_MS, "a folha de correção não fechou");
+              await ir(p, LOJA + "/conhecer-a-loja/retrato");
+              await p.getByRole("button", { name: "Está certo" }).click();
+              await p.waitForURL((u) => u.pathname === "/conhecer-a-loja/resultado", { timeout: 60000 });
+              await foto(p, "loja__resultado", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja/resultado") });
+              await foto(p, "loja__resultado-resumo", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja/resultado") });
+
+              // Montando: a navegação para o resultado fica lenta de propósito (rede lenta), e a tela de espera aparece.
+              await p.route("**/conhecer-a-loja/resultado**", async (rota) => { await dorme(15000); await rota.continue().catch(() => {}); });
+              await foto(p, "loja__montando", {
+                transiente: true,
+                porTamanho: async (q) => {
+                  await ir(q, LOJA + "/conhecer-a-loja/retrato");
+                  await q.getByRole("link", { name: "Ver o resultado" }).click();
+                },
+              });
+              await p.unrouteAll({ behavior: "ignoreErrors" });
+
+              await foto(p, "loja__atalho-checklists", { porTamanho: (q) => ir(q, LOJA + "/checklists") });
+              await foto(p, "loja__inicio", { porTamanho: (q) => ir(q, LOJA + "/") });
+              await t.context.close();
+
+              // Consumo depois da conversa, com a rodada do worker feita.
+              await ate(async () => { await ir(c, CENTER + "/configuracoes/ia"); return !(await visivel(c, "Nada foi gasto ainda")); }, 60000, "o consumo não chegou ao Center");
+              await foto(c, "center__ia-consumo-e-historico", { porTamanho: (q) => ir(q, CENTER + "/configuracoes/ia") });
+            });
+
+            await fase("Segunda loja: limite de turnos e conclusão parcial", ["loja__limite-de-turnos", "loja__conclusao-parcial", "loja__resultado-lacuna"], async () => {
+              const t = await novoContexto(browser);
+              const p = t.page;
+              await entrar(p, LOJA, process.env.TITULAR2_EMAIL, process.env.SENHA_LOJA);
+              await ate(async () => { await ir(p, LOJA + "/"); return new URL(p.url()).pathname === "/conhecer-a-loja"; }, 60000, "o Início não levou o segundo titular ao aviso");
+              await p.getByRole("button", { name: "Começar conversa" }).click();
+              await p.getByPlaceholder("Escreva sua resposta").waitFor({ timeout: ESPERA_MS });
+              roteiro(fala("E aí tem abertura de caixa?", [["tipo_operacao", "cantina", "Somos uma cantina"]]));
+              await enviar(p, "Somos uma cantina de escola.");
+              roteiro(fala("Entendi.", [["tem_caixa", "sim", "tem caixa"]]));
+              await enviar(p, "Sim, tem caixa.");
+              // Daqui até o limite (30 mensagens do titular), respostas sem fatos novos.
+              for (let i = 3; i <= 30; i++) {
+                if (await visivel(p, "Ver o que eu entendi")) break;
+                await enviar(p, `Vou conferir com a equipe e te conto depois (${i}).`);
+              }
+              await foto(p, "loja__limite-de-turnos");
+              await p.getByRole("link", { name: "Ver o que eu entendi" }).click();
+              await p.waitForURL((u) => u.pathname === "/conhecer-a-loja/retrato", { timeout: ESPERA_MS });
+              await foto(p, "loja__conclusao-parcial", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja/retrato") });
+              await p.getByRole("button", { name: "Está certo" }).click();
+              await p.waitForURL((u) => u.pathname === "/conhecer-a-loja/resultado", { timeout: 60000 });
+              await foto(p, "loja__resultado-lacuna", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja/resultado") });
+              await t.context.close();
+            });
+
+            await fase("Terceira loja: troca de fornecedor e conflito com o pico", ["loja__aviso-mudou", "loja__resultado-conflito"], async () => {
+              const t = await novoContexto(browser);
+              const p = t.page;
+              await entrar(p, LOJA, process.env.TITULAR3_EMAIL, process.env.SENHA_LOJA);
+              await ate(async () => { await ir(p, LOJA + "/"); return new URL(p.url()).pathname === "/conhecer-a-loja"; }, 60000, "o Início não levou o terceiro titular ao aviso");
+              await p.getByRole("button", { name: "Começar conversa" }).click();
+              await p.getByPlaceholder("Escreva sua resposta").waitFor({ timeout: ESPERA_MS });
+              roteiro(fala("Entendi.", [["tipo_operacao", "lanchonete", "Somos uma lanchonete"], ["tem_caixa", "sim", "tem abertura de caixa"]]));
+              await enviar(p, "Somos uma lanchonete e tem abertura de caixa todo dia.");
+              roteiro(fala("Em quais dias vocês abrem?"));
+              await rapida(p, "Está certo");
+              // O Dono troca o fornecedor com a conversa aberta: o titular lê o aviso de novo antes de continuar.
+              await salvarIa(c, { fornecedor: "openai", modelo: "gpt-6.2-sol", chave: "sim-ok-openai-7777" });
+              await esperarCopia();
+              await ir(p, LOJA + "/conhecer-a-loja");
+              await foto(p, "loja__aviso-mudou", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja") });
+              await p.getByRole("button", { name: "Continuar conversa" }).click();
+              await p.getByPlaceholder("Escreva sua resposta").waitFor({ timeout: ESPERA_MS });
+              roteiro(fala("Entendi.", [["dias_funcionamento", "terça a sábado", "de terça a sábado"], ["horario_atendimento", "17h às 23h", "das 17h às 23h"]]));
+              await enviar(p, "Abrimos de terça a sábado, das 17h às 23h.");
+              roteiro(fala("A que horas chega a primeira pessoa?"));
+              await rapida(p, "Está certo");
+              roteiro(fala("Entendi.", [["chegada_equipe", "16h", "chega às 16h"], ["primeira_atividade", "liga os equipamentos", "liga os equipamentos"]]));
+              await enviar(p, "A equipe chega às 16h e primeiro liga os equipamentos.");
+              roteiro(fala("Quem assume o caixa?"));
+              await rapida(p, "Está certo");
+              roteiro(fala("Entendi.", [["funcao_caixa", "gerente", "gerente assume o caixa"], ["praca_caixa", "balcão", "caixa no balcão"]]));
+              await enviar(p, "O gerente assume o caixa no balcão.");
+              roteiro(fala("A que horas abre o caixa?"));
+              await rapida(p, "Está certo");
+              roteiro(fala("Entendi.", [["horario_abertura_caixa", "17h45", "caixa abre às 17h45"], ["pico", "a partir das 17h30", "pico começa às 17h30"]]));
+              await enviar(p, "O caixa abre às 17h45 e o pico começa às 17h30.");
+              roteiro(fala("Entendi o que eu precisava."));
+              await rapida(p, "Está certo");
+              await ir(p, LOJA + "/conhecer-a-loja/retrato");
+              await p.getByRole("button", { name: "Está certo" }).click();
+              await p.waitForURL((u) => u.pathname === "/conhecer-a-loja/resultado", { timeout: 60000 });
+              await foto(p, "loja__resultado-conflito", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja/resultado") });
+              await t.context.close();
+            });
+            await dono.context.close();
+          }
+
+          const browser = await chromium.launch();
+          try {
+            if (process.env.ALVO === "fatia-a") await ensaioDaFatiaA(browser);
+            else await percursoDoPr(browser);
           } finally {
             await browser.close();
+          }
+
+          // Estado do manifesto que o percurso não fotografou: falha com o motivo (salvo os registrados como não reproduzíveis).
+          for (const id of porId.keys()) {
+            if (feitos.has(id) || naoReproduziveis.includes(id)) continue;
+            for (const t of TAMANHOS) resultados.push({ id: `${id}__${t.w}x${t.h}`, grupo: porId.get(id).grupo ?? "obrigatorio", ok: false, motivo: pendencias.get(id) ?? "o percurso não chegou a este estado" });
           }
 
           const linhas = [
@@ -451,6 +855,7 @@ jobs:
             "",
             `**Estados futuros** (ainda não existem nesta revisão, ${futuros.length}): ${futuros.length ? futuros.map((f) => `\`${f}\``).join(", ") : "nenhum"}.`,
           ];
+          if (naoReproduziveis.length) linhas.push("", `**Não reproduzíveis no CI** (registrados no PR para o CTO decidir): ${naoReproduziveis.map((f) => `\`${f}\``).join(", ")}.`);
           writeFileSync(join(process.env.TEMPO, "resumo.md"), linhas.join("\n") + "\n");
           const falhas = resultados.filter((r) => !r.ok);
           for (const f of falhas) console.log(`::error title=Captura reprovada::${f.id}: ${f.motivo}`);
