@@ -140,3 +140,8 @@ test("menu por módulo: dentro de Checklists só as páginas dele; o nível da l
   assert.deepEqual(menuPara({ ...gerente, gerenteConsultaAssinatura: true }, null), ["pessoas", "setores", "equipamentos", "assinatura"]);
   assert.deepEqual(menuPara(titular, "ESTOQUE"), [], "módulo sem páginas não inventa menu");
 });
+
+// TEMPORÁRIO (CI02 do ci-testes): falha controlada para provar que o workflow reprova o PR. Sai no commit seguinte.
+test("falha controlada do CI02", () => {
+  assert.equal(1 + 1, 3, "falha proposital: o workflow de PR precisa ficar vermelho aqui");
+});
