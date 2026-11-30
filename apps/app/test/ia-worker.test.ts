@@ -71,6 +71,9 @@ after(async () => {
     await c.query(`INSERT INTO "AiConfig" (${cols.map((k) => `"${k}"`).join(", ")}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(", ")})`, cols.map((k) => { const v = anterior![k]; return v !== null && typeof v === "object" && !(v instanceof Date) ? JSON.stringify(v) : v; }));
   }
   await prisma.tenantProjection.deleteMany({ where: { tenantId: { in: [lojaHabilitada, lojaFora] } } });
+  const clientes = (await c.query(`SELECT "clientId" FROM "TenantRegistry" WHERE id = ANY($1)`, [[lojaHabilitada, lojaFora]])).rows.map((x: { clientId: string }) => x.clientId);
+  await c.query(`DELETE FROM "TenantRegistry" WHERE id = ANY($1)`, [[lojaHabilitada, lojaFora]]);
+  await c.query(`DELETE FROM "Client" WHERE id = ANY($1)`, [clientes]);
   await restrito?.end();
   await c.query(`REVOKE ALL ON "AiConfig", "Client", "TenantRegistry" FROM ${ROLE}`).catch(() => undefined);
   await c.query(`REVOKE USAGE ON SCHEMA public FROM ${ROLE}`).catch(() => undefined);
@@ -87,7 +90,8 @@ async function gravarNoCenter(p: { ligada: boolean; chaveCifrada: string; lojas:
   await centro().query(
     `INSERT INTO "AiConfig" (id, ligada, fornecedor, modelo, "chaveCifrada", "chaveFim", "tetoLevantamentoCentavos", "tetoMensalCentavos", lojas, "atualizadoEm")
      VALUES ('principal', $1, 'anthropic', 'claude-haiku-5-5', $2, 'xxxx', 100, 3000, $3::jsonb, now())
-     ON CONFLICT (id) DO UPDATE SET ligada = EXCLUDED.ligada, "chaveCifrada" = EXCLUDED."chaveCifrada", lojas = EXCLUDED.lojas, "atualizadoEm" = now()`,
+     ON CONFLICT (id) DO UPDATE SET ligada = EXCLUDED.ligada, fornecedor = EXCLUDED.fornecedor, modelo = EXCLUDED.modelo, "chaveCifrada" = EXCLUDED."chaveCifrada",
+       "tetoLevantamentoCentavos" = EXCLUDED."tetoLevantamentoCentavos", "tetoMensalCentavos" = EXCLUDED."tetoMensalCentavos", lojas = EXCLUDED.lojas, "atualizadoEm" = now()`,
     [p.ligada, p.chaveCifrada, JSON.stringify(p.lojas)],
   );
 }
@@ -121,7 +125,7 @@ test("A8: depois de uma rodada, o texto cifrado na identidade é idêntico ao do
 
 test("A7: o app só libera a loja habilitada; cópia adulterada ou desligada no Center fica indisponível na próxima rodada", opt, async () => {
   const ok = await configuracaoIaDaLoja(lojaHabilitada);
-  assert.ok(ok.disponivel && ok.chave === CANARIO);
+  assert.ok(ok.disponivel && ok.chave === CANARIO, JSON.stringify(ok));
   assert.deepEqual(await configuracaoIaDaLoja(lojaFora), { disponivel: false, motivo: "loja_nao_habilitada" });
 
   const copia = await prisma.iaConfigProjecao.findUniqueOrThrow({ where: { id: "principal" } });
@@ -151,4 +155,19 @@ test("loja cujo cliente deixou de ser modelo perde a IA na próxima rodada, mesm
   await centro().query(`UPDATE "Client" SET modelo = false WHERE id = (SELECT "clientId" FROM "TenantRegistry" WHERE id = $1)`, [lojaHabilitada]);
   await sincronizarIa(restrito!);
   assert.equal((await prisma.tenantProjection.findUniqueOrThrow({ where: { tenantId: lojaHabilitada } })).iaHabilitada, false);
+});
+
+test("linha vazia no Center conta como sem configuração, e cada rodada marca a conferência da cópia", opt, async () => {
+  await centro().query(`DELETE FROM "AiConfig" WHERE id = 'principal'`);
+  await centro().query(`INSERT INTO "AiConfig" (id, "atualizadoEm") VALUES ('principal', now())`);
+  const r = await sincronizarIa(restrito!);
+  assert.equal(r.configurado, false);
+  assert.equal(await prisma.iaConfigProjecao.count(), 0);
+  await gravarNoCenter({ ligada: true, chaveCifrada: cifrarChaveIa(CANARIO, "anthropic"), lojas: [] });
+  await sincronizarIa(restrito!);
+  const antes = (await prisma.iaConfigProjecao.findUniqueOrThrow({ where: { id: "principal" } })).verificadoEm;
+  await new Promise((r) => setTimeout(r, 20));
+  await sincronizarIa(restrito!);
+  const depois = (await prisma.iaConfigProjecao.findUniqueOrThrow({ where: { id: "principal" } })).verificadoEm;
+  assert.ok(depois.getTime() > antes.getTime());
 });

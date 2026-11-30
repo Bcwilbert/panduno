@@ -28,11 +28,13 @@ let restrito: Pool | null = null;
 let projecaoAnterior: Awaited<ReturnType<typeof prisma.iaConfigProjecao.findUnique>> = null;
 const lojasCriadas: string[] = [];
 let mesSeq = 0;
+// Ano próprio desta rodada (2100 a 8999): o saldo geral do mês não vaza de uma rodada para outra no mesmo banco.
+const ANO_BASE = 2100 + Math.floor(Math.random() * 6900);
 
-// Um mês só para o teste (2031-01, 2031-02, ...): o saldo geral do mês não vaza de um teste para outro.
+// Um mês só para o teste: o saldo geral do mês não vaza de um teste para outro.
 const novoMes = (dia = 15) => {
   mesSeq++;
-  return new Date(Date.UTC(2031 + Math.floor((mesSeq - 1) / 12), (mesSeq - 1) % 12, dia, 15, 0, 0));
+  return new Date(Date.UTC(ANO_BASE + Math.floor((mesSeq - 1) / 12), (mesSeq - 1) % 12, dia, 15, 0, 0));
 };
 
 async function configurar(p: { tetoLevantamentoCentavos?: number | null; tetoMensalCentavos?: number | null; ligada?: boolean; fornecedor?: string; modelo?: string } = {}) {
@@ -174,20 +176,22 @@ test("D5: vinte envios simultâneos perto do teto da loja: só passa o que cabe"
   await configurar({ tetoLevantamentoCentavos: 5 }); // 50.000 micro-US$: cabem 5 estimativas de 9.000
   const loja = await novaLoja();
   const agora = novoMes();
-  const ad = adaptadorSimulado(Array.from({ length: 20 }, () => ok(100, 10, 80)));
+  // Custo real igual à estimativa (500×2 + 800×10 = 9.000): acertar a conta não abre saldo, então o resultado não depende
+  // de qual chamada termina primeiro.
+  const ad = adaptadorSimulado(Array.from({ length: 20 }, () => ok(500, 800, 80)));
   const rs = await Promise.all(Array.from({ length: 20 }, (_, i) => chamarIa(pedido(loja, `t${i}`), { adaptador: ad, agora })));
   assert.equal(rs.filter((r) => r.ok).length, Math.floor(50_000 / ESTIMATIVA));
   assert.ok(rs.every((r) => r.ok || r.motivo.tipo === "teto_loja"));
   const s = await saldos(loja, agora);
   assert.equal(s.loja.reservadoMicro, 0n, "nenhuma reserva presa");
-  assert.equal(s.loja.consumidoMicro, 5n * (100n * 2n + 10n * 10n), "cada uso contado uma vez, com o custo real");
+  assert.equal(s.loja.consumidoMicro, 5n * 9000n, "cada uso contado uma vez, com o custo real");
 });
 
 test("D5: vinte envios simultâneos perto do teto geral do mês, em lojas diferentes: só passa o que cabe", opt, async () => {
   await configurar({ tetoMensalCentavos: 5 });
   const lojas = await Promise.all([novaLoja(), novaLoja(), novaLoja(), novaLoja()]);
   const agora = novoMes();
-  const ad = adaptadorSimulado(Array.from({ length: 20 }, () => ok(100, 10, 80)));
+  const ad = adaptadorSimulado(Array.from({ length: 20 }, () => ok(500, 800, 80)));
   const rs = await Promise.all(Array.from({ length: 20 }, (_, i) => chamarIa(pedido(lojas[i % 4], `g${i}`), { adaptador: ad, agora })));
   assert.equal(rs.filter((r) => r.ok).length, 5);
   assert.ok(rs.every((r) => r.ok || r.motivo.tipo === "teto_geral"));
