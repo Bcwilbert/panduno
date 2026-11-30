@@ -83,7 +83,8 @@ export function Conversa({
   useEffect(() => {
     if (pendente?.estado !== "esgotado") return;
     const falta = (pendente.liberaEm ?? 0) - Date.now();
-    const t = setTimeout(() => setLiberadoEm(Date.now()), Math.max(0, falta));
+    // O temporizador pode disparar 1 ms antes: marca pelo menos a hora liberada, senão o botão ficaria escondido.
+    const t = setTimeout(() => setLiberadoEm(Math.max(Date.now(), pendente.liberaEm ?? 0)), Math.max(0, falta));
     return () => clearTimeout(t);
   }, [pendente]);
   const [pausada, setPausada] = useState(pausadaNoInicio);
@@ -251,9 +252,12 @@ export function Conversa({
             <li className="flex flex-col items-end gap-1">
               <p className={`bb-balao-titular ${pendente.estado === "falhou" || pendente.estado === "esgotado" ? "bb-falhou" : ""}`}>{pendente.texto}</p>
               {pendente.estado === "esgotado" && (
-                <div className="flex max-w-[560px] flex-col items-end gap-1 text-right" role="alert">
-                  <span className="flex items-center gap-1.5 text-[16px] font-semibold text-alerta"><IconeAlerta tamanho={20} />Não foi enviada.</span>
-                  <span className="bb-apoio text-[16px]">Sua mensagem está guardada. Tente de novo em alguns minutos ou continue depois pelo Início.</span>
+                <div className="flex max-w-[560px] flex-col items-end gap-1 text-right">
+                  <div className="flex flex-col items-end gap-1" role="alert">
+                    <span className="flex items-center gap-1.5 text-[16px] font-semibold text-alerta"><IconeAlerta tamanho={20} />Não foi enviada.</span>
+                    <span className="bb-apoio text-[16px]">Sua mensagem está guardada. Tente de novo em alguns minutos ou continue depois pelo Início.</span>
+                  </div>
+                  {/* Fora do role="alert": o botão que aparece na hora liberada não faz o leitor de tela repetir o alerta. */}
                   {liberado && (
                     <button type="button" className="bb-btn bb-btn-terciario bb-btn-aux" onClick={() => mandar(pendente.chave, pendente.texto)}>Tentar de novo</button>
                   )}
