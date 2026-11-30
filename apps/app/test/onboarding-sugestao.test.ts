@@ -131,6 +131,10 @@ test("C3 e C5: pico com uma hora só segura o cartão quando o caixa abre dentro
   // "até": do começo do atendimento até a hora.
   assert.equal(avaliarSugestao(base({ pico: fato("pico", "até as 18h"), horario_abertura_caixa: fato("horario_abertura_caixa", "às 17h30") }), FUSO).tipo, "conflito");
   assert.equal(avaliarSugestao(base({ pico: fato("pico", "na hora do almoço") }), FUSO).tipo, "completa", "pico sem hora não compara");
+  // "antes das 12h": do começo do atendimento até as 12h (atendimento das 10h às 22h, caixa às 11h).
+  const manha = { horario_atendimento: fato("horario_atendimento", "das 10h às 22h"), chegada_equipe: fato("chegada_equipe", "às 9h") };
+  assert.equal(avaliarSugestao(base({ ...manha, pico: fato("pico", "antes das 12h"), horario_abertura_caixa: fato("horario_abertura_caixa", "às 11h") }), FUSO).tipo, "conflito");
+  assert.equal(avaliarSugestao(base({ ...manha, pico: fato("pico", "antes das 12h"), horario_abertura_caixa: fato("horario_abertura_caixa", "às 13h") }), FUSO).tipo, "completa");
   // "das 18h até fechar": abre às 18h (o "até" vem depois da hora).
   assert.equal(avaliarSugestao(base({ pico: fato("pico", "das 18h até fechar"), horario_abertura_caixa: fato("horario_abertura_caixa", "às 19h") }), FUSO).tipo, "conflito");
   assert.equal(avaliarSugestao(base({ pico: fato("pico", "das 18h até fechar") }), FUSO).tipo, "completa", "caixa às 17h45, antes do pico");
