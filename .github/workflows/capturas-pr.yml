@@ -21,7 +21,7 @@ concurrency:
 env:
   # Ensaio da fatia A (ticket 02): SHA fixo das telas, lido só deste repositório público. Vazio = o job do ensaio não roda.
   # Fica vazio antes de pedir o merge, para a main não repetir para sempre um ensaio de código antigo.
-  SHA_FATIA_A: "91112485594e19800b4116609f2edaa07b425e80"
+  SHA_FATIA_A: "c435ee51ba62ef4da0ba1d5b31c2dd1f63075f4d"
 
   # Manifesto da revisão do PR: os estados que existem nesta revisão. Cada um vira dois PNG
   # <superfície>__<estado>__<largura>x<altura>.png, e só é fotografado depois que todos os "textos" aparecem
@@ -50,7 +50,7 @@ env:
   MANIFESTO_FATIA_A: |
     [
       {"superficie": "center", "estado": "configuracoes-usuarios", "grupo": "obrigatorio", "textos": ["Configurações"], "enquadramento": "topo", "textosNaPagina": ["Usuários do painel", "O que cada perfil pode fazer"]},
-      {"superficie": "center", "estado": "ia-configurada", "grupo": "obrigatorio", "textos": ["Conexão com o fornecedor", "Conexão funcionando."], "enquadramento": "topo"},
+      {"superficie": "center", "estado": "ia-configurada", "grupo": "obrigatorio", "textos": ["Situação", "Funcionando"], "enquadramento": "topo", "textosNaPagina": ["Conexão com o fornecedor", "Conexão funcionando."]},
       {"superficie": "center", "estado": "ia-testando", "grupo": "obrigatorio", "textos": ["Testando…"], "enquadramento": {"rolar_ate": "Testar conexão"}},
       {"superficie": "center", "estado": "ia-foco", "grupo": "obrigatorio", "textos": ["Chave da API"], "enquadramento": {"rolar_ate": "Chave da API"}},
       {"superficie": "center", "estado": "ia-consumo-e-historico", "grupo": "obrigatorio", "textos": ["Consumo de", "Dentro do teto", "Histórico de mudanças"], "enquadramento": {"rolar_ate": "Consumo de"}, "proibidos": ["Nada foi gasto ainda"]},
@@ -58,7 +58,7 @@ env:
       {"superficie": "center", "estado": "ia-troca-de-fornecedor", "grupo": "complementar", "textos": ["Você trocou de Anthropic para OpenAI"], "enquadramento": {"rolar_ate": "Conexão com o fornecedor"}},
       {"superficie": "loja", "estado": "aviso", "grupo": "obrigatorio", "textos": ["Antes de começar"], "enquadramento": "topo", "proibidos": ["{fornecedor"], "textosNaPagina": ["Começar conversa", "Anthropic"]},
       {"superficie": "loja", "estado": "aviso-foco", "grupo": "complementar", "textos": ["Começar conversa"], "enquadramento": {"rolar_ate": "Começar conversa"}},
-      {"superficie": "loja", "estado": "aviso-mudou", "grupo": "complementar", "textos": ["Mudou o fornecedor", "Continuar conversa"], "enquadramento": "topo"},
+      {"superficie": "loja", "estado": "aviso-mudou", "grupo": "complementar", "textos": ["Mudou o fornecedor"], "enquadramento": "topo", "textosNaPagina": ["Continuar conversa"]},
       {"superficie": "loja", "estado": "conversa", "grupo": "obrigatorio", "textos": ["Oi, eu sou o Panduno", "Assistente automático", "Continuar depois"], "enquadramento": "fim", "proibidos": ["Espere a resposta do Panduno"]},
       {"superficie": "loja", "estado": "devolucao", "grupo": "complementar", "textos": ["É isso?", "Está certo", "Quero corrigir"], "enquadramento": "fim"},
       {"superficie": "loja", "estado": "espera", "grupo": "obrigatorio", "textos": ["Escrevendo…", "Espere a resposta do Panduno"], "enquadramento": "fim"},
@@ -820,7 +820,12 @@ jobs:
               await foto(p, "loja__resultado-resumo", { porTamanho: (q) => ir(q, LOJA + "/conhecer-a-loja/resultado") });
 
               // Montando: a navegação para o resultado fica lenta de propósito (rede lenta), e a tela de espera aparece.
-              await p.route("**/conhecer-a-loja/resultado**", async (rota) => { await dorme(15000); await rota.continue().catch(() => {}); });
+              // Só a navegação fica lenta; o prefetch (que traz a tela de espera) passa direto.
+              await p.route("**/conhecer-a-loja/resultado**", async (rota) => {
+                if (rota.request().headers()["next-router-prefetch"]) return rota.continue().catch(() => {});
+                await dorme(15000);
+                await rota.continue().catch(() => {});
+              });
               await foto(p, "loja__montando", {
                 transiente: true,
                 porTamanho: async (q) => {
@@ -901,8 +906,8 @@ jobs:
               await enviar(p, "O gerente assume o caixa no balcão.");
               roteiro(fala("A que horas abre o caixa?"));
               await rapida(p, "Está certo");
-              roteiro(fala("Entendi.", [["horario_abertura_caixa", "17h45", "caixa abre às 17h45"], ["pico", "a partir das 17h30", "pico começa às 17h30"]]));
-              await enviar(p, "O caixa abre às 17h45 e o pico começa às 17h30.");
+              roteiro(fala("Entendi.", [["horario_abertura_caixa", "17h45", "caixa abre às 17h45"], ["pico", "das 17h30 às 20h", "pico vai das 17h30 às 20h"]]));
+              await enviar(p, "O caixa abre às 17h45 e o pico vai das 17h30 às 20h.");
               roteiro(fala("Entendi o que eu precisava."));
               await rapida(p, "Está certo");
               await ir(p, LOJA + "/conhecer-a-loja/retrato");
