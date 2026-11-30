@@ -43,7 +43,7 @@ before(async () => {
   process.env.IA_ENCRYPTION_KEY = randomBytes(32).toString("base64");
   process.env.IA_FORNECEDOR_SIMULADO = "ligado";
   projecaoAnterior = await prisma.iaConfigProjecao.findUnique({ where: { id: "principal" } });
-  const dados = { ligada: true, fornecedor: "anthropic", modelo: "claude-haiku-5-5", chaveCifrada: cifrarChaveIa("chave-de-teste-" + "z".repeat(20), "anthropic"), tetoLevantamentoCentavos: 100, tetoMensalCentavos: 100_000, versaoCenter: new Date() };
+  const dados = { ligada: true, fornecedor: "anthropic", modelo: "claude-haiku-5-5", chaveCifrada: cifrarChaveIa("chave-de-teste-" + "z".repeat(20), "anthropic"), tetoLevantamentoCentavos: 100, tetoMensalCentavos: 100_000, versaoCenter: new Date(), verificadoEm: new Date() };
   await prisma.iaConfigProjecao.upsert({ where: { id: "principal" }, create: { id: "principal", ...dados }, update: dados });
 });
 
@@ -104,6 +104,23 @@ test("B5: trocar 17h30 por 17h45 só vale na confirmação; depois, só o que de
   assert.match(JSON.stringify((await l.ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: "principal" } })).resumo), /17h45/);
 });
 
+test("corrigir no retrato antes do \"Está certo\": o fato fica confirmado e o retrato continua pronto (não volta à conversa)", opt, async () => {
+  const l = await loja("CorrigeAntes");
+  await dossieCompleto(l.ctx.db, "CONFIRMADO");
+  assert.equal((await obterRetrato(l.ctx)).pronto, true);
+  const { afetados } = await corrigirFato(l.ctx, "horario_abertura_caixa", "às 17h45");
+  assert.deepEqual(afetados, [], "antes da confirmação do retrato, nada a refazer");
+  const f = (await lerDossie(l.ctx.db)).horario_abertura_caixa!;
+  assert.equal(f.valor, "às 17h45");
+  assert.equal(f.situacao, "CONFIRMADO");
+  const r = await obterRetrato(l.ctx);
+  assert.equal(r.pronto, true, "o retrato segue aberto para o \"Está certo\"");
+  assert.equal(r.confirmadoEm, null);
+  filaDoSimulado.push({ tipo: "invalida" });
+  await confirmarRetrato(l.ctx);
+  assert.equal((await lerDossie(l.ctx.db)).horario_abertura_caixa?.valor, "às 17h45");
+});
+
 test("mudança a confirmar trava a confirmação até o titular decidir", opt, async () => {
   const l = await loja("Mudanca");
   await dossieCompleto(l.ctx.db, "CONFIRMADO");
@@ -114,6 +131,8 @@ test("mudança a confirmar trava a confirmação até o titular decidir", opt, a
   const f = (await lerDossie(l.ctx.db)).horario_abertura_caixa!;
   assert.equal(f.valor, "às 17h45");
   assert.equal(f.valorProposto, null);
+  assert.equal(f.situacao, "CONFIRMADO");
+  assert.equal((await obterRetrato(l.ctx)).pronto, true, "aceitar a mudança não devolve à conversa");
 });
 
 test("B8: no limite de turnos, o retrato parcial abre com as lacunas e segue a mesma conferência", opt, async () => {
