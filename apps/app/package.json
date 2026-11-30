@@ -12,7 +12,7 @@
     "gerar": "prisma generate && prisma generate --config prisma.tenant.config.ts",
     "db:deploy": "prisma migrate deploy",
     "worker": "tsx scripts/worker.ts",
-    "test": "node --import tsx --test test/permissoes.test.ts test/storage.test.ts test/visual.test.ts test/checklists.test.ts test/chamados.test.ts test/log.test.ts test/ia-config.test.ts test/ia-camada.test.ts test/onboarding.test.ts",
+    "test": "node --import tsx --test test/permissoes.test.ts test/storage.test.ts test/visual.test.ts test/checklists.test.ts test/chamados.test.ts test/log.test.ts test/ia-config.test.ts test/ia-camada.test.ts test/onboarding.test.ts test/onboarding-dossie.test.ts",
     "demo": "tsx scripts/demo.ts",
     "popular-loja-modelo": "tsx scripts/popular-loja-modelo.ts",
     "test:integracao": "sh scripts/testar.sh"

@@ -138,8 +138,9 @@ export type PassoSimulado =
   | { tipo: "invalida" }
   | { tipo: "rede" };
 
-export function adaptadorSimulado(roteiro: PassoSimulado[] = [], registro: PedidoIa[] = []): AdaptadorIa {
-  const fila = [...roteiro];
+// compartilhado: usa a própria lista do roteiro (o teste vai enchendo e o simulado vai consumindo).
+export function adaptadorSimulado(roteiro: PassoSimulado[] = [], registro: PedidoIa[] = [], compartilhado = false): AdaptadorIa {
+  const fila = compartilhado ? roteiro : [...roteiro];
   return {
     fornecedor: "simulado",
     async gerar(p) {
@@ -168,11 +169,13 @@ export function adaptadorSimulado(roteiro: PassoSimulado[] = [], registro: Pedid
 // Com IA_FORNECEDOR_SIMULADO=ligado, o que o simulado recebe fica guardado aqui (só os últimos 50 pedidos), para o
 // teste conferir o que iria ao fornecedor (minimização, isolamento entre lojas). Nunca ligado em produção.
 export const recebidosPeloSimulado: PedidoIa[] = [];
+// Respostas que o simulado dá, na ordem, quando ligado por IA_FORNECEDOR_SIMULADO (vazia = resposta mínima padrão).
+export const filaDoSimulado: PassoSimulado[] = [];
 
 export function adaptadorPara(fornecedor: FornecedorId, transporte?: TransporteIa): AdaptadorIa {
   if (process.env.IA_FORNECEDOR_SIMULADO === "ligado") {
     if (recebidosPeloSimulado.length > 50) recebidosPeloSimulado.splice(0, recebidosPeloSimulado.length - 50);
-    return adaptadorSimulado([], recebidosPeloSimulado);
+    return adaptadorSimulado(filaDoSimulado, recebidosPeloSimulado, true);
   }
   return fornecedor === "anthropic" ? adaptadorAnthropic(transporte) : adaptadorOpenAi(transporte);
 }

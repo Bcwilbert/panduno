@@ -7,8 +7,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { MensagemTela } from "@/lib/onboarding/conversa";
-import { IconeAlerta, IconeRelogio, IconeSeta } from "@/components/icones";
+import type { EstadoDaConversa, MensagemTela } from "@/lib/onboarding/conversa";
+import { IconeAlerta, IconeCheck, IconeLapis, IconeRelogio, IconeSeta } from "@/components/icones";
+import { ProgressoDaConversa } from "./progresso";
 import { enviar } from "./actions";
 
 type Pendente = { chave: string; texto: string; estado: "enviando" | "falhou" | "demorando" };
@@ -55,7 +56,17 @@ export function TopoDaConversa({ acao }: { acao?: React.ReactNode }) {
   );
 }
 
-export function Conversa({ mensagensIniciais, pausadaNoInicio, limite }: { mensagensIniciais: MensagemTela[]; pausadaNoInicio: boolean; limite: number }) {
+export function Conversa({
+  mensagensIniciais,
+  estadoInicial,
+  pausadaNoInicio,
+  limite,
+}: {
+  mensagensIniciais: MensagemTela[];
+  estadoInicial: EstadoDaConversa;
+  pausadaNoInicio: boolean;
+  limite: number;
+}) {
   const router = useRouter();
   const [mensagens, setMensagens] = useState(mensagensIniciais);
   const [pendente, setPendente] = useState<Pendente | null>(() => {
@@ -74,10 +85,12 @@ export function Conversa({ mensagensIniciais, pausadaNoInicio, limite }: { mensa
   const [noFim, setNoFim] = useState(true);
 
   // Quando o servidor manda a conversa de novo (router.refresh), a tela passa a mostrar a versão gravada.
+  const [estado, setEstado] = useState(estadoInicial);
   const [base, setBase] = useState(mensagensIniciais);
   if (base !== mensagensIniciais) {
     setBase(mensagensIniciais);
     setMensagens(mensagensIniciais);
+    setEstado(estadoInicial);
   }
 
   // Espera: "Escrevendo…", depois "Ainda pensando…", depois o aviso de demora com "Tentar de novo".
@@ -122,8 +135,10 @@ export function Conversa({ mensagensIniciais, pausadaNoInicio, limite }: { mensa
         try {
           const r = await enviar(conteudo, chave);
           setMensagens(r.mensagens);
+          setEstado(r.estado);
           const res = r.resultado;
           if (res.ok) setPendente(null);
+          else if (res.motivo === "limite") setPendente(null);
           else if (res.motivo === "pausada" || res.motivo === "tentativas_esgotadas") {
             setPendente(null);
             setPausada(true);
@@ -151,7 +166,7 @@ export function Conversa({ mensagensIniciais, pausadaNoInicio, limite }: { mensa
 
   const ocupado = pendente?.estado === "enviando";
   const grande = texto.length > limite;
-  const podeEnviar = !!texto.trim() && !ocupado && !grande && !pausada && !pendente;
+  const podeEnviar = !!texto.trim() && !ocupado && !grande && !pausada && !pendente && !estado.limite;
   const enviarDigitado = () => {
     if (!podeEnviar) return;
     const conteudo = texto.trim();
@@ -176,11 +191,16 @@ export function Conversa({ mensagensIniciais, pausadaNoInicio, limite }: { mensa
   }, [texto]);
 
   const ultimaDoPanduno = mensagens.length > 0 && mensagens[mensagens.length - 1].autor === "PANDUNO";
-  const mostrarRapidas = ultimaDoPanduno && !pendente && !pausada;
+  const mostrarRapidas = ultimaDoPanduno && !pendente && !pausada && !estado.limite;
+  // Devolução do assunto: "Está certo" e "Quero corrigir"; nas outras perguntas, as respostas de lacuna.
+  const rapidas = estado.conferindo
+    ? [{ texto: "Está certo", icone: <IconeCheck tamanho={18} /> }, { texto: "Quero corrigir", icone: <IconeLapis tamanho={18} /> }]
+    : RESPOSTAS_RAPIDAS.map((texto) => ({ texto, icone: null }));
 
   return (
     <div className="bb-tela flex flex-col">
       <TopoDaConversa acao={<Link href="/" className="bb-btn bb-btn-secundario bb-btn-aux">Continuar depois</Link>} />
+      <ProgressoDaConversa itens={estado.progresso} />
 
       <main className="mx-auto flex w-full max-w-[720px] flex-1 flex-col px-5 pb-6 pt-5">
         <ol ref={lista} role="log" aria-live="polite" aria-label="Conversa com o Panduno" className="flex flex-col gap-3">
@@ -243,6 +263,12 @@ export function Conversa({ mensagensIniciais, pausadaNoInicio, limite }: { mensa
               )}
             </li>
           )}
+          {estado.limite && !pausada && (
+            <li className="flex items-start gap-3">
+              <Avatar />
+              <p className="bb-balao-panduno">Já conversamos bastante. Vou te mostrar o que entendi até aqui, e o que faltou fica em aberto para você completar depois.</p>
+            </li>
+          )}
           {pausada && (
             <li className="flex items-start gap-3">
               <Avatar />
@@ -263,7 +289,19 @@ export function Conversa({ mensagensIniciais, pausadaNoInicio, limite }: { mensa
         </div>
       )}
 
-      {pausada ? (
+      {estado.limite && !pausada ? (
+        <section className="bb-compositor" aria-labelledby="t-limite">
+          <div className="mx-auto flex max-w-[720px] flex-col gap-3">
+            <div>
+              <h2 id="t-limite" className="font-bold">Vamos ver o que eu entendi</h2>
+              <p className="bb-apoio">Você confere, corrige o que precisar e o que faltou fica em aberto.</p>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Link href="/checklists" className="bb-btn bb-btn-principal">Ir para os checklists</Link>
+            </div>
+          </div>
+        </section>
+      ) : pausada ? (
         <section className="bb-compositor" aria-labelledby="t-pausa">
           <div className="mx-auto flex max-w-[720px] flex-col gap-3">
             <div>
@@ -284,8 +322,11 @@ export function Conversa({ mensagensIniciais, pausadaNoInicio, limite }: { mensa
             )}
             {mostrarRapidas && (
               <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Respostas rápidas">
-                {RESPOSTAS_RAPIDAS.map((r) => (
-                  <button key={r} type="button" className="bb-chip" onClick={() => mandar(novaChave(), r)}>{r}</button>
+                {rapidas.map((r) => (
+                  <button key={r.texto} type="button" className="bb-chip" onClick={() => mandar(novaChave(), r.texto)}>
+                    {r.icone}
+                    {r.texto}
+                  </button>
                 ))}
               </div>
             )}

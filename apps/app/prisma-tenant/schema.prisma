@@ -477,6 +477,10 @@ model OnboardingConversa {
   cienciaFornecedor String?
   cienciaEm         DateTime?
   cienciaPor        String?
+  // Bloco cujo resumo o Panduno devolveu e espera "Está certo" / "Quero corrigir" (ticket 06).
+  blocoEmConferencia String?
+  // Item que a última pergunta do Panduno buscava: "não sei" ou "prefiro não dizer" deixa este item em aberto.
+  itemEmPergunta     String?
   criadoEm          DateTime  @default(now())
   atualizadoEm      DateTime  @default(now()) @updatedAt
 }
@@ -503,7 +507,23 @@ model OnboardingMensagem {
   respostaDe     String?   @unique
   tentativas     Int       @default(0)
   processandoAte DateTime?
+  // Nas falas do Panduno geradas pela IA: modelo e versão do roteiro usados, para o QA reproduzir (A6).
+  modelo         String?
+  versaoRoteiro  String?
   criadoEm       DateTime  @default(now())
 
   @@index([criadoEm])
+}
+
+// Dossiê da loja (ticket 06). Um item por linha, da lista fixa do código (src/lib/onboarding/dossie.ts).
+// Todo valor aponta a mensagem do titular e o trecho literal que o sustenta, já minimizado. O código confere o trecho
+// antes de aceitar: valor sem fonte, citação inexistente ou citação de outro assunto não entra.
+// situacao: INFORMADO | A_CONFIRMAR | CONFIRMADO | NAO_INFORMADO
+model OnboardingFato {
+  item         String   @id
+  valor        String?
+  situacao     String
+  mensagemId   String?
+  trecho       String?
+  atualizadoEm DateTime @default(now()) @updatedAt
 }

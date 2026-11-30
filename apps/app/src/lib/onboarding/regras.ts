@@ -6,7 +6,7 @@ import { fornecedorPorId } from "@/lib/ia/catalogo";
 // Mudou o texto = nova versão = o titular lê de novo antes do próximo envio.
 export const VERSAO_AVISO = "fatia-a-2026-11-30";
 // Versão do roteiro que vai junto de cada chamada (fica no uso, para o QA reproduzir).
-export const VERSAO_ROTEIRO = "onboarding-05-v1";
+export const VERSAO_ROTEIRO = "onboarding-06-v1";
 
 export type EstadoOnboarding = "PENDENTE" | "EM_ANDAMENTO" | "CONCLUIDO" | "DISPENSADO";
 

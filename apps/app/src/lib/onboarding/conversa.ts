@@ -9,7 +9,8 @@ import { LIMITES } from "@/lib/ia/limites";
 import type { Mensagem } from "@/lib/ia/adaptadores";
 import { registrarErro } from "@/lib/log";
 import { minimizarTexto } from "./minimizar";
-import { sistemaDaConversa, ABERTURA } from "./roteiro";
+import { ABERTURA, devolucaoDoAssunto, falaDeRetomada, FALA_FIM, SAIDA, sistemaDaConversa } from "./roteiro";
+import { conferirFatos, confirmaBloco, corrigeBloco, deixaEmAberto, itemPorId, itensDoAssunto, LIMITE_TURNOS, progresso, proximoPasso, type AssuntoId, type Dossie, type Fato, type ItemId, type ProgressoAssunto, type Situacao } from "./dossie";
 import { cienciaValida, desviarNoInicio, elegivel, estadoEfetivo, mostrarCartaoNoInicio, mudancaDoAviso, VERSAO_AVISO, VERSAO_ROTEIRO, type EstadoOnboarding } from "./regras";
 
 const ID = "principal";
@@ -109,6 +110,8 @@ export async function registrarCiencia(ctx: ContextoLoja) {
       for (const [i, texto] of ABERTURA.entries()) {
         await tx.onboardingMensagem.create({ data: { autor: "PANDUNO", texto, criadoEm: new Date(agora.getTime() + i) } });
       }
+      // A abertura termina perguntando como é a loja.
+      await tx.onboardingConversa.update({ where: { id: ID }, data: { itemEmPergunta: "tipo_operacao" } });
     }
   });
   await ctx.db.auditTrail.create({ data: { atorId: ctx.ator.identityId, acao: "onboarding.ciencia", entidade: "onboarding", detalhe: { versaoAviso: VERSAO_AVISO, fornecedor } } });
@@ -145,7 +148,58 @@ export function historicoParaIa(ms: { autor: string; texto: string }[]): Mensage
 
 export type ResultadoEnvio =
   | { ok: true }
-  | { ok: false; motivo: "vazia" | "grande" | "ciencia" | "pausada" | "demora" | "falhou" | "em_andamento" | "tentativas_esgotadas" };
+  | { ok: false; motivo: "vazia" | "grande" | "ciencia" | "pausada" | "demora" | "falhou" | "em_andamento" | "tentativas_esgotadas" | "limite" };
+
+export async function lerDossie(db: ContextoLoja["db"]): Promise<Dossie> {
+  const fs = await db.onboardingFato.findMany();
+  const d: Dossie = {};
+  for (const f of fs) if (itemPorId(f.item)) d[f.item as ItemId] = { item: f.item as ItemId, valor: f.valor, situacao: f.situacao as Situacao, mensagemId: f.mensagemId, trecho: f.trecho };
+  return d;
+}
+
+export type EstadoDaConversa = { progresso: ProgressoAssunto[]; conferindo: boolean; limite: boolean; turnos: number };
+
+export async function estadoDaConversa(ctx: ContextoLoja): Promise<EstadoDaConversa> {
+  await exigirTitularElegivel(ctx);
+  const [d, conversa, turnos] = await Promise.all([lerDossie(ctx.db), ctx.db.onboardingConversa.findUnique({ where: { id: ID } }), ctx.db.onboardingMensagem.count({ where: { autor: "TITULAR" } })]);
+  return { progresso: progresso(d), conferindo: !!conversa?.blocoEmConferencia, limite: turnos >= LIMITE_TURNOS, turnos };
+}
+
+// Aplica ao dossiê o que a própria mensagem do titular decide, antes da IA: confirmar ou corrigir o assunto devolvido e
+// deixar em aberto o item perguntado ("não sei", "prefiro não dizer", "depois").
+async function aplicarRespostaDireta(db: ContextoLoja["db"], texto: string): Promise<AssuntoId | null> {
+  const c = await db.onboardingConversa.findUniqueOrThrow({ where: { id: ID } });
+  if (c.blocoEmConferencia) {
+    const assunto = c.blocoEmConferencia as AssuntoId;
+    if (confirmaBloco(texto)) {
+      const ids = itensDoAssunto(assunto).map((i) => i.id);
+      await db.onboardingFato.updateMany({ where: { item: { in: ids }, situacao: "INFORMADO" }, data: { situacao: "CONFIRMADO" } });
+      await db.onboardingConversa.update({ where: { id: ID }, data: { blocoEmConferencia: null } });
+      return null;
+    }
+    await db.onboardingConversa.update({ where: { id: ID }, data: { blocoEmConferencia: null } });
+    if (corrigeBloco(texto)) return assunto;
+  }
+  if (c.itemEmPergunta && itemPorId(c.itemEmPergunta) && deixaEmAberto(texto)) {
+    await db.onboardingFato.upsert({
+      where: { item: c.itemEmPergunta },
+      create: { item: c.itemEmPergunta, situacao: "NAO_INFORMADO" },
+      update: { situacao: "NAO_INFORMADO", valor: null, mensagemId: null, trecho: null },
+    });
+  }
+  return null;
+}
+
+async function gravarFatos(db: ContextoLoja["db"], fatos: Fato[]) {
+  for (const f of fatos) {
+    // Fato confirmado não é sobrescrito pela conversa (a correção depois da confirmação é do ticket 07, com prévia).
+    await db.onboardingFato.upsert({
+      where: { item: f.item },
+      create: { item: f.item, valor: f.valor, situacao: "INFORMADO", mensagemId: f.mensagemId, trecho: f.trecho },
+      update: { valor: f.valor, situacao: "INFORMADO", mensagemId: f.mensagemId, trecho: f.trecho },
+    });
+  }
+}
 
 // Envia um turno. chaveTurno vem do navegador (um por mensagem digitada): duas abas, toque duplo ou a rede que caiu e
 // voltou gravam a mensagem uma vez e geram no máximo uma resposta.
@@ -160,6 +214,8 @@ export async function enviarMensagem(ctx: ContextoLoja, textoBruto: string, chav
 
   let msg = await ctx.db.onboardingMensagem.findUnique({ where: { chaveTurno } });
   if (!msg) {
+    // Limite de turnos por levantamento (B8): a mensagem que passaria do limite não é gravada nem enviada.
+    if ((await ctx.db.onboardingMensagem.count({ where: { autor: "TITULAR" } })) >= LIMITE_TURNOS) return { ok: false, motivo: "limite" };
     try {
       msg = await ctx.db.onboardingMensagem.create({ data: { autor: "TITULAR", texto, identityId: ctx.ator.identityId, chaveTurno } });
     } catch (e) {
@@ -183,7 +239,23 @@ export async function enviarMensagem(ctx: ContextoLoja, textoBruto: string, chav
   }
 
   try {
-    const anteriores = await ctx.db.onboardingMensagem.findMany({ where: { criadoEm: { lte: msg.criadoEm } }, orderBy: [{ criadoEm: "asc" }, { id: "asc" }], select: { autor: true, texto: true } });
+    // Na primeira tentativa, a própria mensagem decide o que é direto (confirmar, corrigir, deixar em aberto).
+    const corrigindo = reivindicada[0].tentativas === 1 ? await aplicarRespostaDireta(ctx.db, texto) : null;
+    const dossieAntes = await lerDossie(ctx.db);
+    const passoAntes = proximoPasso(dossieAntes);
+
+    const anteriores = await ctx.db.onboardingMensagem.findMany({ where: { criadoEm: { lte: msg.criadoEm } }, orderBy: [{ criadoEm: "asc" }, { id: "asc" }], select: { id: true, autor: true, texto: true } });
+    // As mensagens do titular vão marcadas (M1, M2...) para a IA citar a fonte de cada fato; o código traduz de volta.
+    const rotulo = new Map<string, string>();
+    const doTitular = new Map<string, string>();
+    for (const m of anteriores) {
+      if (m.autor !== "TITULAR") continue;
+      const r = `M${rotulo.size + 1}`;
+      rotulo.set(r, m.id);
+      doTitular.set(m.id, m.texto);
+    }
+    const marcadas = anteriores.map((m) => (m.autor === "TITULAR" ? { autor: m.autor, texto: `${[...rotulo].find(([, id]) => id === m.id)![0]}: ${m.texto}` } : m));
+
     const conversa = await ctx.db.onboardingConversa.findUniqueOrThrow({ where: { id: ID } });
     const r = await chamarIa({
       tenantId: ctx.tenantId,
@@ -192,8 +264,9 @@ export async function enviarMensagem(ctx: ContextoLoja, textoBruto: string, chav
       versaoRoteiro: VERSAO_ROTEIRO,
       chaveIdempotencia: `${ctx.tenantId}:${msg.id}:${reivindicada[0].tentativas}`,
       cienciaFornecedor: conversa.cienciaFornecedor,
-      sistema: sistemaDaConversa(),
-      mensagens: historicoParaIa(anteriores).slice(-HISTORICO_MAX),
+      sistema: sistemaDaConversa(dossieAntes, passoAntes, corrigindo),
+      mensagens: historicoParaIa(marcadas).slice(-HISTORICO_MAX),
+      esquema: SAIDA,
     });
     if (!r.ok) {
       const t = r.motivo.tipo;
@@ -203,8 +276,28 @@ export async function enviarMensagem(ctx: ContextoLoja, textoBruto: string, chav
       if (t === "duplicado") return { ok: false, motivo: "em_andamento" };
       return { ok: false, motivo: "falhou" };
     }
+
+    // O código decide o que vale: só fatos com trecho literal da mensagem citada e do assunto certo.
+    const propostas = r.dados.fatos.map((f) => ({ item: f.item, valor: f.valor, mensagemId: rotulo.get(f.mensagem.trim().toUpperCase()) ?? "", trecho: f.trecho }));
+    const { aceitos } = conferirFatos(propostas, doTitular, dossieAntes);
+    await gravarFatos(ctx.db, aceitos);
+    const itemPerguntado = conversa.itemEmPergunta;
+    if (itemPerguntado && r.dados.emAberto.includes(itemPerguntado) && !aceitos.some((f) => f.item === itemPerguntado) && dossieAntes[itemPerguntado as ItemId]?.situacao !== "CONFIRMADO") {
+      await ctx.db.onboardingFato.upsert({ where: { item: itemPerguntado }, create: { item: itemPerguntado, situacao: "NAO_INFORMADO" }, update: { situacao: "NAO_INFORMADO", valor: null, mensagemId: null, trecho: null } });
+    }
+
+    // A próxima fala sai do dossiê já atualizado. A devolução do assunto e o fim são textos do código.
+    const dossie = await lerDossie(ctx.db);
+    const passo = corrigindo ? passoAntes : proximoPasso(dossie);
+    let fala = r.dados.resposta;
+    if (!corrigindo && passo.tipo === "conferir") fala = devolucaoDoAssunto(passo.assunto, dossie);
+    if (!corrigindo && passo.tipo === "fim") fala = FALA_FIM;
+    await ctx.db.onboardingConversa.update({
+      where: { id: ID },
+      data: { blocoEmConferencia: !corrigindo && passo.tipo === "conferir" ? passo.assunto : null, itemEmPergunta: passo.tipo === "perguntar" ? passo.item : null },
+    });
     try {
-      await ctx.db.onboardingMensagem.create({ data: { autor: "PANDUNO", texto: r.texto.trim(), respostaDe: msg.id } });
+      await ctx.db.onboardingMensagem.create({ data: { autor: "PANDUNO", texto: fala.trim(), respostaDe: msg.id, modelo: r.modelo, versaoRoteiro: r.versaoRoteiro } });
     } catch (e) {
       if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
     }
@@ -215,4 +308,18 @@ export async function enviarMensagem(ctx: ContextoLoja, textoBruto: string, chav
   } finally {
     await ctx.db.onboardingMensagem.update({ where: { id: msg.id }, data: { processandoAte: null } }).catch(() => undefined);
   }
+}
+
+// Retomada (A1): quem volta depois de um tempo vê a fala de retomada do guia de voz, com a próxima pergunta. Texto fixo,
+// sem chamada; uma vez por volta.
+export const RETOMADA_DEPOIS_MS = 2 * 60 * 60_000;
+export async function prepararRetomada(ctx: ContextoLoja, agora: Date = new Date()) {
+  await exigirTitularElegivel(ctx);
+  const ultima = await ctx.db.onboardingMensagem.findFirst({ orderBy: [{ criadoEm: "desc" }, { id: "desc" }] });
+  if (!ultima || ultima.autor !== "PANDUNO" || agora.getTime() - ultima.criadoEm.getTime() < RETOMADA_DEPOIS_MS) return;
+  const d = await lerDossie(ctx.db);
+  const passo = proximoPasso(d);
+  if (passo.tipo === "fim") return;
+  await ctx.db.onboardingMensagem.create({ data: { autor: "PANDUNO", texto: falaDeRetomada(passo) } });
+  await ctx.db.onboardingConversa.update({ where: { id: ID }, data: { itemEmPergunta: passo.tipo === "perguntar" ? passo.item : null, blocoEmConferencia: passo.tipo === "conferir" ? passo.assunto : null } });
 }

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { exigirLoja } from "@/lib/loja";
 import { configuracaoIaDaLoja } from "@/lib/ia/config";
-import { listarMensagens, situacaoOnboarding } from "@/lib/onboarding/conversa";
+import { estadoDaConversa, listarMensagens, prepararRetomada, situacaoOnboarding } from "@/lib/onboarding/conversa";
 import { nomeDoFornecedor } from "@/lib/onboarding/regras";
 import { LIMITES } from "@/lib/ia/limites";
 import { PandaCirculo } from "@/components/panda";
@@ -21,8 +21,9 @@ export default async function ConhecerALojaPage() {
   const s = await situacaoOnboarding(ctx);
   if (!s.elegivel) redirect("/");
   if (!s.cienciaOk) return <Apresentacao fornecedor={nomeDoFornecedor(s.fornecedorAtual)} mudanca={s.mudancaDoAviso} />;
-  const [mensagens, cfg] = await Promise.all([listarMensagens(ctx), configuracaoIaDaLoja(ctx.tenantId)]);
-  return <Conversa mensagensIniciais={mensagens} pausadaNoInicio={!cfg.disponivel} limite={LIMITES.mensagemMaxCaracteres} />;
+  await prepararRetomada(ctx);
+  const [mensagens, estado, cfg] = await Promise.all([listarMensagens(ctx), estadoDaConversa(ctx), configuracaoIaDaLoja(ctx.tenantId)]);
+  return <Conversa mensagensIniciais={mensagens} estadoInicial={estado} pausadaNoInicio={!cfg.disponivel} limite={LIMITES.mensagemMaxCaracteres} />;
 }
 
 
