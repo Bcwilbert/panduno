@@ -14,7 +14,7 @@ export function LinhaDoRetrato({ linha, primeira }: { linha: LinhaRetrato; prime
   const [aberto, setAberto] = useState(false);
   const rotuloAcao = linha.situacao === "nao_informado" ? "Completar" : "Corrigir";
   return (
-    <li className={`flex flex-col gap-1 py-3 lg:flex-row lg:items-center lg:gap-4 ${primeira ? "" : "border-t-2 border-linha"}`}>
+    <li id={linha.item} className={`flex scroll-mt-24 flex-col gap-1 py-3 lg:flex-row lg:items-center lg:gap-4 ${primeira ? "" : "border-t-2 border-linha"}`}>
       <span className="text-[14px] font-semibold text-suave lg:w-[220px] lg:flex-none">{linha.rotulo}</span>
       <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
         <span className="flex min-w-0 flex-wrap items-center gap-2">

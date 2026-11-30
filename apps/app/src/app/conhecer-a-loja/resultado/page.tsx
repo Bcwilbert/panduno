@@ -4,7 +4,7 @@ import { exigirLoja } from "@/lib/loja";
 import { situacaoOnboarding } from "@/lib/onboarding/conversa";
 import { obterResultado } from "@/lib/onboarding/resultado";
 import { DADO_ESSENCIAL, horaLegivel, type Sugestao } from "@/lib/onboarding/sugestao";
-import { IconeAlerta, IconeCaixa, IconeInfo, IconeSeta2 } from "@/components/icones";
+import { IconeAlerta, IconeCaixa, IconeInfo, IconeRelogio, IconeSeta2 } from "@/components/icones";
 import { TopoDaConversa } from "../conversa";
 
 export const metadata = { title: "O que eu separei para você" };
@@ -75,6 +75,17 @@ function Cabeca({ nome, versao, selo }: { nome: string; versao: number; selo?: R
   );
 }
 
+// Selo do brand book: 36 px, canto total, 14 px 600, sempre com ícone e palavra.
+function Selo({ tom, icone, children }: { tom: "mel" | "neutro"; icone: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <span className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold ${tom === "mel" ? "bg-mel-claro text-mel-escuro" : "bg-linha text-espresso"}`}>
+      {icone}
+      {children}
+    </span>
+  );
+}
+const NaoInformado = () => <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-linha px-3.5 text-[14px] font-semibold">— Não informado</span>;
+
 function CartaoSugestao({ s }: { s: Sugestao }) {
   if (s.tipo === "nao_aplica") return <p className="bb-apoio">Pelo que você contou, não há abertura de caixa nesta loja, então não separei checklist de caixa.</p>;
   if (s.tipo === "sem_modelo") {
@@ -88,9 +99,20 @@ function CartaoSugestao({ s }: { s: Sugestao }) {
   if (s.tipo === "lacuna") {
     const primeiro = s.faltando[0];
     const dado = (primeiro && DADO_ESSENCIAL[primeiro]) ?? "o fuso horário da loja";
+    const c = s.campos;
     return (
       <div className="flex flex-col gap-3 rounded-[28px] border-2 border-dashed border-tracejado bg-white p-6">
-        <Cabeca nome={s.template.nome} versao={s.template.versao} selo={<span className="inline-flex h-7 items-center rounded-full bg-mel-claro px-2.5 text-[13px] font-semibold text-mel-escuro">Falta um dado</span>} />
+        <Cabeca nome={s.template.nome} versao={s.template.versao} selo={<Selo tom="mel" icone={<IconeAlerta tamanho={16} />}>Falta um dado</Selo>} />
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-[140px_1fr]">
+          <dt className="text-[14px] font-semibold text-suave">Praça</dt>
+          <dd>{c.praca ?? <NaoInformado />}</dd>
+          <dt className="text-[14px] font-semibold text-suave">Dias</dt>
+          <dd>{c.dias ?? <NaoInformado />}</dd>
+          <dt className="text-[14px] font-semibold text-suave">Horário</dt>
+          <dd>{c.hora ? <><strong>{horaLegivel(c.hora)}</strong> no horário da loja</> : <NaoInformado />}</dd>
+          <dt className="text-[14px] font-semibold text-suave">Quem faz</dt>
+          <dd>{c.funcao ?? <NaoInformado />}</dd>
+        </dl>
         <div className="bb-aviso bb-aviso-atencao"><IconeAlerta /><span>Faltou saber {dado}. Sem isso eu não sugiro horário.</span></div>
         <Link href="/conhecer-a-loja/retrato" className="bb-btn bb-btn-secundario self-start">Completar {dado}</Link>
       </div>
@@ -99,9 +121,10 @@ function CartaoSugestao({ s }: { s: Sugestao }) {
   if (s.tipo === "conflito") {
     return (
       <div className="flex flex-col gap-3 rounded-[28px] border-2 border-dashed border-tracejado bg-white p-6">
-        <Cabeca nome={s.template.nome} versao={s.template.versao} selo={<span className="inline-flex h-7 items-center rounded-full bg-linha px-2.5 text-[13px] font-semibold">Em espera</span>} />
+        <Cabeca nome={s.template.nome} versao={s.template.versao} selo={<Selo tom="neutro" icone={<IconeRelogio tamanho={16} />}>Em espera</Selo>} />
         <div className="bb-aviso bb-aviso-atencao"><IconeAlerta /><span>{s.pergunta}</span></div>
-        <Link href="/conhecer-a-loja/retrato" className="bb-btn bb-btn-secundario self-start">Responder no retrato</Link>
+        {/* A conversa terminou: a resposta é a correção, no retrato, já na linha do caixa. */}
+        <Link href="/conhecer-a-loja/retrato#horario_abertura_caixa" className="bb-btn bb-btn-secundario self-start">Corrigir o horário</Link>
       </div>
     );
   }

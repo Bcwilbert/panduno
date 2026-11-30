@@ -39,7 +39,8 @@ export type Motivo = { texto: string; trecho: string; daCorrecao: boolean };
 
 export type Sugestao =
   | { tipo: "completa"; template: Template; praca: string; dias: string; hora: string; funcao: string; motivo: Motivo }
-  | { tipo: "lacuna"; template: Template; faltando: ItemId[] }
+  // campos: o que já está pronto no cartão (null = não informado), para o titular ver o único dado que falta.
+  | { tipo: "lacuna"; template: Template; faltando: ItemId[]; campos: { praca: string | null; dias: string | null; hora: string | null; funcao: string | null } }
   | { tipo: "conflito"; template: Template; causa: "pico" | "presenca"; pergunta: string }
   | { tipo: "sem_modelo" }
   | { tipo: "nao_aplica" };
@@ -68,7 +69,10 @@ export function avaliarSugestao(d: Dossie, fuso: string | null, templates: reado
   const horaCaixa = confirmado(d, "horario_abertura_caixa");
   const hora = horaCaixa ? horariosDe(horaCaixa.valor!)[0] : undefined;
   if (horaCaixa && !hora && !faltando.includes("horario_abertura_caixa")) faltando.push("horario_abertura_caixa");
-  if (faltando.length > 0 || !fuso) return { tipo: "lacuna", template, faltando };
+  if (faltando.length > 0 || !fuso) {
+    const campos = { praca: confirmado(d, "praca_caixa")?.valor ?? null, dias: confirmado(d, "dias_funcionamento")?.valor ?? null, hora: hora ?? null, funcao: confirmado(d, "funcao_caixa")?.valor ?? null };
+    return { tipo: "lacuna", template, faltando, campos };
+  }
 
   const m = minutos(hora!);
   const pico = janelaDe(confirmado(d, "pico")?.valor);

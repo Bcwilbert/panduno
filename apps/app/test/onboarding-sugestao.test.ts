@@ -112,3 +112,11 @@ test("templates: todos com versão e marca de aprovação do dono do Panduno", (
     assert.ok(t.itens.length > 0);
   }
 });
+
+test("A4, lacuna: o cartão traz o que já está pronto e só o dado que falta como não informado", () => {
+  const s = avaliarSugestao(base({ horario_abertura_caixa: lacuna("horario_abertura_caixa") }), FUSO);
+  assert.equal(s.tipo, "lacuna");
+  if (s.tipo !== "lacuna") return;
+  assert.deepEqual(s.faltando, ["horario_abertura_caixa"]);
+  assert.deepEqual(s.campos, { praca: "Caixa", dias: "terça a sábado", hora: null, funcao: "gerente" });
+});
