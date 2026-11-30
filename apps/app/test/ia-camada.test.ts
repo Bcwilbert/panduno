@@ -3,7 +3,8 @@
 // ia-camada-integracao.test.ts.
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile, readdir, mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -190,5 +191,35 @@ test("A7 (estático): o worker nunca chama a IA, então resposta lenta não atra
   for (const f of [...(await arquivos(path.join(RAIZ_APP, "src", "worker"))), path.join(RAIZ_APP, "scripts", "worker.ts")]) {
     const t = await readFile(f, "utf8");
     assert.ok(!/lib\/ia\/(chamar|adaptadores)/.test(t), `${path.relative(RAIZ_APP, f)} importa a chamada de IA`);
+  }
+});
+
+test("simulado do ensaio de telas: um passo por chamada, tirado do arquivo; a fala acha a mensagem pelo trecho", async () => {
+  const pasta = await mkdtemp(path.join(tmpdir(), "simulado-"));
+  const arquivo = path.join(pasta, "roteiro.jsonl");
+  try {
+    await writeFile(arquivo, [
+      JSON.stringify({ tipo: "fala", resposta: "Anotado.", fatos: [{ item: "dias_funcionamento", valor: "terça a sábado", trecho: "de terça a sábado" }, { item: "pico", valor: "18h", trecho: "não está em mensagem nenhuma" }] }),
+      "isto não é JSON",
+      JSON.stringify({ tipo: "ok", texto: "segunda" }),
+    ].join("\n") + "\n");
+    const ad = adaptadorSimulado([{ tipo: "ok", texto: "da lista" }], [], false, arquivo);
+    const base = { chave: "x", modelo: "m", sistema: "s", maxTokensSaida: 10, formato: "json" as const, signal: new AbortController().signal };
+    const mensagens = [
+      { papel: "user" as const, texto: "M1: Somos uma lanchonete.\n\nM2: Abrimos de Terça a Sábado, no jantar." },
+      { papel: "assistant" as const, texto: "Entendi." },
+      { papel: "user" as const, texto: "M3: A equipe chega às 16h." },
+    ];
+    const r1 = JSON.parse((await ad.gerar({ ...base, mensagens })).texto);
+    assert.deepEqual(r1.fatos, [
+      { item: "dias_funcionamento", valor: "terça a sábado", mensagem: "M2", trecho: "de terça a sábado" },
+      { item: "pico", valor: "18h", mensagem: "M0", trecho: "não está em mensagem nenhuma" },
+    ]);
+    assert.equal(r1.resposta, "Anotado.");
+    assert.equal((await ad.gerar({ ...base, mensagens })).texto, "da lista", "linha que não é JSON é descartada e vale a lista");
+    assert.equal((await ad.gerar({ ...base, mensagens })).texto, "segunda");
+    assert.match((await ad.gerar({ ...base, mensagens })).texto, /Pode me contar mais/, "arquivo vazio: resposta padrão");
+  } finally {
+    await rm(pasta, { recursive: true, force: true });
   }
 });
