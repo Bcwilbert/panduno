@@ -20,6 +20,20 @@ const bancosDaLoja = (tenantId: string) =>
 const rolesDaLoja = (tenantId: string) =>
   comProvisionador(undefined, async (c) => Number((await c.query("SELECT count(*) AS n FROM pg_roles WHERE rolname = $1", [nomesDaLoja(tenantId).roleName])).rows[0].n));
 
+test("helper: a loja de teste nasce elegível para o worker (TIMESTAMP(3) arredonda o DEFAULT para o futuro)", opt, async () => {
+  // A causa da intermitência, sem depender do relógio: 0,0006 s guardado em TIMESTAMP(3) vira 0,001 s, à frente de 0,0009 s.
+  const r = await centro().query(`SELECT '2026-01-01 00:00:00.000600'::timestamp(3) > '2026-01-01 00:00:00.000900'::timestamp AS futuro`);
+  assert.equal(r.rows[0].futuro, true);
+  for (let i = 0; i < 20; i++) {
+    const loja = await criarLojaNoCenter(`Elegivel${i}`);
+    const e = await centro().query(`SELECT "proximaTentativaEm" <= now() AS ok FROM "ProvisioningJob" WHERE id = $1`, [loja.jobId]);
+    assert.equal(e.rows[0].ok, true, "elegível na hora, sem esperar o relógio passar do arredondamento");
+    const job = await reservarJob("teste", 300, loja.tenantId);
+    assert.equal(job?.id, loja.jobId);
+    await centro().query(`UPDATE "ProvisioningJob" SET status = 'DONE' WHERE id = $1`, [loja.jobId]);
+  }
+});
+
 test("o worker abre a loja do zero: banco, role, schema, titular, convite na outbox e READY", opt, async () => {
   const loja = await criarLojaNoCenter("Zero");
   const r = await provisionar(loja);
