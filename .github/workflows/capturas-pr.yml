@@ -31,7 +31,7 @@ env:
   MANIFESTO_PR: |
     [
       {"superficie": "center", "estado": "configuracoes-usuarios", "grupo": "obrigatorio",
-       "caminho": "/configuracoes", "textos": ["Usuários do painel", "O que cada perfil pode fazer"], "enquadramento": "topo"},
+       "caminho": "/configuracoes", "textos": ["Configurações", "Usuários do painel", "O que cada perfil pode fazer"], "enquadramento": "topo"},
       {"superficie": "loja", "estado": "inicio", "grupo": "obrigatorio",
        "caminho": "/", "textos": ["Escolha um módulo para começar"], "enquadramento": "topo"}
     ]
