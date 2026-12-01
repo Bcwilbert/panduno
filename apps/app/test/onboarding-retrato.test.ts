@@ -1,7 +1,7 @@
 // Retrato da loja (ticket 07), sem banco: linhas e lacunas, resumo fiel (C1) e o que depende de cada item (B5).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { semArtigoInicial } from "../src/lib/onboarding/dossie";
+import { semArtigoInicial, negaCaixa, type ItemId } from "../src/lib/onboarding/dossie";
 import { DEPENDENCIAS, montarRetrato, resumoDaIaEhFiel, resumoFiel, retratoParcial, temMudancaPendente } from "../src/lib/onboarding/retrato";
 import type { Dossie } from "../src/lib/onboarding/dossie";
 
@@ -103,23 +103,41 @@ test("09: resumo do código no formato \"rótulo: valor\" com valores curtos e f
   assert.deepEqual(resumoFiel({}), ["Tipo de loja: não informado", "Atendimento: não informado", "Chegada da equipe: não informada", "Abertura do caixa: não informada", "Movimento forte: não informado"]);
 });
 
-test("09 (A4): valores na tela sem artigo nem preposição no começo; \"a loja não tem caixa\" vale antes da falta", () => {
-  assert.equal(semArtigoInicial("no balcão da frente"), "balcão da frente");
-  assert.equal(semArtigoInicial("o gerente"), "gerente");
-  assert.equal(semArtigoInicial("de terça a sábado"), "terça a sábado");
-  assert.equal(semArtigoInicial("das 18h às 23h"), "18h às 23h");
-  assert.equal(semArtigoInicial("às 17h45"), "17h45");
-  assert.equal(semArtigoInicial("depois das 18h"), "depois das 18h");
-  assert.equal(semArtigoInicial("antes do almoço"), "antes do almoço");
-  assert.equal(semArtigoInicial("Na frente"), "frente");
-  assert.equal(semArtigoInicial("a"), "a", "palavra sozinha fica");
+test("09 (A4): valores na tela perdem no máximo uma palavra inicial, pela regra de cada campo; \"a loja não tem caixa\" vale antes da falta", () => {
+  // [campo, valor guardado, valor na tela] (especificação A4, regra por campo; casos da sonda do QA na 32d19f6)
+  const CASOS: [ItemId, string, string][] = [
+    ["pico", "a partir das 18h", "a partir das 18h"], ["pico", "em torno das 12h", "em torno das 12h"], ["pico", "por volta das 19h", "por volta das 19h"],
+    ["pico", "lá pelas 18h", "lá pelas 18h"], ["pico", "depois das 18h", "depois das 18h"], ["pico", "antes do almoço", "antes do almoço"],
+    ["pico", "à noite", "à noite"], ["pico", "das 19h às 21h", "19h às 21h"],
+    ["horario_atendimento", "a partir das 11h", "a partir das 11h"], ["horario_atendimento", "das 18h às 23h", "18h às 23h"], ["horario_atendimento", "de 11h às 23h", "11h às 23h"],
+    ["chegada_equipe", "a partir das 7h", "a partir das 7h"], ["chegada_equipe", "por volta das 7h", "por volta das 7h"], ["chegada_equipe", "às 16h", "16h"],
+    ["horario_abertura_caixa", "às 17h45", "17h45"],
+    ["dias_funcionamento", "de terça a sábado", "terça a sábado"], ["dias_funcionamento", "de segunda a sexta-feira", "segunda a sexta-feira"],
+    ["dias_funcionamento", "aos sábados", "sábados"], ["dias_funcionamento", "às segundas-feiras", "segundas-feiras"], ["dias_funcionamento", "todos os dias", "todos os dias"],
+    ["dias_funcionamento", "em dias úteis", "em dias úteis"], ["dias_funcionamento", "de segunda", "segunda"],
+    ["praca_caixa", "no balcão da frente", "balcão da frente"], ["praca_caixa", "em frente ao balcão", "em frente ao balcão"], ["praca_caixa", "de frente", "de frente"],
+    ["praca_caixa", "Na frente", "frente"], ["praca_caixa", "a", "a"],
+    ["funcao_caixa", "o gerente", "gerente"], ["funcao_caixa", "a gerente", "gerente"],
+    ["tipo_operacao", "uma lanchonete", "uma lanchonete"], ["tipo_operacao", "a pizzaria", "a pizzaria"],
+    ["primeira_atividade", "a produção", "a produção"], ["primeira_atividade", "o forno", "o forno"],
+  ];
+  const erros = CASOS.filter(([item, valor, tela]) => semArtigoInicial(item, valor) !== tela).map(([item, valor, tela]) => `${item} "${valor}" → "${semArtigoInicial(item, valor)}" (esperado "${tela}")`);
+  assert.deepEqual(erros, []);
   const c = (item: string, valor: string) => ({ item, valor, situacao: "CONFIRMADO", mensagemId: "m1", trecho: valor });
   const linhas = resumoFiel({
     tipo_operacao: c("tipo_operacao", "uma lanchonete"), dias_funcionamento: c("dias_funcionamento", "de terça a sábado"), horario_atendimento: c("horario_atendimento", "das 18h às 23h"),
     funcao_caixa: c("funcao_caixa", "o gerente"), praca_caixa: c("praca_caixa", "no balcão da frente"), horario_abertura_caixa: c("horario_abertura_caixa", "às 17h45"),
+    pico: c("pico", "a partir das 18h"),
   } as Parameters<typeof resumoFiel>[0]);
+  assert.equal(linhas[0], "Tipo de loja: uma lanchonete");
   assert.equal(linhas[1], "Atendimento: terça a sábado, 18h às 23h");
   assert.equal(linhas[3], "Abertura do caixa: 17h45; quem abre: gerente; praça: balcão da frente");
+  assert.equal(linhas[4], "Movimento forte: a partir das 18h");
   const semCaixa = resumoFiel({ tem_caixa: c("tem_caixa", "não tem caixa") } as Parameters<typeof resumoFiel>[0]);
   assert.equal(semCaixa[3], "Abertura do caixa: a loja não tem caixa");
+});
+
+test("09 (A4): \"não sei\" e \"não tenho certeza\" sobre o caixa não viram \"a loja não tem caixa\" nem \"Não se aplica\"", () => {
+  for (const v of ["não", "Não", "nao", "não tem caixa", "não temos caixa", "sem caixa", "não, só maquininha"]) assert.equal(negaCaixa(v), true, v);
+  for (const v of ["sim", "Temos caixa sim", "sim, não é fixo", "tem sim, mas não abrimos todo dia", "não sei", "Não sei", "não tenho certeza"]) assert.equal(negaCaixa(v), false, v);
 });

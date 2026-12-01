@@ -159,3 +159,13 @@ test("09 (A4): o cartão do checklist mostra Praça, Dias e Quem faz sem artigo 
   if (s.tipo !== "completa") return;
   assert.deepEqual([s.praca, s.dias, s.funcao], ["balcão da frente", "terça a sábado", "gerente"]);
 });
+
+test("09 (A4, regra por campo): no cartão, \"em frente ao balcão\" fica inteiro, \"aos sábados\" vira \"sábados\"; \"não sei\" sobre o caixa não vira \"Não se aplica\"", () => {
+  const s = avaliarSugestao(base({ praca_caixa: fato("praca_caixa", "em frente ao balcão"), dias_funcionamento: fato("dias_funcionamento", "aos sábados"), funcao_caixa: fato("funcao_caixa", "a gerente") }), FUSO);
+  assert.equal(s.tipo, "completa");
+  if (s.tipo !== "completa") return;
+  assert.deepEqual([s.praca, s.dias, s.funcao], ["em frente ao balcão", "sábados", "gerente"]);
+  assert.notEqual(avaliarSugestao(base({ tem_caixa: fato("tem_caixa", "não sei") }), FUSO).tipo, "nao_aplica");
+  assert.notEqual(avaliarSugestao(base({ tem_caixa: fato("tem_caixa", "não tenho certeza") }), FUSO).tipo, "nao_aplica");
+  assert.equal(avaliarSugestao(base({ tem_caixa: fato("tem_caixa", "não, só maquininha") }), FUSO).tipo, "nao_aplica");
+});

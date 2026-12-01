@@ -187,14 +187,36 @@ function valorApoiado(item: ItemId, valor: string, trecho: string): boolean {
   return doValor.every((w) => doTrecho.some((x) => x === w || (w.length >= 5 && x.startsWith(w.slice(0, 5)))));
 }
 
-// Na tela, o valor entra sem artigo nem preposição no começo (especificação A4): o código tira UMA palavra inicial desta
-// lista fechada. "depois das 18h" e "antes do almoço" ficam inteiros; maiúsculas não mudam.
-const INICIAIS = new Set(["o", "a", "os", "as", "no", "na", "nos", "nas", "do", "da", "dos", "das", "de", "ao", "aos", "à", "às", "em"]);
-export function semArtigoInicial(v: string): string {
+// Na tela, o valor entra sem artigo nem preposição no começo (especificação A4, regra por campo revista com o QA): o código
+// tira no máximo UMA palavra inicial, e só onde a regra do campo manda. Maiúsculas não mudam.
+//  - horários: "às", "as", "das", "da", "de" ou "a" só antes de algarismo ("das 18h às 23h" → "18h às 23h"; "a partir das
+//    18h", "em torno das 12h" e "à noite" ficam inteiros);
+//  - dias: "de", "às" ou "aos" só antes de dia da semana ("de terça a sábado" → "terça a sábado"; "todos os dias" fica);
+//  - praça, quem abre e quem faz: só artigo ou artigo com preposição ("em frente ao balcão" fica inteiro);
+//  - tipo de loja, primeira tarefa e o resto: nada sai.
+const ANTES_DE_HORA = new Set(["às", "as", "das", "da", "de", "a"]);
+const ANTES_DE_DIA = new Set(["de", "às", "aos"]);
+const ARTIGOS = new Set(["o", "a", "os", "as", "no", "na", "nos", "nas", "do", "da", "dos", "das", "ao", "à"]);
+const DIA_DA_SEMANA = /^(segunda|terca|quarta|quinta|sexta|sabado|domingo)s?(-feiras?)?$/;
+const CAMPOS_DE_HORA: readonly ItemId[] = ["horario_atendimento", "chegada_equipe", "horario_abertura_caixa", "pico"];
+const CAMPOS_DE_NOME: readonly ItemId[] = ["praca_caixa", "funcao_caixa"];
+export function semArtigoInicial(item: ItemId, v: string): string {
   const t = v.trim();
-  const m = /^(\S+)\s+(\S[\s\S]*)$/.exec(t);
-  return m && INICIAIS.has(m[1].toLowerCase()) ? m[2] : t;
+  const m = /^(\S+)\s+(\S+)([\s\S]*)$/.exec(t);
+  if (!m) return t;
+  const [, primeira, segunda] = m;
+  const p = primeira.toLowerCase();
+  const sai = CAMPOS_DE_HORA.includes(item)
+    ? ANTES_DE_HORA.has(p) && /^\d/.test(segunda)
+    : item === "dias_funcionamento"
+      ? ANTES_DE_DIA.has(p) && DIA_DA_SEMANA.test(semAcento(segunda).replace(/[,;.]+$/, ""))
+      : CAMPOS_DE_NOME.includes(item) && ARTIGOS.has(p);
+  return sai ? t.slice(primeira.length).trimStart() : t;
 }
+
+// O titular disse que a loja NÃO tem caixa (leva ao "Não se aplica" e à linha "a loja não tem caixa"). Dúvida não conta:
+// "não sei" e "não tenho certeza" não são "não tem". Uma regra só para o resumo e para a sugestão.
+export const negaCaixa = (v: string) => /^(nao|n)\b(?!\s+(sei|tenho certeza))|nao tem|sem caixa/.test(semAcento(v.trim()));
 
 // O valor do fato é texto do modelo: sai minimizado, numa linha só e curto antes de gravar ou voltar ao roteiro.
 export const VALOR_MAX = 80;

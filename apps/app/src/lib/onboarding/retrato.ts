@@ -1,7 +1,7 @@
 // Retrato da loja (onboarding-ia, ticket 07): o dossiê em linguagem simples, por assunto, e o resumo final que só
 // afirma fatos confirmados. Puro: nada aqui toca banco nem rede.
 import { z } from "zod";
-import { ASSUNTOS, itensDoAssunto, semAcento, type AssuntoId, type Dossie, type ItemId, semArtigoInicial } from "./dossie";
+import { ASSUNTOS, itensDoAssunto, semAcento, type AssuntoId, type Dossie, type ItemId, semArtigoInicial, negaCaixa } from "./dossie";
 
 export type LinhaRetrato = {
   item: ItemId;
@@ -49,9 +49,9 @@ export const DEPENDENCIAS: Record<ItemId, readonly ("resumo" | "sugestao_abertur
 // sua loja funciona"): 5 linhas, só com fatos confirmados; os valores entram como o titular disse, sem artigo nem
 // preposição; o que faltou fica escrito ("não informado").
 export function resumoFiel(d: Dossie): string[] {
-  const v = (id: ItemId) => (d[id]?.situacao === "CONFIRMADO" && d[id]!.valor ? semArtigoInicial(d[id]!.valor!) : null);
+  const v = (id: ItemId) => (d[id]?.situacao === "CONFIRMADO" && d[id]!.valor ? semArtigoInicial(id, d[id]!.valor!) : null);
   // O titular disse que a loja não tem caixa (o fato que leva ao "Não se aplica"): é informação, não falta.
-  const semCaixa = d.tem_caixa?.situacao === "CONFIRMADO" && /^(nao|não|n)\b|nao tem|não tem|sem caixa/i.test(d.tem_caixa.valor ?? "");
+  const semCaixa = d.tem_caixa?.situacao === "CONFIRMADO" && negaCaixa(d.tem_caixa.valor ?? "");
   const tipo = v("tipo_operacao");
   const dias = v("dias_funcionamento");
   const horario = v("horario_atendimento");

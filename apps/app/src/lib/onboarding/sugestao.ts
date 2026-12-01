@@ -1,7 +1,7 @@
 // Resultado do onboarding (onboarding-ia, ticket 08): no máximo uma sugestão, do template "Abertura de caixa", e de zero
 // a cinco pontos de atenção de um catálogo fechado. Tudo em código, só a partir do dossiê CONFIRMADO: nada é inventado,
 // nada é criado na loja (o rascunho é da fatia B). Puro: nada aqui toca banco nem rede.
-import { horariosDe, semAcento, type Dossie, type ItemId, semArtigoInicial } from "./dossie";
+import { horariosDe, semAcento, type Dossie, type ItemId, semArtigoInicial, negaCaixa } from "./dossie";
 
 // Templates editoriais. Só entram os aprovados pelo dono do Panduno (decisão do usuário): template novo ou alterado
 // precisa da aprovação dele antes de chegar a cliente, e a marca abaixo só muda com essa aprovação registrada no PR.
@@ -59,7 +59,6 @@ function janelaDePresenca(chegada: string | undefined, atendimento: Janela | nul
 }
 
 const confirmado = (d: Dossie, id: ItemId) => (d[id]?.situacao === "CONFIRMADO" && d[id]!.valor ? d[id]! : null);
-const negativo = (v: string) => /^(nao|não|n)\b|nao tem|não tem|sem caixa/.test(semAcento(v));
 
 export type Motivo = { texto: string; trecho: string; daCorrecao: boolean };
 
@@ -84,7 +83,7 @@ export const DADO_ESSENCIAL: Partial<Record<ItemId | "fuso", string>> = {
 // Confere o pico e a presença da equipe. Nunca usa a chegada da equipe, a produção nem outra hora como hora do caixa.
 export function avaliarSugestao(d: Dossie, fuso: string | null, templates: readonly Template[] = TEMPLATES): Sugestao {
   const caixa = confirmado(d, "tem_caixa");
-  if (caixa && negativo(caixa.valor!)) return { tipo: "nao_aplica" };
+  if (caixa && negaCaixa(caixa.valor!)) return { tipo: "nao_aplica" };
   const template = templateAprovado(templates);
   if (!template) return { tipo: "sem_modelo" };
   if (!caixa && !confirmado(d, "horario_abertura_caixa")) {
@@ -96,7 +95,7 @@ export function avaliarSugestao(d: Dossie, fuso: string | null, templates: reado
   const hora = horaCaixa ? horariosDe(horaCaixa.valor!)[0] : undefined;
   if (horaCaixa && !hora && !faltando.includes("horario_abertura_caixa")) faltando.push("horario_abertura_caixa");
   if (faltando.length > 0 || !fuso) {
-    const tela = (id: ItemId) => { const f = confirmado(d, id); return f ? semArtigoInicial(f.valor!) : null; };
+    const tela = (id: ItemId) => { const f = confirmado(d, id); return f ? semArtigoInicial(id, f.valor!) : null; };
     const campos = { praca: tela("praca_caixa"), dias: tela("dias_funcionamento"), hora: hora ?? null, funcao: tela("funcao_caixa") };
     return { tipo: "lacuna", template, faltando, campos };
   }
@@ -129,10 +128,10 @@ export function avaliarSugestao(d: Dossie, fuso: string | null, templates: reado
     tipo: "completa",
     template,
     // Na tela, sem artigo nem preposição no começo (especificação A4), como no resumo.
-    praca: semArtigoInicial(confirmado(d, "praca_caixa")!.valor!),
-    dias: semArtigoInicial(confirmado(d, "dias_funcionamento")!.valor!),
+    praca: semArtigoInicial("praca_caixa", confirmado(d, "praca_caixa")!.valor!),
+    dias: semArtigoInicial("dias_funcionamento", confirmado(d, "dias_funcionamento")!.valor!),
     hora: hora!,
-    funcao: semArtigoInicial(funcao.valor!),
+    funcao: semArtigoInicial("funcao_caixa", funcao.valor!),
     motivo: {
       texto: daCorrecao ? `Porque você corrigiu o horário: o caixa abre às ${horaLegivel(hora!)}.` : `Porque você contou que o caixa abre às ${horaLegivel(hora!)}.`,
       trecho: horaCaixa!.trecho ?? horaCaixa!.valor!,
@@ -182,7 +181,7 @@ export function pontosDeAtencao(d: Dossie): Ponto[] {
     });
   }
   const caixa = confirmado(d, "tem_caixa");
-  if (caixa && !negativo(caixa.valor!) && d.funcao_caixa?.situacao === "NAO_INFORMADO") {
+  if (caixa && !negaCaixa(caixa.valor!) && d.funcao_caixa?.situacao === "NAO_INFORMADO") {
     pontos.push({
       regra: "caixa_sem_responsavel",
       texto: "Você contou que há abertura de caixa, mas ainda não ficou claro quem faz. Sem alguém definido, a abertura pode ficar sem dono em dia corrido. Quando definir, vale anotar quem abre.",
