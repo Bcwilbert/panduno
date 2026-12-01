@@ -9,6 +9,7 @@ import { indicadoresDaLoja, precisaDeVoce, rotinasDeHoje } from "@/lib/loja/hoje
 import { cabecalhoHoje, FILTROS, HojeGerente, HojeOperador, type Filtro } from "@/components/hoje-turno";
 import { IconeCelular, IconeCheck, IconeSetaDireita } from "@/components/icones";
 import { Simbolo } from "@/components/panda";
+import { temResultado } from "@/lib/onboarding/resultado";
 
 export const metadata = { title: "Hoje" };
 
@@ -24,10 +25,22 @@ export default async function HojePage({ searchParams }: { searchParams: Promise
   const gestor = pode(ctx.ator, "pessoas.ver");
   const agora = new Date();
   const hoje = await rotinasDeHoje(ctx, { soMinhas: !gestor, agora });
+  // Conhecer a loja com o Panduno (onboarding-ia): o titular consulta de novo a sugestão daqui.
+  const sugestaoDoPanduno = await temResultado(ctx);
   const cabecalho = (
-    <div className="flex flex-col gap-0.5">
-      <h1 className="titulo-pagina">{saudacao(agora)}, {primeiroNome(ctx.nomeUsuario)}</h1>
-      <p className="text-suave">{cabecalhoHoje(agora, hoje.fuso)}</p>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-0.5">
+        <h1 className="titulo-pagina">{saudacao(agora)}, {primeiroNome(ctx.nomeUsuario)}</h1>
+        <p className="text-suave">{cabecalhoHoje(agora, hoje.fuso)}</p>
+      </div>
+      {sugestaoDoPanduno && (
+        <Link href="/conhecer-a-loja/resultado" className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-borda bg-white px-4 font-semibold transition hover:border-espresso lg:max-w-md">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/simbolo-micro.svg" alt="" width={32} height={32} />
+          <span className="flex-1">Sugestão do Panduno: abertura de caixa</span>
+          <IconeSetaDireita className="text-suave" />
+        </Link>
+      )}
     </div>
   );
   const ajuda = <BotaoSuporte className="link-texto text-[15px]">Precisa de ajuda? Falar com o suporte</BotaoSuporte>;

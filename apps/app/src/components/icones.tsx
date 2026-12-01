@@ -168,3 +168,6 @@ export function IconeDoSetor({ nome, tamanho }: { nome: string; tamanho?: number
   const Ico = achado ? achado[1] : IconeSetores;
   return <Ico tamanho={tamanho ?? 26} />;
 }
+export const IconeMenos = (p: Props) => (
+  <Svg {...p} tamanho={p.tamanho ?? 16} traco={p.traco ?? 2.4}><path d="M6 12h12" /></Svg>
+);

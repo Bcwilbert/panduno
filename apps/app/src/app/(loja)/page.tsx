@@ -9,6 +9,8 @@ import { IconeAlerta, IconeAssinatura, IconeChamados, IconeEquipamentos, IconePe
 import { IconeModulo } from "@/components/modulos";
 import { Pill } from "@/components/pill";
 import { BotaoSuporte } from "@/components/suporte";
+import { situacaoOnboarding } from "@/lib/onboarding/conversa";
+import { CartaoRetomada } from "@/components/onboarding";
 
 export const metadata = { title: "Início" };
 export const dynamic = "force-dynamic";
@@ -68,6 +70,12 @@ export default async function InicioPage({ searchParams }: { searchParams: Promi
   const direto = moduloDireto(ctx.ator, contratados);
   if (direto) redirect(direto.inicio);
 
+  // Conhecer a loja com o Panduno (onboarding-ia): na primeira passagem pelo Início, o titular elegível vê a
+  // apresentação, uma vez só. Links diretos para os módulos não passam por aqui e nunca são desviados.
+  const onboarding = await situacaoOnboarding(ctx);
+  // Só redireciona: a apresentação conta como vista quando a tela do aviso aparece (ou com "Começar"/"Agora não").
+  if (onboarding.desviar) redirect("/conhecer-a-loja");
+
   const { aviso } = await searchParams;
   const cartoes = cartoesDeModulos(ctx.ator, contratados);
   const resumoDeChecklists = cartoes.some((c) => c.modulo.chave === "CHECKLISTS" && c.estado === "CONTRATADO") ? await resumoChecklists(ctx) : undefined;
@@ -80,6 +88,8 @@ export default async function InicioPage({ searchParams }: { searchParams: Promi
         <h1 className="titulo-pagina">Olá, {primeiroNome(ctx.nomeUsuario)} 👋</h1>
         <p className="text-suave">{semModulo ? ctx.nomeLoja : `${saudacao()}! Escolha um módulo para começar.`}</p>
       </div>
+
+      {onboarding.cartaoNoInicio && <CartaoRetomada />}
 
       {aviso === "modulo" && (
         <p role="status" className="flex items-start gap-3 rounded-2xl bg-mel-claro p-4 text-[15px] text-mel-escuro">

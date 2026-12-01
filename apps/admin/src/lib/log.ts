@@ -11,23 +11,31 @@ const ENTRADA_MAXIMA = 1000;
 // Identificadores do próprio Panduno que não são segredo e ajudam a diagnosticar: ficam no log.
 const IDENTIFICADOR_CONHECIDO = /^(panduno_(t|app)_[0-9a-f]{24}|lj_[0-9a-f]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
+// Usuário e senha dentro de endereço (postgresql://usuario:senha@host, redis://:senha@host, senha com @ ou espaço):
+// tudo entre "://" e o último "@" antes do host vira [oculto]. Endereço sem senha (ssh://git@host) fica como está.
+const ENDERECO_COM_CREDENCIAL = /([a-z][a-z0-9+.-]*:\/\/)([^/]{0,200}?)(@[^\s/@:]+(?::\d+)?)(?=[\s/?#]|$)/gi;
+
 // Trechos com cara de credencial ou de dado pessoal são trocados por um marcador, mesmo dentro da mensagem.
-const SEGREDOS: [RegExp, string | ((trecho: string) => string)][] = [
-  // usuário e senha dentro de endereço: postgresql://usuario:senha@host
-  [/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@:]+:[^\s/@]+@/gi, "$1[oculto]@"],
+const SEGREDOS: [RegExp, string | ((trecho: string, ...grupos: string[]) => string)][] = [
+  [ENDERECO_COM_CREDENCIAL, (todo, esquema, credencial, host) => (credencial.includes(":") ? `${esquema}[oculto]${host}` : todo)],
   [/\b(Bearer|Basic)\s+[^\s,;]+/gi, "$1 [oculto]"],
-  // pares nome=valor ou nome: valor de credencial
-  [/\b(password|passwd|senha|secret|token|api[_-]?key|authorization|x-api-key)(["']?\s*[=:]\s*["']?)[^\s,;"'&]+/gi, "$1$2[oculto]"],
+  // pares nome=valor ou nome: valor de credencial, inclusive com prefixo (DB_PASSWORD, SMTP_PASS, access_token) e valor entre aspas
+  [
+    /(?<![A-Za-z0-9])((?:[A-Za-z0-9]+[_-])*(?:password|passwd|pass|senha|secret|token|api[_-]?key|authorization|x-api-key))(["']?\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s,;&]+)/gi,
+    "$1$2[oculto]",
+  ],
   [/\b(sk|pk|rk)[-_][A-Za-z0-9_-]{8,}/g, "[oculto]"],
   [/\bwhsec_[A-Za-z0-9]{8,}/g, "[oculto]"],
-  [/[^\s@<>()"']+@[^\s@<>()"']+\.[a-z]{2,}/gi, "[e-mail]"],
+  // e-mail: só a forma usual, para não engolir o host de um endereço
+  [/(?<![A-Za-z0-9._%+\-/])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g, "[e-mail]"],
   [/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, "[oculto]"],
   [/\b[A-Za-z0-9+/_-]{32,}={0,2}/g, (t) => (IDENTIFICADOR_CONHECIDO.test(t) ? t : "[oculto]")],
 ];
 
 export function limparMensagem(texto: string): string {
-  let t = String(texto).slice(0, ENTRADA_MAXIMA).replace(/\s+/g, " ").trim();
-  for (const [r, troca] of SEGREDOS) t = typeof troca === "string" ? t.replace(r, troca) : t.replace(r, troca);
+  // Caracteres de controle (cores ANSI, campainha, quebras forjadas) viram espaço antes de tudo.
+  let t = String(texto).slice(0, ENTRADA_MAXIMA).replace(/[\u0000-\u001f\u007f-\u009f]/g, " ").replace(/\s+/g, " ").trim();
+  for (const [r, troca] of SEGREDOS) t = typeof troca === "string" ? t.replace(r, troca) : t.replace(r, troca as (s: string, ...g: string[]) => string);
   return t.length > TAMANHO_MAXIMO ? `${t.slice(0, TAMANHO_MAXIMO)}…` : t;
 }
 

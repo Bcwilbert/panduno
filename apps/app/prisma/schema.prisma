@@ -160,6 +160,9 @@ model TenantProjection {
   modulos          Json      @default("[]")
   politica         Json?
   politicaAceitaEm DateTime?
+  // Inteligência artificial: o Dono habilita a loja no Center (onboarding-ia); o worker copia para cá.
+  iaHabilitada      Boolean   @default(false)
+  iaHabilitadaDesde DateTime?
   atualizadoEm     DateTime  @default(now()) @updatedAt
 }
 
@@ -267,4 +270,80 @@ model SupportAttachment {
   criadoEm  DateTime       @default(now())
 
   @@index([messageId])
+}
+
+// Cópia da configuração de IA do Center (AiConfig), feita pelo worker a cada rodada (onboarding-ia, ADR 0001).
+// A chave da API chega como o Center gravou: texto cifrado com IA_ENCRYPTION_KEY, copiado byte a byte. O worker não
+// tem essa chave e não consegue abrir. Só o servidor do app abre, na hora da chamada (src/lib/ia/config.ts).
+// Sem esta linha, o Center não tem configuração (vale a reserva por variável de ambiente, se houver).
+model IaConfigProjecao {
+  id                       String   @id @default("principal")
+  ligada                   Boolean  @default(false)
+  fornecedor               String?
+  modelo                   String?
+  chaveCifrada             String?
+  tetoLevantamentoCentavos Int?
+  tetoMensalCentavos       Int?
+  // AiConfig.atualizadoEm no Center: diz de qual versão é a cópia.
+  versaoCenter             DateTime
+  // Última rodada do worker que conferiu a cópia com o Center (o app recusa cópia velha).
+  verificadoEm             DateTime @default(now())
+  copiadoEm                DateTime @default(now()) @updatedAt
+}
+
+// Uso da IA (onboarding-ia, ticket 04). Uma linha por chamada, reservada ANTES de sair e acertada com o que o
+// fornecedor informou ao voltar. Nada de texto da conversa aqui: só quem, o quê e quanto.
+// estado: RESERVADO (custo estimado preso nos saldos) | CONCLUIDO (custo real lançado; a reserva presa fecha pela estimativa)
+// | LIBERADO (não houve custo).
+// Custos em micro-dólares (US$ 0,000001). A chave de idempotência impede contar o mesmo turno duas vezes.
+model IaUso {
+  id                  String   @id @default(cuid())
+  chaveIdempotencia   String   @unique
+  tenantId            String
+  identityId          String
+  funcao              String
+  fornecedor          String
+  modelo              String
+  versaoRoteiro       String
+  // Mês e dia no fuso de São Paulo: o teto geral recomeça no dia 1º.
+  mes                 String
+  dia                 String
+  estado              String
+  custoReservadoMicro BigInt
+  custoMicro          BigInt   @default(0)
+  tokensEntrada       Int      @default(0)
+  tokensSaida         Int      @default(0)
+  // O worker leva ao Center o resumo por loja e por dia; esta marca diz o que mudou desde a última cópia.
+  pendenteParaCentro  Boolean  @default(false)
+  criadoEm            DateTime @default(now())
+  atualizadoEm        DateTime @default(now()) @updatedAt
+
+  @@index([tenantId, dia])
+  @@index([pendenteParaCentro])
+  @@index([estado, criadoEm])
+}
+
+// Saldos atômicos (consumido + reservado). Cada chamada só sai se couber no saldo da loja E no do mês; a conferência
+// e a reserva são um UPDATE condicional só, então chamadas simultâneas nunca passam do teto, em qualquer réplica.
+// Recusa por teto: a chamada que não coube anota quanto precisaria (consumido + reservado + estimativa) e quando. A loja
+// para antes de 100% (a próxima estimativa não cabe), então o Center marca "Teto atingido" por esta anotação, e não só
+// pelo consumo. recusaPendente: o worker ainda não levou a anotação ao Center.
+model IaSaldoLoja {
+  tenantId              String    @id
+  consumidoMicro        BigInt    @default(0)
+  reservadoMicro        BigInt    @default(0)
+  recusaNecessarioMicro BigInt?
+  recusadoEm            DateTime?
+  recusaPendente        Boolean   @default(false)
+  atualizadoEm          DateTime  @default(now()) @updatedAt
+}
+
+model IaSaldoMes {
+  mes                   String    @id
+  consumidoMicro        BigInt    @default(0)
+  reservadoMicro        BigInt    @default(0)
+  recusaNecessarioMicro BigInt?
+  recusadoEm            DateTime?
+  recusaPendente        Boolean   @default(false)
+  atualizadoEm          DateTime  @default(now()) @updatedAt
 }

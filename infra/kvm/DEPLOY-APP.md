@@ -19,7 +19,7 @@ docker exec -i -e SENHA_IDENTITY -e SENHA_PROV -e SENHA_WORKER_CENTER $(docker p
   psql -U panduno -d postgres -v ON_ERROR_STOP=1 -f - < infra/kvm/init-producao.sql
 ```
 
-Guarde as três senhas (cofre de senhas) para montar os env files do passo 2. O script cria `panduno_identity`, `panduno_prov` e `panduno_worker_center`, o banco `panduno_identity`, fecha o `CONNECT` de `PUBLIC` e dá ao worker só os GRANTs das tabelas de loja do Center.
+Guarde as três senhas (cofre de senhas) para montar os env files do passo 2. O script cria `panduno_identity`, `panduno_prov` e `panduno_worker_center`, o banco `panduno_identity`, fecha o `CONNECT` de `PUBLIC` e dá ao worker só os GRANTs das tabelas de loja do Center, mais SELECT em `AiConfig` e SELECT/INSERT/UPDATE em `AiConsumoDia` e `AiTetoRecusa` (inteligência artificial). Rode de novo depois de cada central nova com tabela nova.
 
 ## 2. Env files (`/srv/panduno/env/`, `chmod 600`, dono root)
 
@@ -36,13 +36,14 @@ Guarde as três senhas (cofre de senhas) para montar os env files do passo 2. O 
 | `CONNECTION_ENCRYPTION_KEY` | sim | sim (igual) | `openssl rand -base64 32`. Trocar depois de haver lojas deixa as senhas das roles ilegíveis |
 | `MEDIA_ROOT` | sim | não precisa | `/data/media` |
 | `MEDIA_SIGNING_KEY` | sim | não | `openssl rand -base64 32` |
+| `IA_ENCRYPTION_KEY` | sim | NUNCA | o MESMO valor do `admin.env` (abre a chave da API de IA que o Center guardou cifrada). Diferente da `SETTINGS_ENCRYPTION_KEY` |
 | `CENTER_DATABASE_URL` | NUNCA | sim | role `panduno_worker_center`, banco `panduno` |
 | `ADMIN_DATABASE_URL` | NUNCA | sim | role `panduno_prov`, banco `postgres` |
 | `TENANT_DB_HOST` / `TENANT_DB_PORT` | não | sim | `db` / `5432` |
 | `EMAIL_ENVIO_ATIVO` | não | sim | `false` (a mensagem fica na `EmailOutbox`) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | não | só se o envio ligar | |
 
-Opcionais: `CENTRAL_URL` (app, padrão `https://panduno.center`), `TENANT_MAX_POOLS`, `TENANT_POOL_MAX`, `TENANT_POOL_OCIOSO_MS` (app), `TENANT_ROLE_CONN_LIMIT`, `WORKER_INTERVALO_MS`, `TURNOS_INTERVALO_MS` (worker).
+Opcionais: `CENTRAL_URL` (app, padrão `https://panduno.center`), `TENANT_MAX_POOLS`, `TENANT_POOL_MAX`, `TENANT_POOL_OCIOSO_MS` (app), `TENANT_ROLE_CONN_LIMIT`, `WORKER_INTERVALO_MS`, `TURNOS_INTERVALO_MS`, `IA_INTERVALO_MS` (worker, padrão 30000). Reserva de IA, só quando o Center não tem configuração: `IA_RESERVA_FORNECEDOR`, `IA_RESERVA_MODELO`, `IA_RESERVA_CHAVE`, `IA_RESERVA_TETO_LEVANTAMENTO_CENTAVOS`, `IA_RESERVA_TETO_MENSAL_CENTAVOS`, `IA_RESERVA_LOJAS` (app). `IA_FORNECEDOR_SIMULADO` só em ensaio, nunca em produção.
 
 ## 3. Pasta de mídia
 

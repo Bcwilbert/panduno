@@ -32,6 +32,8 @@ if [ ! -f .env ]; then
 fi
 # .env criado antes da demonstração: acrescenta a senha das contas de demo.
 grep -q "^DEMO_SENHA=" .env || echo "DEMO_SENHA=demo-$(openssl rand -hex 16)" >> .env
+# Chave que cifra a chave da API de IA (Center e app; nunca o worker). .env antigo ganha a variável aqui.
+grep -q "^IA_ENCRYPTION_KEY=" .env || echo "IA_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> .env
 if [ "${1:-tudo}" = "db" ]; then
   docker compose up -d --wait db
 else

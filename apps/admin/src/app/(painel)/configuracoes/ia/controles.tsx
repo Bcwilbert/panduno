@@ -158,7 +158,7 @@ export function PaginaIa({ dados }: { dados: DadosPagina }) {
               spellCheck={false}
               className="bb-campo font-mono"
               disabled={desligado}
-              placeholder={chaveSalvaVale ? `Deixe em branco para manter a chave ••••${salvo.chaveFim}` : "Cole a chave da API"}
+              placeholder={chaveSalvaVale ? "Deixe em branco para manter" : "Cole a chave da API"}
               aria-invalid={erros.chave ? true : undefined}
               aria-describedby={descrito("chave", "chave-ajuda")}
             />

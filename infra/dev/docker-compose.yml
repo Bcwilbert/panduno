@@ -1,6 +1,17 @@
 # Ambiente local de teste da Entrega 1: Postgres 16, app do produto e worker.
 # Não é produção. Suba com infra/dev/up.sh (ele gera o .env com senhas e URLs aleatórias).
 name: panduno-dev
+x-envapp: &envapp
+  NODE_ENV: production
+  PORT: "3000"
+  IDENTITY_DATABASE_URL: ${IDENTITY_DATABASE_URL}
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+  BETTER_AUTH_URL: http://localhost:${DEV_APP_PORT:-3100}
+  APP_URL: http://localhost:${DEV_APP_PORT:-3100}
+  CONNECTION_ENCRYPTION_KEY: ${CONNECTION_ENCRYPTION_KEY}
+  MEDIA_ROOT: /data/media
+  MEDIA_SIGNING_KEY: ${MEDIA_SIGNING_KEY}
+
 services:
   db:
     image: postgres:16
@@ -27,16 +38,10 @@ services:
     container_name: panduno-dev-app
     depends_on:
       db: {condition: service_healthy}
-    environment: &envapp
-      NODE_ENV: production
-      PORT: "3000"
-      IDENTITY_DATABASE_URL: ${IDENTITY_DATABASE_URL}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
-      BETTER_AUTH_URL: http://localhost:${DEV_APP_PORT:-3100}
-      APP_URL: http://localhost:${DEV_APP_PORT:-3100}
-      CONNECTION_ENCRYPTION_KEY: ${CONNECTION_ENCRYPTION_KEY}
-      MEDIA_ROOT: /data/media
-      MEDIA_SIGNING_KEY: ${MEDIA_SIGNING_KEY}
+    environment:
+      <<: *envapp
+      # Só o app abre a chave da API de IA (ADR 0001); o worker não recebe esta variável.
+      IA_ENCRYPTION_KEY: ${IA_ENCRYPTION_KEY:-}
     volumes:
       - media:/data/media
     ports:

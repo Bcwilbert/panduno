@@ -146,8 +146,10 @@ export async function testarConexaoIa(s: Pick<Sessao, "name" | "role">, opcoes: 
   }
   const resultado = await testarFornecedor({ fornecedor: f.id as FornecedorId, modelo: c.modelo, chave }, opcoes);
   const em = new Date();
-  await prisma.aiConfig.update({
-    where: { id: ID },
+  // Só grava se a configuração testada ainda é a salva: trocar fornecedor, modelo ou chave durante o teste (até 15 s)
+  // não deixa o resultado da configuração velha valendo para a nova (achado do QA na revisão do 02).
+  await prisma.aiConfig.updateMany({
+    where: { id: ID, fornecedor: f.id, modelo: c.modelo, chaveCifrada: c.chaveCifrada },
     data: { ultimoTesteEm: em, ultimoTesteResultado: resultado, ultimoTestePor: s.name, ultimoTesteFornecedor: f.id, ultimoTesteModelo: c.modelo },
   });
   return { ok: true, resultado, em, por: s.name, fornecedor: f.id, modelo: c.modelo };

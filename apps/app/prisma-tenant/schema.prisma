@@ -459,3 +459,80 @@ model ActionEvent {
   @@unique([actionId, chave])
   @@index([actionId, em])
 }
+
+// ---------------------------------------------------------------------------------------------------------
+// Conhecer a loja com o Panduno (onboarding-ia, ticket 05). Fica no banco DA LOJA: o texto da conversa nunca sai
+// daqui, a não ser para o fornecedor de IA, já minimizado. Uma linha só de estado (id "principal").
+// Sem linha: dispensada, a menos que a loja esteja habilitada para a IA no Center (aí conta como pendente).
+// ---------------------------------------------------------------------------------------------------------
+
+model OnboardingConversa {
+  id                String    @id @default("principal")
+  // PENDENTE | EM_ANDAMENTO | CONCLUIDO | DISPENSADO
+  estado            String
+  // A apresentação automática já apareceu uma vez no Início (não desvia de novo).
+  apresentadaEm     DateTime?
+  // Ciência vigente do aviso: versão do texto e fornecedor que ele nomeava. Mudou um dos dois = nova ciência.
+  versaoAviso       String?
+  cienciaFornecedor String?
+  cienciaEm         DateTime?
+  cienciaPor        String?
+  // Bloco cujo resumo o Panduno devolveu e espera "Está certo" / "Quero corrigir" (ticket 06).
+  blocoEmConferencia String?
+  // Item que a última pergunta do Panduno buscava: "não sei" ou "prefiro não dizer" deixa este item em aberto.
+  itemEmPergunta     String?
+  // Confirmação explícita do retrato (ticket 07). Pontos e sugestões só existem depois dela; reabrir não reconfirma.
+  retratoConfirmadoEm DateTime?
+  // Resumo "Como a sua loja funciona": linhas fiéis ao dossiê confirmado (fonte "ia" se passou na conferência, "codigo" se não).
+  resumo             Json?
+  resumoFonte        String?
+  criadoEm          DateTime  @default(now())
+  atualizadoEm      DateTime  @default(now()) @updatedAt
+}
+
+// Histórico de ciência: loja (este banco), pessoa, data e hora, versão do aviso e fornecedor nomeado. Só se acrescenta.
+model OnboardingCiencia {
+  id          String   @id @default(cuid())
+  identityId  String
+  versaoAviso String
+  fornecedor  String
+  em          DateTime @default(now())
+}
+
+// Mensagens da conversa. A do titular já chega minimizada (sem CPF, telefone, e-mail, nome da equipe...).
+// chaveTurno: o mesmo envio repetido (duas abas, toque duplo, rede que caiu) grava uma vez só.
+// respostaDe: no máximo uma resposta do Panduno por mensagem do titular.
+// processandoAte e tentativas: só uma chamada por vez para a mesma mensagem, e novas tentativas limitadas.
+model OnboardingMensagem {
+  id             String    @id @default(cuid())
+  autor          String
+  texto          String
+  identityId     String?
+  chaveTurno     String?   @unique
+  respostaDe     String?   @unique
+  tentativas     Int       @default(0)
+  processandoAte DateTime?
+  // Nas falas do Panduno geradas pela IA: modelo e versão do roteiro usados, para o QA reproduzir (A6).
+  modelo         String?
+  versaoRoteiro  String?
+  criadoEm       DateTime  @default(now())
+
+  @@index([criadoEm])
+}
+
+// Dossiê da loja (ticket 06). Um item por linha, da lista fixa do código (src/lib/onboarding/dossie.ts).
+// Todo valor aponta a mensagem do titular e o trecho literal que o sustenta, já minimizado. O código confere o trecho
+// antes de aceitar: valor sem fonte, citação inexistente ou citação de outro assunto não entra.
+// situacao: INFORMADO | A_CONFIRMAR | CONFIRMADO | NAO_INFORMADO
+model OnboardingFato {
+  item         String   @id
+  valor        String?
+  situacao     String
+  mensagemId   String?
+  trecho       String?
+  // Mudança a confirmar: o titular contou outro valor para um item já confirmado. O valor de cima vale até ele confirmar.
+  valorProposto      String?
+  trechoProposto     String?
+  mensagemIdProposto String?
+  atualizadoEm DateTime @default(now()) @updatedAt
+}

@@ -102,3 +102,22 @@ test("oculta senha em endereço, pares de credencial, e-mail e CPF; poupa identi
     assert.ok(limparMensagem(`id ${fica}`).includes(fica), fica);
   }
 });
+
+test("revisão do 01: prefixo com sublinhado, pass, valor entre aspas, endereço com senha difícil, controle e host preservado", () => {
+  const casos: [string, string[], string[]][] = [
+    ["DB_PASSWORD=abc SMTP_PASS=xyz access_token=t1 client_secret=s2 pass=p3", ["abc", "xyz", "t1", "s2", "p3"], ["DB_PASSWORD=[oculto]", "SMTP_PASS=[oculto]"]],
+    ['password: "duas palavras" e senha=\'tres palavras aqui\'', ["duas palavras", "tres palavras"], []],
+    ["redis://:segredo1@cache:6379/0", ["segredo1"], ["redis://[oculto]@cache:6379/0"]],
+    ["postgresql://u:p@ss@db:5432/x", ["p@ss", "ss@db"], ["postgresql://[oculto]@db:5432/x"]],
+    ["postgresql://u:duas palavras@db/x", ["duas palavras"], ["postgresql://[oculto]@db/x"]],
+    ["https://ana:segredo@api.exemplo.com/v1", ["segredo", "ana:"], ["https://[oculto]@api.exemplo.com/v1"]],
+    ["ssh://git@github.com/repo", [], ["ssh://git@github.com/repo"]],
+    ["cor \u001b[31mvermelha\u001b[0m e campainha\u0007 e\rlinha", ["\u001b", "\u0007", "\r"], ["vermelha"]],
+  ];
+  for (const [entrada, somem, ficam] of casos) {
+    const t = limparMensagem(entrada);
+    for (const s of somem) assert.ok(!t.includes(s), `"${s}" vazou: ${t}`);
+    for (const f of ficam) assert.ok(t.includes(f), `"${f}" sumiu: ${t}`);
+  }
+  assert.equal(limparMensagem("bypass=ok compass: norte"), "bypass=ok compass: norte", "palavras que só terminam em pass ficam");
+});

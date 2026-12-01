@@ -17,4 +17,5 @@ if [ "$(docker inspect -f '{{.State.Running}}' panduno-dev-worker 2>/dev/null)" 
   trap 'docker start panduno-dev-worker >/dev/null' EXIT
 fi
 [ $# -gt 0 ] || set -- "test/**/*.test.ts"
-node --import tsx --test --test-force-exit --test-timeout=120000 "$@"
+# Um arquivo por vez: vários testes mexem nas mesmas linhas globais (configuração de IA, saldos do mês).
+node --import tsx --test --test-force-exit --test-concurrency=1 --test-timeout=120000 "$@"
