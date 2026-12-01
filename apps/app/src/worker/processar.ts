@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import * as C from "./centro";
 import { EXECUTORES, PASSOS, type Passo } from "./passos";
+import { descreverErro } from "@/lib/log";
 
 export const MAX_TENTATIVAS = 6;
 export const idDoWorker = `worker-${randomUUID().slice(0, 8)}`;
@@ -30,7 +31,8 @@ export async function processarJob(job: C.JobReservado, ganchos: Ganchos = {}): 
       await ganchos.depoisDoEfeito?.(nome);
       await C.concluirPasso(job.id, nome);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
+      // Vai para o banco e para o log do worker: só a descrição limpa do erro.
+      const msg = descreverErro(e);
       await C.falharPasso(job.id, nome, msg);
       if (job.tentativas >= MAX_TENTATIVAS) await C.falharJobDeVez(job.id, job.tenantId, `${nome}: ${msg}`);
       else await C.agendarNovaTentativa(job.id, `${nome}: ${msg}`, atraso(job.tentativas));

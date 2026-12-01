@@ -8,6 +8,7 @@ import { sincronizarSuporte } from "../src/worker/suporte";
 import { idDoWorker, processarProximo } from "../src/worker/processar";
 import { encerrarCentro } from "../src/worker/centro";
 import { prisma } from "../src/lib/db";
+import { registrarErro } from "../src/lib/log";
 
 const INTERVALO_MS = Number(process.env.WORKER_INTERVALO_MS ?? 3000);
 const INTERVALO_SUPORTE_MS = Number(process.env.SUPORTE_INTERVALO_MS ?? 15000);
@@ -36,7 +37,7 @@ async function main() {
       for (const r of await atualizarLojasDefasadas()) console.log(`[worker] ${r.tenantId}: schema ${r.ok ? `na versão ${r.para}` : `não migrou (${r.erro})`}`);
       for (const r of await materializarTodasAsLojas()) if (r.criadas || r.abertas || r.atrasadas) console.log(`[worker] ${r.tenantId}: ${r.criadas} prevista(s), ${r.abertas} aberta(s), ${r.atrasadas} atrasada(s)`);
     } catch (e) {
-      console.error("[worker] erro no ciclo:", e instanceof Error ? e.message : e);
+      registrarErro("[worker] erro no ciclo:", e);
     }
     await dorme(INTERVALO_MS);
   }

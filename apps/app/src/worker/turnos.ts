@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { materializarLoja, type ResultadoMaterializacao } from "@/lib/loja/materializar";
 import { bancoDaLoja } from "@/lib/tenant/pool";
+import { registrarErro } from "@/lib/log";
 
 // Percorre as lojas prontas e materializa o turno de cada uma. Não precisa do Center: lê o registro de lojas do produto.
 // Uma loja com problema não impede as outras (e o erro vai para o log do worker).
@@ -17,7 +18,7 @@ export async function materializarTodasAsLojas(opcoes: { forcar?: boolean; agora
     try {
       saida.push({ tenantId, ...(await materializarLoja(await bancoDaLoja(tenantId), opcoes.agora)) });
     } catch (e) {
-      console.error(`[worker] turno da loja ${tenantId} não materializou:`, e instanceof Error ? e.message : e);
+      registrarErro(`[worker] turno da loja ${tenantId} não materializou:`, e);
     }
   }
   return saida;

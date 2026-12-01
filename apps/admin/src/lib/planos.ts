@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { prisma } from "@/lib/db";
 import { getStripe, StripeNaoConfigurada } from "@/lib/stripe";
+import { registrarErro } from "@/lib/log";
 
 export function recursosDoPlano(json: unknown): string[] {
   return Array.isArray(json) ? json.filter((x): x is string => typeof x === "string") : [];
@@ -91,7 +92,7 @@ export async function sincronizarPlano(planId: string): Promise<ResultadoSync> {
     }
     return { ok: true };
   } catch (e) {
-    console.error("[stripe] falha ao sincronizar plano", planId, e);
+    registrarErro(`[stripe] falha ao sincronizar plano ${planId}:`, e);
     return { ok: false, erro: e instanceof Error ? e.message : "Erro ao falar com a Stripe." };
   }
 }

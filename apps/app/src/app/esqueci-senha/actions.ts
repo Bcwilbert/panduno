@@ -6,6 +6,7 @@ import { auth } from "@/lib/auth";
 import type { Estado } from "@/lib/acao";
 import { normalizarEmail } from "@/lib/convites";
 import { limitar } from "@/lib/ratelimit";
+import { registrarErro } from "@/lib/log";
 
 const emailSchema = z.string().email();
 
@@ -25,7 +26,7 @@ export async function pedirRedefinicao(_: Estado, form: FormData): Promise<Estad
     try {
       await auth.api.requestPasswordReset({ body: { email, redirectTo: "/redefinir-senha" }, headers: h });
     } catch (e) {
-      console.error("[auth] pedido de redefinição falhou:", e instanceof Error ? e.message : e);
+      registrarErro("[auth] pedido de redefinição falhou:", e);
     }
   }
   return { ok: true, aviso: MENSAGEM_ENVIADO };

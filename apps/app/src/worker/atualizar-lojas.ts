@@ -3,6 +3,7 @@ import { listarMigracoes, migrarBanco, versaoAtual } from "@/lib/tenant/migrar";
 import { comProvisionador } from "./admin-pg";
 import * as C from "./centro";
 import { aplicarPrivilegios } from "./passos";
+import { descreverErro } from "@/lib/log";
 
 // Lojas abertas antes de uma migração nova não passam de novo pelo provisionamento. Este passo, a cada ciclo do worker,
 // leva TODA loja registrada até a versão atual do schema: migra sob o lock do banco da loja e reaplica os privilégios
@@ -27,7 +28,7 @@ export async function atualizarLojasDefasadas(opcoes: { apenasLoja?: string; tem
       if (opcoes.temCentro !== false) await C.gravarVersaoSchema(l.tenantId, alvo);
       saida.push({ tenantId: l.tenantId, de: l.schemaVersion, para: alvo, ok: true });
     } catch (e) {
-      saida.push({ tenantId: l.tenantId, de: l.schemaVersion, para: alvo, ok: false, erro: e instanceof Error ? e.message : String(e) });
+      saida.push({ tenantId: l.tenantId, de: l.schemaVersion, para: alvo, ok: false, erro: descreverErro(e) });
     }
   }
   return saida;
