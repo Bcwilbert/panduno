@@ -483,3 +483,41 @@ model SupportAttachment {
 
   @@index([messageId])
 }
+
+// Inteligência artificial (onboarding-ia, ADR 0001). Uma linha só (id "principal"). Tabela própria, separada da
+// Setting (onde estão as chaves da Stripe): o worker vai ler só esta, sem decifrar nada. A chave da API fica cifrada
+// com IA_ENCRYPTION_KEY (AES-256-GCM com dados associados); chaveFim guarda só os 4 últimos caracteres, para a tela.
+// Fornecedor e modelo são chaves da lista fixa do código (src/lib/ia/catalogo.ts): não existe campo de endereço.
+// Tetos em centavos de dólar; nulo ou zero = nada gasta.
+model AiConfig {
+  id                       String    @id @default("principal")
+  ligada                   Boolean   @default(false)
+  fornecedor               String?
+  modelo                   String?
+  chaveCifrada             String?
+  chaveFim                 String?
+  tetoLevantamentoCentavos Int?
+  tetoMensalCentavos       Int?
+  // Lojas habilitadas: [{ "tenantId": "lj_...", "desde": "ISO" }]. No piloto, só lojas de cliente marcado como modelo.
+  lojas                    Json      @default("[]")
+  ultimoTesteEm            DateTime?
+  ultimoTesteResultado     String?
+  ultimoTestePor           String?
+  ultimoTesteFornecedor    String?
+  ultimoTesteModelo        String?
+  atualizadoEm             DateTime  @default(now()) @updatedAt
+}
+
+// Histórico das mudanças da configuração de IA: quem, quando, antes e depois. A chave nunca entra aqui:
+// a troca aparece como "substituída".
+model AiConfigMudanca {
+  id        String   @id @default(cuid())
+  criadoEm  DateTime @default(now())
+  autorId   String
+  autorNome String
+  campo     String
+  antes     String?
+  depois    String?
+
+  @@index([criadoEm])
+}

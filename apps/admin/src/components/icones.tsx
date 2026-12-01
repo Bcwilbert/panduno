@@ -110,3 +110,19 @@ export const IconeCopiar = (p: Props) => (
     <path d="M5 15V6a2 2 0 0 1 2-2h9" />
   </Svg>
 );
+export const IconeChave = (p: Props) => (
+  <Svg tamanho={18} espessura={2.2} {...p}>
+    <circle cx="8" cy="15" r="4" />
+    <path d="M10.8 12.2L20 3M16.5 6.5l3 3M14 9l2 2" />
+  </Svg>
+);
+export const IconePausa = (p: Props) => (
+  <Svg tamanho={18} espessura={2.6} {...p}>
+    <path d="M9 6v12M15 6v12" />
+  </Svg>
+);
+export const IconeGirando = (p: Props) => (
+  <Svg tamanho={20} espessura={2.4} {...p}>
+    <path d="M12 3a9 9 0 1 0 9 9" />
+  </Svg>
+);
