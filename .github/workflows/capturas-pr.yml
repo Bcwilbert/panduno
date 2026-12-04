@@ -1033,3 +1033,89 @@ jobs:
             [ -f "$TEMPO/logs/$f.log" ] || continue
             echo "::group::$f.log (últimas 80 linhas)"; tail -n 80 "$TEMPO/logs/$f.log"; echo "::endgroup::"
           done
+
+  # Ticket 03: os testes de integração que precisam de banco (testar.sh do app e os do Center), num job paralelo com o
+  # próprio Postgres. Não bloqueia as capturas: é outro job, com outro check.
+  integracao:
+    name: Integração com Postgres (app e Center)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.x"
+          package-manager-cache: false
+
+      - name: Gerar os segredos fictícios e subir o Postgres descartável
+        run: |
+          set -euo pipefail
+          r() { openssl rand -hex 24; }
+          b() { openssl rand -base64 32; }
+          declare -A S=([PG_SENHA]=$(r) [SENHA_CENTER]=$(r) [SENHA_IDENTITY]=$(r) [SENHA_PROV]=$(r) [SENHA_WORKER_CENTER]=$(r)
+            [BETTER_AUTH_SECRET]=$(b) [CONNECTION_ENCRYPTION_KEY]=$(b) [MEDIA_SIGNING_KEY]=$(b) [SETTINGS_ENCRYPTION_KEY]=$(b))
+          for k in "${!S[@]}"; do echo "::add-mask::${S[$k]}"; echo "$k=${S[$k]}" >> "$GITHUB_ENV"; done
+          docker run -d --name pg -p 127.0.0.1:5432:5432 \
+            -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD="${S[PG_SENHA]}" \
+            -e CENTER_DB_PASSWORD="${S[SENHA_CENTER]}" -e IDENTITY_DB_PASSWORD="${S[SENHA_IDENTITY]}" -e PROV_DB_PASSWORD="${S[SENHA_PROV]}" \
+            -v "$GITHUB_WORKSPACE/infra/dev/init:/docker-entrypoint-initdb.d:ro" postgres:16 >/dev/null
+          for _ in $(seq 60); do docker exec pg pg_isready -q -h 127.0.0.1 -U postgres -d postgres && exit 0; sleep 1; done
+          echo "::error::O Postgres não respondeu em 60 s."; exit 1
+
+      - name: Instalar dependências, migrar e aplicar o init de produção
+        run: |
+          set -euo pipefail
+          PG=127.0.0.1:5432
+          {
+            echo "IDENTITY_DATABASE_URL=postgresql://panduno_identity:$SENHA_IDENTITY@$PG/panduno_identity"
+            echo "CENTER_DATABASE_URL=postgresql://panduno_center:$SENHA_CENTER@$PG/panduno"
+            echo "ADMIN_DATABASE_URL=postgresql://panduno_prov:$SENHA_PROV@$PG/postgres"
+          } >> "$GITHUB_ENV"
+          (cd apps/admin && npm ci --no-audit --no-fund > /dev/null 2>&1) & center=$!
+          (cd apps/app && npm ci --no-audit --no-fund > /dev/null 2>&1) & app=$!
+          wait $center; wait $app
+          (cd apps/admin && DATABASE_URL="postgresql://panduno_center:$SENHA_CENTER@$PG/panduno" npx prisma migrate deploy > /dev/null)
+          docker exec -i -e SENHA_IDENTITY -e SENHA_PROV -e SENHA_WORKER_CENTER pg \
+            psql -q -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < infra/kvm/init-producao.sql
+          (cd apps/app && IDENTITY_DATABASE_URL="postgresql://panduno_identity:$SENHA_IDENTITY@$PG/panduno_identity" npx prisma migrate deploy > /dev/null)
+
+      - name: Testes de integração do app (os mesmos do testar.sh)
+        id: app
+        working-directory: apps/app
+        env:
+          TENANT_DB_HOST: 127.0.0.1
+          TENANT_DB_PORT: "5432"
+          APP_URL: http://localhost:3100
+          BETTER_AUTH_URL: http://localhost:3100
+          MEDIA_ROOT: ${{ runner.temp }}/media
+        run: |
+          set -o pipefail
+          node --import tsx --test --test-force-exit --test-concurrency=1 --test-timeout=120000 "test/**/*.test.ts" 2>&1 | tee "$RUNNER_TEMP/integracao-app.txt"
+
+      - name: Testes do Center com banco
+        id: center
+        if: ${{ !cancelled() }}
+        working-directory: apps/admin
+        run: |
+          set -o pipefail
+          DATABASE_URL="$CENTER_DATABASE_URL" IA_TESTE_BANCO=sim node --import tsx --test --test-concurrency=1 "src/lib/*.test.ts" 2>&1 | tee "$RUNNER_TEMP/integracao-center.txt"
+
+      - name: Resumo da integração
+        if: ${{ always() }}
+        run: |
+          conta() { grep -E "^# (tests|pass|fail|skipped) " "$1" 2>/dev/null | awk '{printf "%s %s · ", $2, $3}'; }
+          {
+            echo "## Integração com Postgres"
+            echo
+            echo "- App (test/**/*.test.ts): $(conta "$RUNNER_TEMP/integracao-app.txt")"
+            echo "- Center (src/lib/*.test.ts, com banco): $(conta "$RUNNER_TEMP/integracao-center.txt")"
+            echo
+            grep -h "^not ok" "$RUNNER_TEMP"/integracao-*.txt 2>/dev/null | sed 's/^/    /' || true
+          } | tee -a "$GITHUB_STEP_SUMMARY"
