@@ -1,4 +1,5 @@
 # Verificações leves em cada pull request: testes, lint e tipos do app da loja e testes e lint do Center.
+# Também constrói as imagens dos dois pelo Dockerfile, como o app.yml e o admin.yml, sem publicar.
 # Só lê o código. Não recebe segredo, não escreve no repositório, não publica imagem e não roda em push.
 # A suíte de integração (Postgres + Docker) fica fora: ela precisa de serviços próprios.
 name: verificacoes-pr
@@ -92,3 +93,47 @@ jobs:
             grep -E '^(# |ℹ )(tests|pass|fail|cancelled|skipped|todo) ' "$RUNNER_TEMP/testes.txt" || echo "sem resumo (veja o log da etapa Testes)"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Constrói a imagem como o app.yml (mesmo contexto, mesmo Dockerfile), para pegar no PR o que só falha no Docker:
+  # um arquivo fora do contexto apps/app, por exemplo. Sem login e sem push: nada vai para o registro.
+  imagem-app:
+    name: Imagem do app (apps/app)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - name: Construir a imagem (sem publicar)
+        uses: docker/build-push-action@v6
+        env:
+          # Sem o registro da construção como artefato; o resumo no job fica.
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
+        with:
+          context: apps/app
+          # push: false e sem load: o resultado fica no cache do buildx e some com o runner.
+          push: false
+          tags: panduno-app:pr
+          # Só lê o cache gravado pelo app.yml na main. Sem cache-to: um PR não grava cache que a main leia.
+          cache-from: type=gha
+
+  # O mesmo para o Center, com o contexto do admin.yml.
+  imagem-center:
+    name: Imagem do Center (apps/admin)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - name: Construir a imagem (sem publicar)
+        uses: docker/build-push-action@v6
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
+        with:
+          context: apps/admin
+          push: false
+          tags: panduno-admin:pr
+          cache-from: type=gha
