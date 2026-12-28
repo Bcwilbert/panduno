@@ -33,8 +33,8 @@
     <div class="abre__txt">
       <h1 class="hero__title">Seu prato dá lucro no balcão. E no iFood?</h1>
       <p class="hero__lead">O Kit Preço Certo mostra quanto cobrar em cada canal para pagar os ingredientes, as contas do mês e o seu lucro. Já vem com exemplos de hambúrguer, pizza e marmita.</p>
-      <a href="#oferta" class="btn btn--lg"><span class="btn__in">Quero o kit por R$&nbsp;37</span></a>
-      <p class="miudo">Pagamento único, no Pix ou no cartão. Planilha e guia em PDF.</p>
+      <a href="/?interesse=Kit%20Pre%C3%A7o%20Certo#cadastro" class="btn btn--lg"><span class="btn__in" data-venda="Quero o kit por R$&nbsp;37">Quero ser avisado</span></a>
+      <p class="miudo" data-venda="Pagamento único, no Pix ou no cartão. Planilha e guia em PDF.">As vendas abrem em breve, por R$&nbsp;37.</p>
     </div>
     <div class="abre__arte">
       <!-- No celular entra um recorte da mesma imagem, sem a coluna do balcão, para o texto continuar legível -->
@@ -70,7 +70,7 @@
       <div class="conta__fim">
         <p>No aplicativo entram a comissão, a taxa de pagamento e uma embalagem mais cara. Se o preço é igual ao do balcão, a diferença sai do seu bolso.</p>
         <p class="destaque">Com esses números, a planilha sugere cobrar <strong>R$&nbsp;32,90</strong> no iFood.</p>
-        <a href="#oferta" class="btn btn--lg"><span class="btn__in">Quero o kit por R$&nbsp;37</span></a>
+        <a href="/?interesse=Kit%20Pre%C3%A7o%20Certo#cadastro" class="btn btn--lg"><span class="btn__in" data-venda="Quero o kit por R$&nbsp;37">Quero ser avisado</span></a>
         <p class="miudo">Exemplo de uma lanchonete fictícia no Plano Entrega do iFood, com 23% de comissão e 3,2% de pagamento online, em dezembro de 2026. Os seus números vão dar outro resultado.</p>
       </div>
     </div>
@@ -183,10 +183,10 @@
         </ul>
         <!-- LINK DE PAGAMENTO DA STRIPE: cole o endereço completo, com https://, entre as aspas de data-checkout.
              Este é o único lugar. Exemplo: data-checkout="https://buy.stripe.com/..."
-             Vazio: o botão mostra "Vendas abrem em breve" e não é clicável.
-             Preenchido: o botão vira "Quero o kit por R$ 37" e abre o checkout. -->
-        <a class="btn btn--lg btn--block" role="link" aria-disabled="true" data-checkout=""><span class="btn__in">Vendas abrem em breve</span></a>
-        <p class="miudo">Pix ou cartão, pela Stripe. Se não servir para você, peça a devolução em até 7 dias depois da compra.</p>
+             Vazio: a página fica em lista de espera e os botões levam ao cadastro da página inicial.
+             Preenchido: os textos em data-venda entram no lugar e este botão abre o checkout. -->
+        <a href="/?interesse=Kit%20Pre%C3%A7o%20Certo#cadastro" class="btn btn--lg btn--block" data-checkout=""><span class="btn__in" data-venda="Quero o kit por R$&nbsp;37">Quero ser avisado</span></a>
+        <p class="miudo" data-venda="Pix ou cartão, pela Stripe. Se não servir para você, peça a devolução em até 7 dias depois da compra.">As vendas abrem em breve. Deixe seu WhatsApp e avisamos no dia.</p>
       </div>
     </div>
   </section>
@@ -225,7 +225,7 @@
         </details>
         <details class="qa">
           <summary>E se eu não gostar?<i aria-hidden="true"></i></summary>
-          <p>Escreva para [E-MAIL DE ATENDIMENTO] em até 7 dias depois da compra. Devolvemos o valor pago.</p>
+          <p>Escreva para <a href="mailto:contato@panduno.com.br">contato@panduno.com.br</a> em até 7 dias depois da compra. Devolvemos o valor pago.</p>
         </details>
       </div>
     </div>
@@ -235,7 +235,7 @@
     <div class="wrap">
       <h2 class="h2">Comece pelo prato que mais vende</h2>
       <p>Preencha os números dele e veja quanto sobra em cada canal.</p>
-      <a href="#oferta" class="btn btn--lg"><span class="btn__in">Quero o kit por R$&nbsp;37</span></a>
+      <a href="/?interesse=Kit%20Pre%C3%A7o%20Certo#cadastro" class="btn btn--lg"><span class="btn__in" data-venda="Quero o kit por R$&nbsp;37">Quero ser avisado</span></a>
     </div>
   </section>
 
@@ -243,7 +243,7 @@
 
 <footer class="pe">
   <div class="wrap pe__in">
-    <p>Panduno · [RAZÃO SOCIAL] · CNPJ [CNPJ] · [ENDEREÇO] · [E-MAIL DE ATENDIMENTO]</p>
+    <p>Panduno Soluções Tecnológicas · <a href="mailto:contato@panduno.com.br">contato@panduno.com.br</a></p>
     <nav class="pe__links" aria-label="Rodapé">
       <a href="/">Início</a>
       <a href="/preco-certo/" aria-current="page">Kit Preço Certo</a>
@@ -255,15 +255,14 @@
 </footer>
 
 <script>
-  // Botão da Oferta: só vira link quando data-checkout tem um endereço https
+  // Com um endereço https em data-checkout, a lista de espera vira venda
   (function () {
     var b = document.querySelector('[data-checkout]');
     var url = b.dataset.checkout.trim();
     if (!/^https:\/\//.test(url)) return;
+    document.querySelectorAll('[data-venda]').forEach(function (e) { e.textContent = e.dataset.venda; });
+    document.querySelectorAll('a[href*="interesse="]').forEach(function (a) { a.href = '#oferta'; });
     b.href = url;
-    b.removeAttribute('role');
-    b.removeAttribute('aria-disabled');
-    b.firstElementChild.textContent = 'Quero o kit por R$\u00a037';
   })();
 </script>
 </body>

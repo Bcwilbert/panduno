@@ -1,4 +1,4 @@
-/* Panduno · páginas de conteúdo (preco-certo, checklist, privacidade).
+/* Panduno · páginas de conteúdo (preco-certo, checklist, privacidade, links).
    Carregada depois de styles.css, de onde vêm cores, fontes, botões, campos e dúvidas.
    Desenho a partir do celular; o computador entra nos min-width. */
 
@@ -163,9 +163,6 @@
 .oferta__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .oferta__lista li { position: relative; padding-left: 32px; }
 .oferta__lista li::before { content: ""; position: absolute; left: 4px; top: 0.35em; width: 16px; height: 8px; border: solid var(--salvia-ink); border-width: 0 0 3px 3px; rotate: -45deg; }
-.btn[aria-disabled="true"] { background: var(--linha); color: var(--espresso); cursor: not-allowed; }
-.btn[aria-disabled="true"]::before { display: none; }
-.btn[aria-disabled="true"]:active { transform: none; }
 .fim .wrap { display: grid; justify-items: start; gap: 20px; }
 .fim p { margin: 0; font-size: 20px; }
 @media (min-width: 900px) {
@@ -206,6 +203,29 @@
 .texto table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.45; }
 .texto th, .texto td { padding: 12px 12px 12px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--linha); }
 .texto thead th { border-bottom: 2px solid var(--espresso); }
+
+/* ---------- Links (bio do Instagram) ---------- */
+.bio { max-width: 600px; display: grid; justify-items: start; gap: 24px; padding-block: 12px 56px; }
+.bio .hero__title { font-size: clamp(34px, 9vw, 48px); line-height: 1.05; }
+.bio .link-txt { padding-block: 9px; } /* área de toque */
+.bio__lista { list-style: none; width: 100%; margin: 0; padding: 0; display: grid; gap: 20px; }
+.bio__item {
+  display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 16px;
+  min-height: 108px; padding: 14px 16px;
+  border: 3px solid var(--espresso); border-radius: 22px;
+  background: #fff;
+  box-shadow: 5px 5px 0 var(--espresso);
+  text-decoration: none; line-height: 1.35;
+  transition: transform 160ms var(--ease-out);
+}
+.bio__item--mel { background: var(--mel); }
+.bio__item:focus-visible { border-radius: 22px; }
+.bio__item:active { transform: scale(0.98); }
+@media (hover: hover) and (pointer: fine) { .bio__item:hover { transform: translate(-2px, -2px); } }
+@media (prefers-reduced-motion: reduce) { .bio__item { transition: none; } }
+.bio__item img { width: 64px; height: 76px; object-fit: cover; object-position: top; border-radius: 8px; }
+.bio__item img[src$=".svg"] { object-fit: contain; object-position: center; }
+.bio__item strong { display: block; margin-bottom: 4px; font-family: var(--f-display); font-weight: 600; font-size: 22px; line-height: 1.15; }
 
 /* ---------- Rodapé ---------- */
 .pe { border-top: 2px solid var(--linha); font-size: 15px; color: var(--cafe-claro); }
