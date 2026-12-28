@@ -14,8 +14,33 @@ export type AssinaturaSintetica = {
   start: number;
 };
 
-export function stripeSintetico(assinaturas: AssinaturaSintetica[]): StripeLeitura {
+// Compra avulsa (pagamento único), como a do Kit Preço Certo.
+export type SessaoSintetica = {
+  id: string;
+  productId: string;
+  pagamento: Stripe.Checkout.Session.PaymentStatus;
+  status?: Stripe.Checkout.Session.Status;
+  email: string;
+};
+
+export function stripeSintetico(assinaturas: AssinaturaSintetica[], sessoes: SessaoSintetica[] = []): StripeLeitura {
   return {
+    checkout: {
+      sessions: {
+        retrieve: async (id: string) => {
+          const s = sessoes.find((x) => x.id === id);
+          if (!s) throw Object.assign(new Error("resource_missing"), { code: "resource_missing" });
+          return {
+            id: s.id,
+            mode: "payment",
+            status: s.status ?? "complete",
+            payment_status: s.pagamento,
+            customer_details: { email: s.email },
+            line_items: { data: [{ price: { product: s.productId } }] },
+          };
+        },
+      },
+    } as unknown as Stripe["checkout"],
     subscriptions: {
       retrieve: async (id: string) => {
         const a = assinaturas.find((x) => x.id === id);
@@ -52,4 +77,12 @@ export function eventoAssinatura(
   id = idEvento(),
 ): Stripe.Event {
   return { id, type: tipo, data: { object: { id: a.id } } } as unknown as Stripe.Event;
+}
+
+export function eventoCompraAvulsa(
+  tipo: "checkout.session.completed" | "checkout.session.async_payment_succeeded",
+  s: SessaoSintetica,
+  id = idEvento(),
+): Stripe.Event {
+  return { id, type: tipo, data: { object: { id: s.id, mode: "payment", payment_status: s.pagamento } } } as unknown as Stripe.Event;
 }
