@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Lead } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { exigirAcesso } from "@/lib/sessao";
 import { filtroLeads, formatarData, formatarWhatsapp, STATUS_ABERTOS, STATUS_LEAD } from "@/lib/leads";
@@ -12,6 +13,28 @@ export const metadata = { title: "Leads" };
 const POR_PAGINA = 20;
 
 type Busca = { q?: string; status?: string; pagina?: string };
+
+type CodigosDoAnuncio = Pick<Lead, "utmSource" | "utmMedium" | "utmCampaign" | "utmContent">;
+
+// Na lista aparece a peça (ou o código mais específico que veio); os quatro códigos abrem no detalhe.
+function Origem({ lead: l }: { lead: CodigosDoAnuncio }) {
+  const resumo = l.utmContent ?? l.utmCampaign ?? l.utmSource ?? l.utmMedium;
+  if (!resumo) return "—";
+  const codigos = [["Peça", l.utmContent], ["Campanha", l.utmCampaign], ["Fonte", l.utmSource], ["Meio", l.utmMedium]];
+  return (
+    <details>
+      <summary className="cursor-pointer break-all font-semibold text-espresso">{resumo}</summary>
+      <dl className="mt-1.5 text-[13px]">
+        {codigos.map(([rotulo, valor]) => (
+          <div key={rotulo} className="flex gap-1.5">
+            <dt>{rotulo}:</dt>
+            <dd className="break-all">{valor ?? "—"}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
 
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<Busca> }) {
   await exigirAcesso("leads");
@@ -69,6 +92,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
               <th>Contato</th>
               <th>Restaurante</th>
               <th>Interesse</th>
+              <th>Anúncio</th>
               <th>Status</th>
               <th>Notas</th>
             </tr>
@@ -76,7 +100,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           <tbody>
             {leads.length === 0 && (
               <tr>
-                <td colSpan={6}>
+                <td colSpan={7}>
                   <VazioExplicado titulo={q || status ? "Nenhum lead com esse filtro" : "Ainda não chegou nenhum lead"}>
                     {q || status
                       ? "Tente outra busca ou limpe o filtro para ver todos."
@@ -99,6 +123,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                   </td>
                   <td>{l.restaurante}</td>
                   <td className="text-suave">{l.interesse ?? "—"}</td>
+                  <td className="text-suave"><Origem lead={l} /></td>
                   <td>
                     <StatusEDemo id={l.id} status={l.status} demoEm={l.demoEm ? paraInputLocal(l.demoEm) : ""} />
                     {aberto && parado >= 3 && (

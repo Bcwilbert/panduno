@@ -23,9 +23,9 @@ export async function GET(req: NextRequest) {
     orderBy: { createdAt: "desc" },
   });
   const linhas = [
-    ["Recebido em", "Nome", "WhatsApp", "Restaurante", "Interesse", "Origem", "Status", "Demonstração em", "Notas"].map(celula).join(";"),
+    ["Recebido em", "Nome", "WhatsApp", "Restaurante", "Interesse", "Origem", "Status", "Demonstração em", "Notas", "utm_source", "utm_medium", "utm_campaign", "utm_content"].map(celula).join(";"),
     ...leads.map((l) =>
-      [l.createdAt.toISOString(), l.nome, l.whatsapp, l.restaurante, l.interesse, l.origem, l.status, l.demoEm?.toISOString(), l.notas]
+      [l.createdAt.toISOString(), l.nome, l.whatsapp, l.restaurante, l.interesse, l.origem, l.status, l.demoEm?.toISOString(), l.notas, l.utmSource, l.utmMedium, l.utmCampaign, l.utmContent]
         .map(celula)
         .join(";"),
     ),
