@@ -642,6 +642,7 @@ button { font: inherit; color: inherit; }
   display: flex; flex-direction: column; gap: 16px;
   box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.6);
 }
+#cadastro { scroll-margin-top: calc(var(--nav-h) + 34px); } /* menu fixo, mais os 18px que o .reveal sobe ao aparecer */
 .form__title { font-family: var(--f-display); font-weight: 600; font-size: 30px; line-height: 1.1; margin-bottom: 4px; }
 .field { position: relative; }
 .field input {

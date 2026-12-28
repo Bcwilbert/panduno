@@ -15,8 +15,9 @@
   const say = (text) => { status.textContent = text; status.className = 'form__status' + (text ? ' is-err' : ''); };
 
   tel.addEventListener('input', () => {
-    // o preenchimento automático do celular costuma trazer o +55 na frente
-    const d = tel.value.replace(/^\s*\+55/, '').replace(/\D/g, '').slice(0, 11);
+    // o preenchimento automático traz o código do Brasil (+55, 0055 ou 55): fica só DDD + número.
+    // Com 10 ou 11 dígitos, o 55 do começo é o DDD e não sai.
+    const d = tel.value.replace(/^\s*\+55/, '').replace(/\D/g, '').replace(/^0+/, '').replace(/^55(?=\d{10})/, '').slice(0, 11);
     let out = d;
     if (d.length > 2) out = `(${d.slice(0, 2)}) ${d.slice(2)}`;
     if (d.length > 7) out = `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
@@ -27,7 +28,9 @@
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (f.classList.contains('is-busy')) return;
-    inputs.forEach((i) => marca(i, !i.value.trim() || (i === tel && tel.value.replace(/\D/g, '').length < 10)));
+    const digitos = tel.value.replace(/\D/g, '').length;
+    // a API recusa nome e restaurante com menos de 2 letras
+    inputs.forEach((i) => marca(i, i === tel ? digitos < 10 || digitos > 11 : i.value.trim().length < 2));
     const ruim = f.querySelector('.is-bad input');
     if (ruim) { ruim.focus(); return; }
 
