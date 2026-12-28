@@ -3,7 +3,7 @@
    Desenho a partir do celular; o computador entra nos min-width. */
 
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
-:where(a, summary, [tabindex="0"]):focus-visible { outline: 3px solid var(--terracota-ink); outline-offset: 3px; border-radius: 4px; }
+:where(a, summary, .pe__links button, [tabindex="0"]):focus-visible { outline: 3px solid var(--terracota-ink); outline-offset: 3px; border-radius: 4px; }
 .btn:focus-visible { outline-color: var(--terracota-ink); }
 .faixa--escura .btn:focus-visible { outline-color: var(--mel); }
 [hidden] { display: none !important; }
@@ -233,4 +233,4 @@
 .pe__in { padding-block: 32px calc(32px + env(safe-area-inset-bottom)); display: grid; gap: 16px; }
 .pe p { margin: 0; }
 .pe__links { display: flex; flex-wrap: wrap; gap: 4px 24px; }
-.pe__links a { padding-block: 8px; color: var(--espresso); font-weight: 600; text-underline-offset: 3px; }
+.pe__links a, .pe__links button { padding-block: 8px; color: var(--espresso); font-weight: 600; text-underline-offset: 3px; }

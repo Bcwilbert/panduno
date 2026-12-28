@@ -48,6 +48,7 @@
     f.classList.remove('is-busy');
     if (!ok) { say('Não foi possível enviar agora. Tente de novo em instantes.'); return; }
 
+    document.dispatchEvent(new CustomEvent('pnd:cadastro', { detail: f.elements.interesse.value })); // cookies.js
     f.hidden = true;
     pronto.hidden = false;
     pronto.querySelector('[data-baixar]').focus();

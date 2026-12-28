@@ -704,8 +704,24 @@ button { font: inherit; color: inherit; }
 .foot__peek { position: absolute; z-index: 0; left: 50%; bottom: 60%; width: clamp(90px, 14vw, 200px); height: auto; margin-left: calc(clamp(90px, 14vw, 200px) / -2); transform-origin: 50% 100%; }
 .foot__row { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; font-size: 15px; color: var(--cafe-claro); }
 .foot__links { display: flex; flex-wrap: wrap; gap: 4px 24px; }
-.foot__links a { padding-block: 8px; color: var(--espresso); font-weight: 600; text-underline-offset: 3px; }
-.foot__links a:focus-visible { outline: 3px solid var(--terracota-ink); outline-offset: 2px; border-radius: 4px; }
+.foot__links a, .foot__links button { padding-block: 8px; color: var(--espresso); font-weight: 600; text-underline-offset: 3px; }
+.foot__links :focus-visible { outline: 3px solid var(--terracota-ink); outline-offset: 2px; border-radius: 4px; }
+
+.pe__links button, .foot__links button { padding-inline: 0; border: 0; background: none; text-decoration: underline; cursor: pointer; }
+
+/* ---------- Aviso de cookies (cookies.js) ---------- */
+.cookies { padding: 12px var(--gutter); }
+.nav + .cookies { margin-top: var(--nav-h); }
+.cookies__in { max-width: 560px; margin-inline: auto; padding: 16px; border: 2px solid var(--espresso); border-radius: 18px; background: #fff; font-size: 15px; line-height: 1.45; }
+.cookies p { margin: 0 0 12px; }
+.cookies p a { font-weight: 700; text-underline-offset: 3px; }
+.cookies__acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cookies:focus { outline: none; }
+.cookies:focus .cookies__in, .cookies a:focus-visible, .cookies .btn:focus-visible { outline: 3px solid var(--espresso); outline-offset: 3px; }
+@media (min-width: 900px) { /* os formulários ficam à direita: no canto esquerdo o aviso não encosta neles */
+  .cookies { position: fixed; z-index: 60; left: 24px; bottom: 24px; width: 380px; padding: 0; }
+  .nav + .cookies { margin-top: 0; }
+}
 
 /* ---------- Grão ---------- */
 .grain {
