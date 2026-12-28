@@ -371,7 +371,9 @@
     $('[data-interest-clear]').addEventListener('click', () => setInterest(''));
 
     tel.addEventListener('input', () => {
-      const d = tel.value.replace(/\D/g, '').slice(0, 11);
+      // o preenchimento automático traz o código do Brasil (+55, 0055 ou 55): fica só DDD + número.
+      // Com 10 ou 11 dígitos, o 55 do começo é o DDD e não sai.
+      const d = tel.value.replace(/^\s*\+55/, '').replace(/\D/g, '').replace(/^0+/, '').replace(/^55(?=\d{10})/, '').slice(0, 11);
       let out = d;
       if (d.length > 2) out = `(${d.slice(0, 2)}) ${d.slice(2)}`;
       if (d.length > 7) out = `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
@@ -399,7 +401,8 @@
       $$('.field', f).forEach((fd) => {
         const inp = $('input', fd);
         const digits = inp.value.replace(/\D/g, '');
-        const bad = !inp.value.trim() || (inp === tel && (digits.length < 10 || digits.length > 11));
+        // a API recusa nome e restaurante com menos de 2 letras
+        const bad = inp === tel ? digits.length < 10 || digits.length > 11 : inp.value.trim().length < 2;
         fd.classList.toggle('is-bad', bad);
         inp.setAttribute('aria-invalid', bad ? 'true' : 'false');
         if (bad) {
