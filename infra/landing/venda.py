@@ -19,8 +19,8 @@ EMAIL = '<a href="mailto:contato@panduno.com.br">contato@panduno.com.br</a>'
 
 # O que este script escreve, para tirar antes de escrever de novo.
 VENDEDOR = re.compile(r'[ \t]*<p [^>]*data-vendedor>.*?</p>\n')
-# Botão da oferta com a linha pequena logo abaixo; e a primeira linha do rodapé.
-OFERTA = re.compile(r'(<a [^>]*data-checkout=")[^"]*("[^>]*>.*?</a>\n[ \t]*<p class="miudo" data-venda="[^"]*">[^<]*</p>\n)')
+# Botão da oferta, a garantia (se houver) e a linha pequena logo abaixo; e a primeira linha do rodapé.
+OFERTA = re.compile(r'(<a [^>]*data-checkout=")[^"]*("[^>]*>.*?</a>\n(?:[ \t]*<p data-so-venda hidden>.*?</p>\n)?[ \t]*<p class="miudo" data-venda="[^"]*">[^<]*</p>\n)')
 RODAPE = re.compile(r'(<footer class="pe">\n[ \t]*<div class="wrap pe__in">\n[ \t]*<p>Panduno Soluções Tecnológicas · .*?</p>\n)')
 
 

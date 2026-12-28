@@ -40,6 +40,9 @@ class Venda(unittest.TestCase):
         aberta = self.pagina.read_text(encoding='utf-8')
         self.assertEqual(aberta.count(f'data-checkout="{LINK}"'), 1)
         self.assertEqual(aberta.count(r'Vendido por Fulana &amp; Filha \1 de Tal, CPF 999.888.777-66. Rua Inventada, 10, Cidade, UF. <a'), 2)
+        # na oferta: botão, garantia, linha pequena e só então quem vende
+        ordem = [aberta.index(t) for t in (f'data-checkout="{LINK}"', 'Garantia de 7 dias.', 'pela Stripe.', 'Vendido por')]
+        self.assertEqual(ordem, sorted(ordem))
         self.assertEqual(self.pagina.stat().st_mode & 0o777, 0o640)
         self.assertEqual(self.roda('abrir', LINK), 0)
         self.assertEqual(self.pagina.read_text(encoding='utf-8'), aberta)

@@ -158,7 +158,8 @@
   background: #fff;
   box-shadow: 6px 6px 0 var(--espresso);
 }
-.oferta__preco { margin: 0; font-size: 18px; font-weight: 600; }
+.oferta > p { margin: 0; }
+.oferta__preco { font-size: 18px; font-weight: 600; }
 .oferta__preco strong { font-family: var(--f-display); font-weight: 600; font-size: 52px; line-height: 1; }
 .oferta__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .oferta__lista li { position: relative; padding-left: 32px; }
