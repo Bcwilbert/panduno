@@ -2,10 +2,11 @@ import type Stripe from "stripe";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { sincronizarAssinatura } from "@/lib/assinaturas";
+import { entregarKit } from "@/lib/kit";
 
 // O tratamento do evento mora aqui (e não na rota) para poder rodar com um payload sintético e um
 // "Stripe" de mentira nos testes e na demonstração, sem chamar a Stripe.
-export type StripeLeitura = Pick<Stripe, "subscriptions">;
+export type StripeLeitura = Pick<Stripe, "subscriptions" | "checkout">;
 
 const idDe = (v: string | { id: string } | null | undefined) => (typeof v === "string" ? v : (v?.id ?? null));
 
@@ -13,6 +14,7 @@ async function tratar(stripe: StripeLeitura, event: Stripe.Event) {
   switch (event.type) {
     case "checkout.session.completed": {
       const s = event.data.object;
+      if (s.mode === "payment") return entregarKit(stripe, s.id);
       if (s.mode !== "subscription") return;
       const customerId = idDe(s.customer);
       if (s.client_reference_id && customerId) {
@@ -28,6 +30,10 @@ async function tratar(stripe: StripeLeitura, event: Stripe.Event) {
       if (subId) await sincronizarAssinatura(stripe, subId);
       return;
     }
+    // Pagamento confirmado depois do fim do checkout. A assinatura não passa por aqui: segue pelos eventos dela.
+    case "checkout.session.async_payment_succeeded":
+      if (event.data.object.mode === "payment") await entregarKit(stripe, event.data.object.id);
+      return;
     case "customer.subscription.created":
     case "customer.subscription.updated":
     case "customer.subscription.deleted":

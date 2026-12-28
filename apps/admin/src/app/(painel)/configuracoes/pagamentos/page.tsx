@@ -59,7 +59,7 @@ export default async function PagamentosPage() {
             <code className="rounded bg-marfim px-1 text-espresso">{urlBase()}/api/stripe/webhook</code> com estes eventos:
           </p>
           <ul className="list-inside list-disc font-mono text-[13px] text-espresso">
-            {["checkout.session.completed", "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted", "invoice.paid", "invoice.payment_failed"].map((e) => (
+            {["checkout.session.completed", "checkout.session.async_payment_succeeded", "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted", "invoice.paid", "invoice.payment_failed"].map((e) => (
               <li key={e}>{e}</li>
             ))}
           </ul>
