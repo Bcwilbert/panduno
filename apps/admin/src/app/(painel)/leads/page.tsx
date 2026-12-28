@@ -23,12 +23,12 @@ function Origem({ lead: l }: { lead: CodigosDoAnuncio }) {
   const codigos = [["Peça", l.utmContent], ["Campanha", l.utmCampaign], ["Fonte", l.utmSource], ["Meio", l.utmMedium]];
   return (
     <details>
-      <summary className="cursor-pointer break-all font-semibold text-espresso">{resumo}</summary>
+      <summary className="cursor-pointer wrap-anywhere font-semibold text-espresso">{resumo}</summary>
       <dl className="mt-1.5 text-[13px]">
         {codigos.map(([rotulo, valor]) => (
           <div key={rotulo} className="flex gap-1.5">
             <dt>{rotulo}:</dt>
-            <dd className="break-all">{valor ?? "—"}</dd>
+            <dd className="wrap-anywhere">{valor ?? "—"}</dd>
           </div>
         ))}
       </dl>
