@@ -366,6 +366,8 @@
       chip.hidden = !name;
     };
     $$('[data-interest]').forEach((a) => a.addEventListener('click', () => setInterest(a.dataset.interest)));
+    // interesse pelo endereço: /?interesse=Nome#aviso (a API aceita até 120 caracteres)
+    setInterest((new URLSearchParams(location.search).get('interesse') || '').trim().slice(0, 120));
     $('[data-interest-clear]').addEventListener('click', () => setInterest(''));
 
     tel.addEventListener('input', () => {

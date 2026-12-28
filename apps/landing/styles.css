@@ -675,6 +675,8 @@ button { font: inherit; color: inherit; }
 .form__status.is-ok { color: var(--salvia-ink); }
 .form__status.is-err { color: var(--terracota-ink); }
 .form__interest { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 6px 6px 6px 14px; border-radius: 999px; background: var(--salvia-xl); font-size: 14px; color: #3C4B27; }
+.form__interest b { overflow-wrap: anywhere; }
+.form__interest button { flex: none; }
 .form__interest[hidden] { display: none; }
 .form__interest button { width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(60, 75, 39, 0.12); color: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
 .field__err { display: none; margin: 6px 2px 0; font-size: 14px; font-weight: 600; color: var(--terracota-ink); }
@@ -700,6 +702,9 @@ button { font: inherit; color: inherit; }
 }
 .foot__peek { position: absolute; z-index: 0; left: 50%; bottom: 60%; width: clamp(90px, 14vw, 200px); height: auto; margin-left: calc(clamp(90px, 14vw, 200px) / -2); transform-origin: 50% 100%; }
 .foot__row { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; font-size: 15px; color: var(--cafe-claro); }
+.foot__links { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.foot__links a { padding-block: 8px; color: var(--espresso); font-weight: 600; text-underline-offset: 3px; }
+.foot__links a:focus-visible { outline: 3px solid var(--terracota-ink); outline-offset: 2px; border-radius: 4px; }
 
 /* ---------- Grão ---------- */
 .grain {
