@@ -716,6 +716,7 @@ button { font: inherit; color: inherit; }
 .cookies p { margin: 0 0 12px; }
 .cookies p a { font-weight: 700; text-underline-offset: 3px; }
 .cookies__acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cookies .btn { height: 48px; }
 .cookies:focus { outline: none; }
 .cookies:focus .cookies__in, .cookies a:focus-visible, .cookies .btn:focus-visible { outline: 3px solid var(--espresso); outline-offset: 3px; }
 @media (min-width: 900px) { /* os formulários ficam à direita: no canto esquerdo o aviso não encosta neles */
