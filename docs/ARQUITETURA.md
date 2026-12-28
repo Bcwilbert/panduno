@@ -63,12 +63,15 @@ Gateway: Stripe, em reais, Checkout hospedado (redirect), assinatura em modo de 
 | Evento | O que faz |
 |---|---|
 | `checkout.session.completed` | Garante o vínculo cliente x customer, marca o lead como convertido e sincroniza a assinatura |
+| `checkout.session.completed` (pagamento único) e `checkout.session.async_payment_succeeded` | Se for o Kit Preço Certo e estiver pago, envia o link da entrega por e-mail |
 | `customer.subscription.created/updated/deleted` | Sincroniza a assinatura |
 | `invoice.paid`, `invoice.payment_failed` | Sincroniza a assinatura da fatura (renovação paga ou cobrança falha) |
 
 Em todo evento a central busca o estado atual da assinatura na Stripe em vez de confiar no corpo do evento, então eventos fora de ordem não fazem o status regredir. Idempotência: os ids dos eventos processados ficam em `StripeEvent`. Erro de processamento devolve 500 (a Stripe reenvia; os tratadores são idempotentes); assinatura inválida devolve 400.
 
 **Regra de acesso (`Client.acessoLiberado`).** É o que o app do cliente vai consultar. Fica `true` se o cliente tem alguma assinatura em `TRIALING`, `ACTIVE` ou `PAST_DUE`. Fica `false` em `CANCELED` (inclui `unpaid`, `incomplete_expired` e `paused` da Stripe) e `INCOMPLETE`. `PAST_DUE` mantém o acesso de propósito: é a janela em que a Stripe ainda tenta cobrar de novo (Smart Retries); cortar na primeira falha de cartão perde cliente bom. Quando as tentativas acabam, a Stripe cancela a assinatura (confira em Configurações de Billing > Recuperação de pagamentos que a ação final é cancelar) e o acesso cai sozinho.
+
+**Kit Preço Certo (pagamento único).** A compra nasce num Payment Link da Stripe, que redireciona para `/kit?session_id={CHECKOUT_SESSION_ID}`. A página e os downloads (`/api/kit/planilha`, `/api/kit/guia`) consultam a sessão na Stripe a cada acesso e só abrem se ela for do produto `KIT_STRIPE_PRODUCT_ID` e estiver `paid`. O webhook envia o mesmo link por e-mail, uma vez por compra (trava `kit_email:<sessão>` em `StripeEvent`); sem SMTP ou com envio recusado, devolve 500 e a Stripe reenvia. Os arquivos ficam em `/srv/panduno/data/kit`, volume só leitura: nunca no git nem na imagem, que são públicos. A central não guarda dados do comprador. Reembolso não fecha o link. Código: `src/lib/kit.ts`.
 
 **Customer Portal.** O botão "Abrir portal do cliente" (página do cliente, OWNER/ADMIN) cria uma sessão do portal e abre/copia o link. A configuração do portal é criada pela API na primeira vez (faturas, trocar cartão, cancelar no fim do período) e o id fica em `Setting`.
 
