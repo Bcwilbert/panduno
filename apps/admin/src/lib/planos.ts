@@ -48,15 +48,22 @@ export async function sincronizarPlano(planId: string): Promise<ResultadoSync> {
     const metadata = { planId: plano.id, slug: plano.slug };
 
     let productId = plano.stripeProductId;
+    if (productId) {
+      try {
+        await stripe.products.update(productId, { name: plano.nome, description: plano.descricao || "", active: plano.ativo, metadata });
+      } catch (e) {
+        // O código salvo é de outro ambiente (troca de teste para produção): cria de novo neste.
+        if ((e as { code?: string }).code !== "resource_missing") throw e;
+        productId = null;
+      }
+    }
     if (!productId) {
       const p = await stripe.products.create(
         { name: plano.nome, description: plano.descricao || undefined, active: plano.ativo, metadata },
-        { idempotencyKey: `produto-${plano.id}` },
+        { idempotencyKey: `produto-${plano.id}-${plano.stripeProductId ?? "novo"}` },
       );
       productId = p.id;
       await prisma.plan.update({ where: { id: plano.id }, data: { stripeProductId: productId } });
-    } else {
-      await stripe.products.update(productId, { name: plano.nome, description: plano.descricao || "", active: plano.ativo, metadata });
     }
 
     let precoAtual: Stripe.Price | null = null;
