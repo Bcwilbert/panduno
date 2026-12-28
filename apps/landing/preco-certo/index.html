@@ -31,10 +31,10 @@
 
   <section class="abre wrap">
     <div class="abre__txt">
-      <h1 class="hero__title">Seu prato dá lucro no balcão. E no iFood?</h1>
-      <p class="hero__lead">O Kit Preço Certo mostra quanto cobrar em cada canal para pagar os ingredientes, as contas do mês e o seu lucro. Já vem com exemplos de hambúrguer, pizza e marmita.</p>
+      <h1 class="hero__title">Descubra quanto cobrar de cada prato, no balcão e no iFood</h1>
+      <p class="hero__lead">Preencha as suas contas e o preço dos ingredientes. A planilha mostra o preço mínimo, o preço com o seu lucro e quais pratos estão no prejuízo. Já vem com hambúrguer, pizza e marmita prontos.</p>
       <a href="/?interesse=Kit%20Pre%C3%A7o%20Certo#cadastro" class="btn btn--lg"><span class="btn__in" data-venda="Quero o kit por R$&nbsp;37">Quero ser avisado</span></a>
-      <p class="miudo" data-venda="Pagamento único, no Pix ou no cartão. Planilha e guia em PDF.">As vendas abrem em breve, por R$&nbsp;37.</p>
+      <p class="miudo" data-venda="Pagamento único, no Pix ou no cartão. Planilha e guia para baixar assim que o pagamento é confirmado. Se não servir, você tem 7 dias para pedir o dinheiro de volta.">As vendas abrem em breve, por R$&nbsp;37.</p>
     </div>
     <div class="abre__arte">
       <!-- No celular entra um recorte da mesma imagem, sem a coluna do balcão, para o texto continuar legível -->
@@ -175,6 +175,7 @@
       <div class="oferta">
         <h2 class="h2">Kit Preço Certo</h2>
         <p class="oferta__preco"><strong>R$&nbsp;37</strong> pagamento único</p>
+        <p>No exemplo do X-Bacon, nove vendas no iFood somam R$&nbsp;40,05 de prejuízo. O kit custa R$&nbsp;37, uma vez só.</p>
         <ul class="oferta__lista">
           <li>Planilha para Excel e Google Planilhas</li>
           <li>Três pratos montados e 49 ingredientes</li>
@@ -183,9 +184,11 @@
         <!-- LINK DE PAGAMENTO DA STRIPE: cole o endereço completo, com https://, entre as aspas de data-checkout.
              Este é o único lugar. Exemplo: data-checkout="https://buy.stripe.com/..."
              Vazio: a página fica em lista de espera e os botões levam ao cadastro da página inicial.
-             Preenchido: os textos em data-venda entram no lugar e este botão abre o checkout. -->
+             Preenchido: os textos em data-venda entram no lugar, o que está em data-so-venda aparece,
+             e este botão e o último da página abrem o checkout. -->
         <a href="/?interesse=Kit%20Pre%C3%A7o%20Certo#cadastro" class="btn btn--lg btn--block" data-checkout=""><span class="btn__in" data-venda="Quero o kit por R$&nbsp;37">Quero ser avisado</span></a>
-        <p class="miudo" data-venda="Pix ou cartão, pela Stripe. Se não servir para você, peça a devolução em até 7 dias depois da compra.">As vendas abrem em breve. Deixe seu WhatsApp e avisamos no dia.</p>
+        <p data-so-venda hidden><strong>Garantia de 7 dias.</strong> Não serviu? Escreva para <a href="mailto:contato@panduno.com.br">contato@panduno.com.br</a> e devolvemos os R$&nbsp;37.</p>
+        <p class="miudo" data-venda="Pix ou cartão, pela Stripe.">As vendas abrem em breve. Deixe seu WhatsApp e avisamos no dia.</p>
       </div>
     </div>
   </section>
@@ -194,6 +197,18 @@
     <div class="wrap faq__grid">
       <h2 class="h2">Dúvidas</h2>
       <div class="faq__list">
+        <details class="qa">
+          <summary>Tem planilha grátis na internet. Por que pagar?<i aria-hidden="true"></i></summary>
+          <p>As grátis ajudam a começar. Nesta, a conta do balcão e a do iFood saem lado a lado, com comissão, embalagem, perda da cozinha e contas do mês. Três pratos já vêm prontos, para você conferir a conta antes de montar o seu.</p>
+        </details>
+        <details class="qa">
+          <summary>Posso cobrar mais caro no iFood?<i aria-hidden="true"></i></summary>
+          <p>Em geral, sim. O iFood informa que o preço dos itens é definido pelo restaurante. Antes de mudar, confira o seu contrato, porque promoções podem ter regras próprias.</p>
+        </details>
+        <details class="qa">
+          <summary>Dá trabalho preencher?<i aria-hidden="true"></i></summary>
+          <p>A primeira aba tem 22 campos: contas, compras, lucro e taxas. Depois, cada prato pede os ingredientes, as quantidades e o preço de hoje. Se faltar um número, comece com uma estimativa.</p>
+        </details>
         <details class="qa">
           <summary>Preciso ter Excel?<i aria-hidden="true"></i></summary>
           <p>Não. A planilha também abre no Google Planilhas, que é grátis. Para preencher, o computador é mais confortável que o celular.</p>
@@ -261,7 +276,8 @@
     if (!/^https:\/\//.test(url)) return;
     document.querySelectorAll('[data-venda]').forEach(function (e) { e.textContent = e.dataset.venda; });
     document.querySelectorAll('a[href*="interesse="]').forEach(function (a) { a.href = '#oferta'; });
-    b.href = url;
+    document.querySelector('[data-so-venda]').hidden = false;
+    b.href = document.querySelector('.fim .btn').href = url;
   })();
 </script>
 </body>
