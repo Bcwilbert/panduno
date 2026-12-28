@@ -40,10 +40,14 @@ async function lerCompra(stripe: StripeCheckout, sessaoId: string): Promise<Stri
   return doKit ? s : null;
 }
 
+// Regra única de liberação (página, downloads e e-mail): checkout concluído e nada a pagar. Cupom de 100% chega como
+// "no_payment_required", valor que uma sessão ainda aberta também pode ter; por isso o status precisa ser "complete".
+const liberada = (s: Stripe.Checkout.Session) => s.status === "complete" && s.payment_status !== "unpaid";
+
 export async function estadoDaCompra(stripe: StripeCheckout, sessaoId: string): Promise<EstadoKit> {
   const s = await lerCompra(stripe, sessaoId);
   if (!s || s.status === "expired") return "nao_encontrada";
-  return s.payment_status === "paid" ? "paga" : "aguardando";
+  return liberada(s) ? "paga" : "aguardando";
 }
 
 // Porta única da página e dos downloads. O limite por IP segura quem tenta adivinhar endereços sem gastar a cota da
@@ -63,14 +67,14 @@ export function lerArquivoKit(qual: ArquivoKit): Promise<Buffer> {
   return readFile(path.join(/* turbopackIgnore: true */ process.env.KIT_DIR || "/data/kit", ARQUIVOS_KIT[qual].arquivo));
 }
 
-// Chamada pelo webhook: manda o link por e-mail uma única vez por compra paga.
+// Chamada pelo webhook: manda o link por e-mail uma única vez por compra liberada.
 // A linha em StripeEvent é a trava, gravada na mesma transação do envio: um aviso simultâneo espera o primeiro terminar e
 // desiste; se o envio falha, a trava é desfeita, o webhook devolve 500 e a Stripe avisa de novo.
 export async function entregarKit(stripe: StripeCheckout, sessaoId: string): Promise<void> {
   const s = await lerCompra(stripe, sessaoId);
-  if (!s || s.payment_status !== "paid") return;
+  if (!s || !liberada(s)) return;
   const para = s.customer_details?.email;
-  if (!para) throw new Error("compra do kit paga, mas sem e-mail do comprador");
+  if (!para) throw new Error("compra do kit liberada, mas sem e-mail do comprador");
   await prisma.$transaction(
     async (tx) => {
       const { count } = await tx.stripeEvent.createMany({ data: [{ id: `kit_email:${s.id}`, tipo: "kit.email" }], skipDuplicates: true });

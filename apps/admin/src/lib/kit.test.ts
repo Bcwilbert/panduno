@@ -64,12 +64,19 @@ after(async () => {
   await prisma.$disconnect();
 });
 
-test("compra do kit paga abre; não paga espera; vencida não abre", async () => {
-  const [paga, pendente, semCobranca, vencida] = [compra(), compra({ pagamento: "unpaid" }), compra({ pagamento: "no_payment_required" }), compra({ pagamento: "unpaid", status: "expired" })];
-  const stripe = stripeSintetico([], [paga, pendente, semCobranca, vencida]);
+test("compra do kit paga ou com cupom de 100% abre; não paga ou ainda aberta espera; vencida não abre", async () => {
+  const [paga, pendente, cupom, cupomAberta, vencida] = [
+    compra(),
+    compra({ pagamento: "unpaid" }),
+    compra({ pagamento: "no_payment_required" }),
+    compra({ pagamento: "no_payment_required", status: "open" }),
+    compra({ pagamento: "unpaid", status: "expired" }),
+  ];
+  const stripe = stripeSintetico([], [paga, pendente, cupom, cupomAberta, vencida]);
   assert.equal(await estadoDaCompra(stripe, paga.id), "paga");
   assert.equal(await estadoDaCompra(stripe, pendente.id), "aguardando");
-  assert.equal(await estadoDaCompra(stripe, semCobranca.id), "aguardando");
+  assert.equal(await estadoDaCompra(stripe, cupom.id), "paga");
+  assert.equal(await estadoDaCompra(stripe, cupomAberta.id), "aguardando");
   assert.equal(await estadoDaCompra(stripe, vencida.id), "nao_encontrada");
 });
 
@@ -117,6 +124,17 @@ test("Pix que confirma depois: nada no primeiro aviso, um e-mail na confirmaçã
   assert.equal(mensagens.length, 0);
   s.pagamento = "paid";
   await processarEventoStripe(stripe, eventoCompraAvulsa("checkout.session.async_payment_succeeded", s));
+  assert.equal(mensagens.length, 1);
+});
+
+test("cupom de 100%: e-mail sai com a compra concluída, não com a sessão ainda aberta", opt, async () => {
+  mensagens.length = 0;
+  const s = compra({ pagamento: "no_payment_required", status: "open" });
+  const stripe = stripeSintetico([], [s]);
+  await processarEventoStripe(stripe, eventoCompraAvulsa("checkout.session.completed", s));
+  assert.equal(mensagens.length, 0);
+  s.status = "complete";
+  await processarEventoStripe(stripe, eventoCompraAvulsa("checkout.session.completed", s));
   assert.equal(mensagens.length, 1);
 });
 
