@@ -38,11 +38,15 @@ export function enviarConvite(input: { para: string; nome: string; link: string 
   });
 }
 
+// O iPhone abre a planilha baixada só para leitura. Vai na página /kit e no e-mail.
+export const DICA_PLANILHA_CELULAR =
+  "Vai preencher no celular? No iPhone, abra a planilha, toque em Compartilhar e escolha Planilhas Google, Excel ou Numbers. No Android, abra com o Planilhas Google. Se o aplicativo não aparecer, instale antes; os três são grátis. No computador é mais confortável.";
+
 export function enviarLinkKit(input: { para: string; link: string }): Promise<ResultadoEmail> {
   return enviar("link do kit", {
     to: input.para,
     subject: "Seu Kit Preço Certo está pronto para baixar",
-    text: `Pagamento confirmado. Obrigado pela compra!\n\nBaixe a planilha e o guia nesta página:\n\n${input.link}\n\nGuarde este e-mail: o link é só seu e serve para baixar de novo quando precisar.\n\nPrecisa de ajuda? Escreva para contato@panduno.com.br.\n`,
-    html: `<p>Pagamento confirmado. Obrigado pela compra!</p><p>Baixe a planilha e o guia nesta página:</p><p><a href="${esc(input.link)}">Baixar o Kit Preço Certo</a></p><p>Se o link não abrir, copie este endereço:<br>${esc(input.link)}</p><p>Guarde este e-mail: o link é só seu e serve para baixar de novo quando precisar.</p><p>Precisa de ajuda? Escreva para contato@panduno.com.br.</p>`,
+    text: `Pagamento confirmado. Obrigado pela compra!\n\nBaixe a planilha e o guia nesta página:\n\n${input.link}\n\n${DICA_PLANILHA_CELULAR}\n\nGuarde este e-mail: o link é só seu e serve para baixar de novo quando precisar.\n\nPrecisa de ajuda? Escreva para contato@panduno.com.br.\n`,
+    html: `<p>Pagamento confirmado. Obrigado pela compra!</p><p>Baixe a planilha e o guia nesta página:</p><p><a href="${esc(input.link)}">Baixar o Kit Preço Certo</a></p><p>Se o link não abrir, copie este endereço:<br>${esc(input.link)}</p><p>${esc(DICA_PLANILHA_CELULAR)}</p><p>Guarde este e-mail: o link é só seu e serve para baixar de novo quando precisar.</p><p>Precisa de ajuda? Escreva para contato@panduno.com.br.</p>`,
   });
 }

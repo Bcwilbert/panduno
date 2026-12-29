@@ -6,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import { createServer, type Server } from "node:net";
 import type { AddressInfo } from "node:net";
 import { prisma } from "@/lib/db";
+import { DICA_PLANILHA_CELULAR } from "@/lib/email";
 import { estadoDaCompra, linkKit } from "@/lib/kit";
 import { processarEventoStripe } from "@/lib/webhook-stripe";
 import { eventoCompraAvulsa, stripeSintetico, type SessaoSintetica } from "@/lib/stripe-sintetico";
@@ -20,6 +21,9 @@ const compra = (dados: Partial<SessaoSintetica> = {}): SessaoSintetica => ({
   email: "comprador@exemplo.test",
   ...dados,
 });
+
+// Desfaz o quoted-printable do e-mail.
+const decodificar = (s: string) => Buffer.from(s.replace(/=\r\n/g, "").replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))), "latin1").toString("utf8");
 
 const mensagens: string[] = [];
 let recusar = false;
@@ -111,8 +115,11 @@ test("avisos repetidos e simultâneos da mesma compra enviam um e-mail só, com 
   await Promise.all([processarEventoStripe(stripe, evento), processarEventoStripe(stripe, evento), processarEventoStripe(stripe, eventoCompraAvulsa("checkout.session.async_payment_succeeded", s))]);
   assert.deepEqual(await processarEventoStripe(stripe, evento), { repetido: true });
   assert.equal(mensagens.length, 1);
-  const semQuebras = mensagens[0].replace(/=\r\n/g, "").replace(/=3D/g, "=");
-  assert.ok(semQuebras.includes(linkKit(s.id)), "o e-mail leva o link da compra");
+  const [texto, html] = mensagens[0].split(/text\/html/).map(decodificar);
+  for (const parte of [texto, html]) {
+    assert.ok(parte.includes(linkKit(s.id)), "o e-mail leva o link da compra");
+    assert.ok(parte.includes(DICA_PLANILHA_CELULAR), "e ensina a preencher a planilha no celular");
+  }
   assert.match(mensagens[0], /To: comprador@exemplo\.test/);
 });
 
