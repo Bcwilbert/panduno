@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { DICA_PLANILHA_CELULAR } from "@/lib/email";
 import { consultarKit, type EstadoKit } from "@/lib/kit";
 
 export const dynamic = "force-dynamic";
@@ -77,6 +78,7 @@ export default async function KitPage({ searchParams }: { searchParams: Promise<
                   <div className="flex-1">
                     <h2 className="text-[28px] leading-tight">{i.titulo}</h2>
                     <p className="mt-2">{i.texto}</p>
+                    {i.arquivo === "planilha" && <p className="mt-4 text-base">{DICA_PLANILHA_CELULAR}</p>}
                   </div>
                   <a href={`/api/kit/${i.arquivo}?session_id=${encodeURIComponent(sessao)}`} className={botao}>{i.botao}</a>
                 </li>
