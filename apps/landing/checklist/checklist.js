@@ -7,11 +7,23 @@
   const pronto = document.querySelector('[data-pronto]');
   const tel = f.elements.whatsapp;
   const inputs = [...f.querySelectorAll('.field input')];
+  const pergunta = document.querySelector('[data-pergunta]');
+  const obrigado = document.querySelector('[data-obrigado]');
+  let dados = null; // o cadastro aceito, só na memória desta página
+
+  // quem já se cadastrou neste aparelho não vê a pergunta
+  try { pergunta.hidden = localStorage.getItem('pnd-cadastro') === 'sim'; } catch (err) { /* sem armazenamento: mostra */ }
 
   const marca = (inp, bad) => {
     inp.closest('.field').classList.toggle('is-bad', bad);
     inp.setAttribute('aria-invalid', String(bad));
   };
+  const manda = (corpo, opcoes) => fetch('https://panduno.center/api/leads', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(corpo),
+    ...opcoes,
+  });
   const say = (text) => { status.textContent = text; status.className = 'form__status' + (text ? ' is-err' : ''); };
 
   tel.addEventListener('input', () => {
@@ -36,15 +48,9 @@
 
     say('');
     f.classList.add('is-busy');
+    dados = Object.fromEntries(new FormData(f));
     let ok = false;
-    try {
-      const res = await fetch('https://panduno.center/api/leads', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.fromEntries(new FormData(f))),
-      });
-      ok = res.ok;
-    } catch (err) { /* sem rede: cai na mensagem de erro abaixo */ }
+    try { ok = (await manda(dados)).ok; } catch (err) { /* sem rede: cai na mensagem de erro abaixo */ }
     f.classList.remove('is-busy');
     if (!ok) { say('Não foi possível enviar agora. Tente de novo em instantes.'); return; }
 
@@ -53,5 +59,17 @@
     f.hidden = true;
     pronto.hidden = false;
     pronto.querySelector('[data-baixar]').focus();
+  });
+
+  // A resposta entra na central como outro cadastro da mesma pessoa. Não dispara pnd:cadastro:
+  // o anúncio contaria a pessoa duas vezes. Se o envio falhar, agradece do mesmo jeito.
+  pergunta.addEventListener('click', (e) => {
+    const botao = e.target.closest('[data-resposta]');
+    if (!botao || pergunta.hidden) return;
+    pergunta.hidden = true;
+    obrigado.hidden = false;
+    obrigado.focus({ preventScroll: true });
+    // keepalive: o envio termina mesmo se a pessoa sair da página
+    manda({ ...dados, interesse: botao.dataset.resposta }, { keepalive: true }).catch(() => {});
   });
 })();
