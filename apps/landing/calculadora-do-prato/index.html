@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quanto sobra do seu prato no iFood? | Panduno</title>
+<meta name="description" content="Digite os números de um prato. A calculadora mostra quanto sobra no balcão e no iFood. É grátis.">
+<meta name="theme-color" content="#FAF5EB">
+<link rel="canonical" href="https://panduno.com.br/calculadora-do-prato/">
+<meta property="og:title" content="Quanto sobra do seu prato no iFood? | Panduno">
+<meta property="og:description" content="Digite os números de um prato. A calculadora mostra quanto sobra no balcão e no iFood. É grátis.">
+<meta property="og:url" content="https://panduno.com.br/calculadora-do-prato/">
+<meta property="og:image" content="https://panduno.com.br/assets/panda-hero.webp">
+<link rel="icon" href="/assets/simbolo.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/paginas.css">
+<link rel="stylesheet" href="/ferramentas.css">
+</head>
+<body>
+
+<header class="topo wrap">
+  <a href="/" class="topo__logo"><img src="/assets/logo-horizontal.svg" alt="Panduno, página inicial" width="200" height="63"></a>
+  <nav class="topo__links" aria-label="Principal">
+    <a href="/preco-certo/" class="link-u">Kit Preço Certo</a>
+    <a href="/checklist/" class="link-u">Checklist grátis</a>
+  </nav>
+</header>
+
+<main class="wrap">
+<div class="ferramenta">
+<h1 class="hero__title">Quanto sobra do seu prato no iFood?</h1>
+<p class="hero__lead">Digite os números de um prato. A calculadora mostra quanto sobra no balcão e no iFood. É grátis.</p>
+
+<section class="cartao exemplo" aria-label="Exemplo">
+<h2>X-Bacon de R$&nbsp;22,90</h2>
+<p>Mesmo preço nos dois. Veja o que sobra:</p>
+<div class="placar"><div><span>Balcão</span><strong>R$ 12,24</strong></div><div class="menor"><span>iFood</span><strong>R$ 5,31</strong></div></div>
+<p class="dica">Exemplo de uma lanchonete fictícia, no Plano Entrega do iFood.</p>
+</section>
+
+<!-- Só os campos com name são enviados: nome, WhatsApp e interesse. O resto fica no aparelho, então não ponha name nele. -->
+<form class="cartao" id="calculadora" method="post" data-form novalidate>
+<input type="hidden" name="interesse" value="Calculadora do Prato">
+<h2>Agora, o seu prato</h2>
+<label for="prato">Nome do prato</label><input id="prato" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: X-Bacon">
+<div class="par">
+<div><label for="balcao">Preço no balcão</label><div class="dinheiro"><input id="balcao" data-n aria-describedby="erro-preco" inputmode="decimal" autocomplete="off" placeholder="22,90"></div></div>
+<div><label for="app">Preço no iFood</label><div class="dinheiro"><input id="app" data-n aria-describedby="erro-preco" inputmode="decimal" autocomplete="off" placeholder="22,90"></div></div>
+</div>
+<p class="erro" id="erro-preco" role="alert" hidden></p>
+<p class="dica">Se o preço é o mesmo, preencha só o do balcão.</p>
+<label for="plano">Onde você vende</label>
+<select id="plano"><option value="23">iFood, Plano Entrega (23%)</option><option value="12">iFood, Plano Básico (12%)</option><option value="">Outro aplicativo</option></select>
+<div id="outro" hidden><label for="comissao">Comissão do aplicativo, em %</label><input id="comissao" data-n inputmode="decimal" autocomplete="off" placeholder="Ex.: 15" aria-describedby="erro-comissao"><p class="erro" id="erro-comissao" role="alert" hidden></p></div>
+<label for="ingredientes">Ingredientes de uma porção</label><div class="dinheiro"><input id="ingredientes" data-n inputmode="decimal" autocomplete="off" placeholder="8,45"></div>
+<p class="dica">Só a comida, sem a embalagem. Não sabe o custo? Deixe vazio.</p>
+<div class="par">
+<div><label for="embBalcao">Embalagem no balcão</label><div class="dinheiro"><input id="embBalcao" data-n inputmode="decimal" autocomplete="off" placeholder="0,30"></div></div>
+<div><label for="embApp">Embalagem no iFood</label><div class="dinheiro"><input id="embApp" data-n inputmode="decimal" autocomplete="off" placeholder="1,80"></div></div>
+</div>
+<p class="dica">Você paga a entrega? Some o valor à embalagem.</p>
+<details class="taxas"><summary>Conferir as outras taxas</summary>
+<p class="dica">Já vêm com valores comuns. Troque pelos seus, em porcentagem.</p>
+<label for="imposto">Imposto sobre a venda (MEI: deixe 0)</label><input id="imposto" data-n inputmode="decimal" autocomplete="off" value="4">
+<label for="cartao">Cartão e Pix no balcão, em média</label><input id="cartao" data-n inputmode="decimal" autocomplete="off" value="2,5">
+<label for="pagamento">Pagamento online no aplicativo</label><input id="pagamento" data-n inputmode="decimal" autocomplete="off" value="3,2">
+<label for="cupons">Cupons pagos por você</label><input id="cupons" data-n inputmode="decimal" autocomplete="off" value="0">
+<label for="perda">Perda na cozinha</label><input id="perda" data-n inputmode="decimal" autocomplete="off" value="5">
+</details>
+<p class="erro" id="erro-numero" role="alert" hidden></p>
+<div class="contato" data-contato><h3>Para ver o resultado</h3>
+<label for="nome">Seu nome</label><input id="nome" name="nome" type="text" autocomplete="name" aria-describedby="erro-nome"><p class="erro" id="erro-nome" role="alert" hidden>Informe seu nome.</p>
+<label for="whatsapp">WhatsApp</label><input id="whatsapp" name="whatsapp" type="tel" autocomplete="tel" placeholder="(11) 99999-9999" aria-describedby="erro-whatsapp"><p class="erro" id="erro-whatsapp" role="alert" hidden>Informe um WhatsApp válido com DDD.</p></div>
+<div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off" aria-label="Não preencha"></div>
+<button class="btn btn--lg btn--block" type="submit"><span class="btn__in">Ver quanto sobra</span></button>
+<p class="aceite" data-contato>O resultado aparece aqui mesmo. Os números do prato ficam só no seu aparelho. Ao enviar, você também aceita receber novidades da Panduno pelo WhatsApp. Veja a <a href="/privacidade/">Política de Privacidade</a>.</p>
+</form>
+
+<div id="saida" hidden>
+<section class="cartao" id="resultado" tabindex="-1" aria-live="polite">
+<h2 id="titulo"></h2>
+<div class="placar" id="placar"></div>
+<p class="frase" id="frase"></p><p id="depois"></p>
+<table><thead><tr><th scope="col">A conta, em reais</th></tr></thead><tbody></tbody></table>
+<p class="dica" id="usado"></p>
+<button class="btn btn--linha btn--block" type="button" id="outra"><span class="btn__in">Calcular outro prato</span></button>
+</section>
+<section class="chamada"><h2 id="kit-titulo"></h2><p id="kit-texto"></p><a class="btn btn--lg btn--block" href="/preco-certo/"><span class="btn__in">Ver o Kit Preço Certo</span></a><p class="preco">R$ 37, pagamento único.</p></section>
+</div>
+
+<section class="explica"><h2>Como a conta é feita</h2>
+<p>Preço, menos embalagem, menos ingredientes, menos imposto e taxas.</p>
+<ul><li>Os ingredientes sobem 5%, pelo que queima, cai ou vence.</li><li>No iFood entram a comissão do plano e 3,2% de pagamento online. São as taxas de dezembro de 2026. Confira as suas no Portal do Parceiro.</li><li>O imposto começa em 4%. Peça a sua alíquota ao contador.</li></ul>
+<p>A calculadora ajuda a decidir e não substitui o seu contador.</p></section>
+</div>
+</main>
+
+<footer class="pe">
+  <div class="wrap pe__in">
+    <p>Panduno Soluções Tecnológicas · <a href="mailto:contato@panduno.com.br">contato@panduno.com.br</a></p>
+    <nav class="pe__links" aria-label="Rodapé">
+      <a href="/">Início</a>
+      <a href="/preco-certo/">Kit Preço Certo</a>
+      <a href="/checklist/">Checklist grátis</a>
+      <a href="/privacidade/">Política de Privacidade</a>
+      <a href="https://www.instagram.com/panduno.app/">Instagram</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="/origem.js"></script>
+<script src="/cookies.js"></script>
+<script src="/contato.js"></script>
+<script src="/calculadora-do-prato/calculadora.js"></script>
+</body>
+</html>

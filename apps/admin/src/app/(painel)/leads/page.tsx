@@ -121,7 +121,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                       {formatarWhatsapp(l.whatsapp)}
                     </a>
                   </td>
-                  <td>{l.restaurante}</td>
+                  <td>{l.restaurante || "—"}</td>
                   <td className="text-suave">{l.interesse ?? "—"}</td>
                   <td className="text-suave"><Origem lead={l} /></td>
                   <td>

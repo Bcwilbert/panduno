@@ -12,6 +12,11 @@
   let escolha = null;
   try { escolha = localStorage.getItem(CHAVE); } catch (e) { /* navegador sem armazenamento: pergunta de novo na próxima página */ }
 
+  const kit = {
+    '/preco-certo/': { content_name: 'Kit Preço Certo', value: 37.00, currency: 'BRL' },
+    '/texto-certo/': { content_name: 'Kit Texto Certo', value: 27.00, currency: 'BRL' },
+  }[location.pathname.replace(/index\.html$/, '')];
+
   /* ---------- Meta: nada aqui roda antes do "Aceitar" ---------- */
   function ligar() {
     if (window.fbq) { window.fbq('consent', 'grant'); return; }
@@ -26,8 +31,7 @@
     fbq('set', 'autoConfig', false, PIXEL); // sem coleta automática de botões e campos; precisa vir antes do init
     fbq('init', PIXEL);
     fbq('track', 'PageView');
-    const kit = { '/preco-certo/': ['Kit Preço Certo', 37.00], '/texto-certo/': ['Kit Texto Certo', 27.00] }[location.pathname.replace(/index\.html$/, '')];
-    if (kit) fbq('track', 'ViewContent', { content_name: kit[0], value: kit[1], currency: 'BRL' });
+    if (kit) fbq('track', 'ViewContent', kit);
   }
   function desligar() {
     if (window.fbq) window.fbq('consent', 'revoke');
@@ -43,6 +47,10 @@
     if (escolha !== 'sim') return;
     const eventID = Date.now().toString(36) + Math.random().toString(36).slice(2);
     window.fbq('track', 'Lead', { content_name: e.detail || 'Aviso de lançamento' }, { eventID });
+  });
+  // clique em comprar. Em lista de espera nenhum link vai para a Stripe, então o evento não sai
+  document.addEventListener('click', (e) => {
+    if (escolha === 'sim' && kit && e.target.closest('a[href^="https://buy.stripe.com/"]')) window.fbq('track', 'InitiateCheckout', kit);
   });
 
   /* ---------- Aviso ---------- */
