@@ -13,6 +13,8 @@
 
   // quem já se cadastrou neste aparelho não vê a pergunta
   try { pergunta.hidden = localStorage.getItem('pnd-cadastro') === 'sim'; } catch (err) { /* sem armazenamento: mostra */ }
+  // ordem sorteada a cada visita: a primeira opção de uma lista costuma receber mais toques
+  pergunta.append(...[...pergunta.querySelectorAll('[data-resposta]')].map((b) => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map((x) => x[1]));
 
   const marca = (inp, bad) => {
     inp.closest('.field').classList.toggle('is-bad', bad);
