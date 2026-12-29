@@ -58,3 +58,9 @@ A central nova precisa estar no ar antes de o anúncio começar. A antiga aceita
 `calculadora-do-prato` e `resposta-certa` cadastram sem o nome do restaurante. **Publique a central antes das duas páginas**: a antiga recusa esse cadastro, e a pessoa vê o resultado sem que o contato chegue.
 
 As taxas do iFood da calculadora estão na página, em "Onde você vende", no campo de pagamento online, no exemplo e em "Como a conta é feita". Mudou a taxa? Mude ali e na planilha do kit no mesmo dia.
+
+## Ideias em teste
+
+As páginas de `ideias/` são iguais em tudo, menos no texto: mudou uma, mude as três. Elas ficam fora da busca (`noindex`) e nenhuma outra página leva a elas.
+
+O toque em "Quero ser avisado" pede o arquivo vazio `toque.txt` da mesma pasta, uma vez por visita. Para contar os toques, procure `/ideias/reajuste/toque.txt`, `/ideias/folgas/toque.txt` e `/ideias/promocao/toque.txt` no registro do nginx. Os cadastros chegam à central com o interesse "Ideia: " e o nome da ideia.
