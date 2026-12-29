@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { podeVer } from "@/lib/permissoes";
 import { ROTULO_ROLE } from "@/lib/permissoes";
 import { Menu, type ItemMenu } from "@/components/menu";
+import { MenuCelular } from "@/components/menu-celular";
 import { Sair } from "@/components/sair";
 import { Avatar } from "@/components/avatar";
 
@@ -25,10 +26,11 @@ export default async function PainelLayout({ children }: { children: React.React
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <aside className="shrink-0 bg-espresso text-marfim md:w-[240px]">
+      <aside className="relative shrink-0 bg-espresso text-marfim md:w-[240px]">
         <div className="flex flex-col gap-6 px-4 py-5 md:sticky md:top-0 md:h-screen">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo-horizontal-escuro.svg" alt="Panduno" className="h-[52px] self-start" />
+        <MenuCelular>
         <Menu itens={itens} leadsNovos={leadsNovos} chamadosNaoLidos={chamadosNaoLidos} />
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3 px-3.5">
@@ -40,6 +42,7 @@ export default async function PainelLayout({ children }: { children: React.React
           </div>
           <Sair />
         </div>
+        </MenuCelular>
         </div>
       </aside>
       <main className="flex min-w-0 flex-1 flex-col gap-6 px-5 py-8 md:px-10 md:pb-12">{children}</main>

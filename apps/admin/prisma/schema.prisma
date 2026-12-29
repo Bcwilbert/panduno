@@ -557,3 +557,18 @@ model AiConsumoDia {
   @@id([tenantId, dia, funcao])
   @@index([dia])
 }
+
+// Resumo dos produtos no Painel: o que a central não alcança (Meta e Instagram), gravado por scripts/gravar-resumo.ts.
+model ProdutoDia {
+  // `chave` do produto em src/lib/produtos.ts
+  produto       String
+  // "2026-12-29", no fuso de São Paulo
+  dia           String
+  // Já com o imposto da Meta.
+  gastoCentavos Int
+  // Publicados neste dia, não o acumulado.
+  conteudos     Int
+  atualizadoEm  DateTime @default(now())
+
+  @@id([produto, dia])
+}

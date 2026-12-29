@@ -18,6 +18,7 @@ export type Item = {
 export type ItemDaCompra = Item & { disponivel: boolean };
 
 export type Produto = {
+  chave: string; // nome fixo no resumo do Painel e em ProdutoDia: não muda depois de gravado
   env: string;
   nome: string;
   // "Seu Kit Preço Certo está pronto": o trecho em destaque é a marca.
@@ -59,6 +60,7 @@ async function itensDasFichas(): Promise<Item[]> {
 
 export const PRODUTOS: Produto[] = [
   {
+    chave: "kit-preco-certo",
     env: "KIT_STRIPE_PRODUCT_ID",
     nome: "Kit Preço Certo",
     posse: "Seu Kit",
@@ -72,6 +74,7 @@ export const PRODUTOS: Produto[] = [
     ],
   },
   {
+    chave: "fichas-de-montagem",
     env: "FICHAS_STRIPE_PRODUCT_ID",
     nome: "Fichas de montagem",
     posse: "Suas",
@@ -82,6 +85,7 @@ export const PRODUTOS: Produto[] = [
     itens: itensDasFichas,
   },
   {
+    chave: "kit-texto-certo",
     env: "TEXTO_STRIPE_PRODUCT_ID",
     nome: "Kit Texto Certo",
     posse: "Seu Kit",
@@ -94,6 +98,13 @@ export const PRODUTOS: Produto[] = [
       { id: "texto-pdf", arquivo: "texto-certo.pdf", baixarComo: "Kit Texto Certo.pdf", titulo: "Kit Texto Certo em PDF", texto: "Os mesmos comandos, para guardar ou imprimir.", botao: "Baixar o PDF" },
     ],
   },
+];
+
+// Os produtos grátis, só para o resumo do Painel. `interesse` é o texto que o formulário do site grava em Lead.
+export const GRATIS = [
+  { chave: "checklist", nome: "Checklist da cozinha", interesse: "Checklist grátis" },
+  { chave: "calculadora-do-prato", nome: "Calculadora do Prato", interesse: "Calculadora do Prato" },
+  { chave: "resposta-certa", nome: "Resposta Certa", interesse: "Resposta Certa" },
 ];
 
 // Os produtos ligados que estão entre os códigos pagos.
