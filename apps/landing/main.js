@@ -417,6 +417,7 @@
       try { sent = await send(Object.fromEntries(new FormData(f))); } catch (err) { sent = false; }
       f.classList.remove('is-busy');
       if (!sent) { say('Não foi possível registrar seu interesse agora. Tente novamente em instantes.', 'err'); return; }
+      document.dispatchEvent(new CustomEvent('pnd:cadastro', { detail: interestInput.value })); // cookies.js
       f.classList.add('is-sent');
       swap('Interesse registrado ✓');
       say('Interesse registrado. Você receberá novidades sobre o lançamento da Panduno pelo WhatsApp informado.', 'ok');
