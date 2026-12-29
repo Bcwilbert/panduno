@@ -20,7 +20,7 @@ services:
   admin:
     image: ghcr.io/bcwilbert/panduno-admin:latest
     env_file: /srv/panduno/env/admin.env
-    # Arquivos do Kit Preço Certo (planilha.xlsx e guia.pdf), só leitura. A pasta precisa existir no host ANTES do deploy,
+    # Arquivos dos produtos avulsos (nomes em apps/admin/.env.example), só leitura. A pasta precisa existir no host ANTES do deploy,
     # senão o serviço não sobe: mkdir -p /srv/panduno/data/kit. Os arquivos nunca vão para o git nem para a imagem (pública).
     volumes:
       - /srv/panduno/data/kit:/data/kit:ro

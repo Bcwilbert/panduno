@@ -26,9 +26,8 @@
     fbq('set', 'autoConfig', false, PIXEL); // sem coleta automática de botões e campos; precisa vir antes do init
     fbq('init', PIXEL);
     fbq('track', 'PageView');
-    if (location.pathname.startsWith('/preco-certo/')) {
-      fbq('track', 'ViewContent', { content_name: 'Kit Preço Certo', value: 37.00, currency: 'BRL' });
-    }
+    const kit = { '/preco-certo/': ['Kit Preço Certo', 37.00], '/texto-certo/': ['Kit Texto Certo', 27.00] }[location.pathname.replace(/index\.html$/, '')];
+    if (kit) fbq('track', 'ViewContent', { content_name: kit[0], value: kit[1], currency: 'BRL' });
   }
   function desligar() {
     if (window.fbq) window.fbq('consent', 'revoke');
