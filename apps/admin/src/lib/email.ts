@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { registrarErro } from "@/lib/log";
+import { nomesDe, tituloDe, type Produto } from "@/lib/produtos";
 
 export type ResultadoEmail = "enviado" | "falhou" | "nao_configurado";
 
@@ -42,11 +43,17 @@ export function enviarConvite(input: { para: string; nome: string; link: string 
 export const DICA_PLANILHA_CELULAR =
   "Vai preencher no celular? No iPhone, abra a planilha, toque em Compartilhar e escolha Planilhas Google, Excel ou Numbers. No Android, abra com o Planilhas Google. Se o aplicativo não aparecer, instale antes; os três são grátis. No computador é mais confortável.";
 
-export function enviarLinkKit(input: { para: string; link: string }): Promise<ResultadoEmail> {
+// Um e-mail por compra, com tudo o que foi pago nela.
+export function enviarLinkKit(input: { para: string; link: string; produtos: Produto[] }): Promise<ResultadoEmail> {
+  const { link, produtos } = input;
+  const nomes = nomesDe(produtos);
+  const instrucao = produtos.length === 1 ? produtos[0].noEmail : "Baixe tudo nesta página:";
+  // O Kit Texto Certo não tem planilha.
+  const dica = produtos.some((p) => p.env !== "TEXTO_STRIPE_PRODUCT_ID") ? DICA_PLANILHA_CELULAR : "";
   return enviar("link do kit", {
     to: input.para,
-    subject: "Seu Kit Preço Certo está pronto para baixar",
-    text: `Pagamento confirmado. Obrigado pela compra!\n\nBaixe a planilha e o guia nesta página:\n\n${input.link}\n\n${DICA_PLANILHA_CELULAR}\n\nGuarde este e-mail: o link é só seu e serve para baixar de novo quando precisar.\n\nPrecisa de ajuda? Escreva para contato@panduno.com.br.\n`,
-    html: `<p>Pagamento confirmado. Obrigado pela compra!</p><p>Baixe a planilha e o guia nesta página:</p><p><a href="${esc(input.link)}">Baixar o Kit Preço Certo</a></p><p>Se o link não abrir, copie este endereço:<br>${esc(input.link)}</p><p>${esc(DICA_PLANILHA_CELULAR)}</p><p>Guarde este e-mail: o link é só seu e serve para baixar de novo quando precisar.</p><p>Precisa de ajuda? Escreva para contato@panduno.com.br.</p>`,
+    subject: `${tituloDe(produtos)} para ${produtos.length === 1 && !dica ? "usar" : "baixar"}`,
+    text: `Pagamento confirmado: ${nomes}. Obrigado pela compra!\n\n${instrucao}\n\n${link}\n\n${dica && `${dica}\n\n`}Guarde este e-mail: o link é só seu e serve para abrir de novo quando precisar.\n\nPrecisa de ajuda? Escreva para contato@panduno.com.br.\n`,
+    html: `<p>Pagamento confirmado: ${esc(nomes)}. Obrigado pela compra!</p><p>${esc(instrucao)}</p><p><a href="${esc(link)}">Abrir a minha compra</a></p><p>Se o link não abrir, copie este endereço:<br>${esc(link)}</p>${dica && `<p>${esc(dica)}</p>`}<p>Guarde este e-mail: o link é só seu e serve para abrir de novo quando precisar.</p><p>Precisa de ajuda? Escreva para contato@panduno.com.br.</p>`,
   });
 }

@@ -18,6 +18,7 @@ export type AssinaturaSintetica = {
 export type SessaoSintetica = {
   id: string;
   productId: string;
+  outros?: string[]; // demais produtos pagos na mesma compra
   pagamento: Stripe.Checkout.Session.PaymentStatus;
   status?: Stripe.Checkout.Session.Status;
   email: string;
@@ -36,7 +37,7 @@ export function stripeSintetico(assinaturas: AssinaturaSintetica[], sessoes: Ses
             status: s.status ?? "complete",
             payment_status: s.pagamento,
             customer_details: { email: s.email },
-            line_items: { data: [{ price: { product: s.productId } }] },
+            line_items: { data: [s.productId, ...(s.outros ?? [])].map((product) => ({ price: { product } })) },
           };
         },
       },

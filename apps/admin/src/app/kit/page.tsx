@@ -1,22 +1,19 @@
+import { Fragment } from "react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { DICA_PLANILHA_CELULAR } from "@/lib/email";
 import { consultarKit, type EstadoKit } from "@/lib/kit";
+import { compraNaPagina, ehPlanilha, PAGINA_TEXTO, partesDoTitulo, type ItemDaCompra } from "@/lib/produtos";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: { absolute: "Kit Preço Certo | Panduno" },
+  title: { absolute: "Sua compra | Panduno" },
   robots: { index: false, follow: false },
   // O endereço é a chave da compra: não vai para outros sites pelo cabeçalho Referer.
   referrer: "no-referrer",
 };
 
 const CONTATO = "contato@panduno.com.br";
-
-const ITENS = [
-  { arquivo: "planilha", titulo: "Planilha Preço Certo", texto: "Contas, ingredientes, pratos e resumo. Abre no Excel e no Google Planilhas.", botao: "Baixar a planilha" },
-  { arquivo: "guia", titulo: "Guia Preço Certo", texto: "O passo a passo em PDF, das contas do mês ao preço de cada prato.", botao: "Baixar o guia" },
-] as const;
 
 const AVISOS: Record<Exclude<EstadoKit, "paga">, { titulo: string; texto: string }> = {
   aguardando: {
@@ -39,7 +36,36 @@ const botao = `inline-flex min-h-[60px] w-full items-center justify-center round
 export default async function KitPage({ searchParams }: { searchParams: Promise<{ session_id?: string | string[] }> }) {
   const { session_id } = await searchParams;
   const sessao = typeof session_id === "string" ? session_id : "";
-  const estado = await consultarKit(sessao, await headers());
+  const { estado, produtos } = await consultarKit(sessao, await headers());
+  const compra = await compraNaPagina(produtos);
+  const titulo = estado === "paga" ? partesDoTitulo(produtos) : null;
+  // A orientação do celular vale para qualquer planilha: basta uma vez.
+  const primeiraPlanilha = compra.flatMap((p) => p.itens).find((i) => ehPlanilha(i) && i.disponivel);
+  const varios = compra.length > 1;
+  const cartoes = (itens: ItemDaCompra[]) => (
+    <ul className="grid gap-5 md:grid-cols-2">
+      {itens.map((i) => {
+        const Titulo = varios ? "h3" : "h2";
+        const endereco = new URLSearchParams({ ...(i.nome ? { nome: i.nome } : {}), session_id: sessao });
+        return (
+          <li key={i.arquivo} className="flex flex-col gap-6 rounded-[28px] border-2 border-borda bg-white p-6 md:p-8">
+            <div className="flex-1">
+              <Titulo className="text-[28px] leading-tight">{i.titulo}</Titulo>
+              <p className="mt-2">{i.texto}</p>
+              {i === primeiraPlanilha && <p className="mt-4 text-base">{DICA_PLANILHA_CELULAR}</p>}
+            </div>
+            {i.disponivel ? (
+              <a href={`${i.id === "texto-pagina" ? PAGINA_TEXTO : `/api/kit/${i.id}`}?${endereco}`} className={botao}>{i.botao}</a>
+            ) : (
+              <p className="rounded-[14px] bg-marfim p-4 text-base">
+                Este arquivo não está disponível agora. Tente de novo mais tarde ou escreva para {CONTATO}: a sua compra está garantida.
+              </p>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
 
   return (
     <div className="flex min-h-screen flex-col text-lg leading-normal">
@@ -52,17 +78,22 @@ export default async function KitPage({ searchParams }: { searchParams: Promise<
       </header>
 
       <main className="mx-auto w-full max-w-[1240px] flex-1 px-5 pt-6 pb-16 md:px-10 lg:pt-10">
-        {estado === "paga" ? (
+        {titulo ? (
           <>
             <div className="grid items-center gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-10">
               <div className="flex flex-col items-start gap-6">
                 <span className="rounded-full bg-salvia-200 px-4 py-1.5 text-[15px] font-semibold text-salvia-escuro">Pagamento confirmado</span>
                 <h1 className="text-[clamp(42px,5.6vw,76px)] leading-none tracking-[-0.015em] text-balance">
-                  Seu Kit{" "}
-                  <span className="bg-[linear-gradient(to_top,transparent_8%,rgb(239_182_91/0.55)_8%,rgb(239_182_91/0.55)_38%,transparent_38%)]">Preço Certo</span> está pronto.
+                  {titulo.donos.map((d) => (
+                    <Fragment key={d.marca}>
+                      {d.antes}{" "}
+                      <span className="box-decoration-clone bg-[linear-gradient(to_top,transparent_8%,rgb(239_182_91/0.55)_8%,rgb(239_182_91/0.55)_38%,transparent_38%)]">{d.marca}</span>
+                    </Fragment>
+                  ))}{" "}
+                  {titulo.verbo}.
                 </h1>
                 <p className="max-w-[560px] text-xl leading-relaxed">
-                  Baixe os dois arquivos. Comece pelo guia: ele mostra como preencher a planilha, uma aba de cada vez.
+                  {varios ? "Os arquivos estão separados por produto. Baixe todos e guarde o link que enviamos por e-mail." : compra[0].orientacao}
                 </p>
               </div>
               <div className="relative mx-auto hidden aspect-square w-full max-w-[400px] lg:block" aria-hidden="true">
@@ -72,18 +103,17 @@ export default async function KitPage({ searchParams }: { searchParams: Promise<
               </div>
             </div>
 
-            <ul className="mt-10 grid gap-5 md:grid-cols-2 lg:mt-12">
-              {ITENS.map((i) => (
-                <li key={i.arquivo} className="flex flex-col gap-6 rounded-[28px] border-2 border-borda bg-white p-6 md:p-8">
-                  <div className="flex-1">
-                    <h2 className="text-[28px] leading-tight">{i.titulo}</h2>
-                    <p className="mt-2">{i.texto}</p>
-                    {i.arquivo === "planilha" && <p className="mt-4 text-base">{DICA_PLANILHA_CELULAR}</p>}
-                  </div>
-                  <a href={`/api/kit/${i.arquivo}?session_id=${encodeURIComponent(sessao)}`} className={botao}>{i.botao}</a>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-10 lg:mt-12">
+              {varios
+                ? compra.map((p) => (
+                    <section key={p.env} className="mb-12">
+                      <h2 className="text-[32px] leading-tight">{p.nome}</h2>
+                      <p className="mt-2 mb-5 max-w-[760px]">{p.orientacao}</p>
+                      {cartoes(p.itens)}
+                    </section>
+                  ))
+                : cartoes(compra[0].itens)}
+            </div>
 
             <section className="mt-5 rounded-[28px] bg-marfim p-6 md:p-8">
               <h2 className="text-[22px]">O arquivo não baixou?</h2>
@@ -95,8 +125,8 @@ export default async function KitPage({ searchParams }: { searchParams: Promise<
           </>
         ) : (
           <div className="mx-auto mt-6 flex max-w-[680px] flex-col items-start gap-5 rounded-[28px] border-2 border-borda bg-white p-6 md:p-10" role="status">
-            <h1 className="text-[clamp(32px,4.2vw,48px)] leading-[1.06] text-balance">{AVISOS[estado].titulo}</h1>
-            <p>{AVISOS[estado].texto}</p>
+            <h1 className="text-[clamp(32px,4.2vw,48px)] leading-[1.06] text-balance">{AVISOS[estado as keyof typeof AVISOS].titulo}</h1>
+            <p>{AVISOS[estado as keyof typeof AVISOS].texto}</p>
           </div>
         )}
       </main>

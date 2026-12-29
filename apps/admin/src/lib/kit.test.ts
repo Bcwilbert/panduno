@@ -1,4 +1,4 @@
-// Entrega do Kit Preço Certo com respostas simuladas da Stripe. Os testes do e-mail exigem DATABASE_URL (como lojas.test.ts)
+// Entrega dos produtos avulsos com respostas simuladas da Stripe. Os testes do e-mail exigem DATABASE_URL (como lojas.test.ts)
 // e usam um servidor SMTP de mentira aberto aqui mesmo.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -13,6 +13,8 @@ import { eventoCompraAvulsa, stripeSintetico, type SessaoSintetica } from "@/lib
 
 const opt = { skip: process.env.DATABASE_URL ? false : "sem DATABASE_URL" };
 const KIT = "prod_kit_teste";
+const FICHAS = "prod_fichas_teste";
+const TEXTO = "prod_texto_teste";
 
 const compra = (dados: Partial<SessaoSintetica> = {}): SessaoSintetica => ({
   id: `cs_test_${randomBytes(24).toString("hex")}`,
@@ -55,6 +57,8 @@ before(async () => {
   await new Promise<void>((r) => smtp.listen(0, "127.0.0.1", r));
   Object.assign(process.env, {
     KIT_STRIPE_PRODUCT_ID: KIT,
+    FICHAS_STRIPE_PRODUCT_ID: FICHAS,
+    TEXTO_STRIPE_PRODUCT_ID: TEXTO,
     SMTP_HOST: "127.0.0.1",
     SMTP_PORT: String((smtp.address() as AddressInfo).port),
     SMTP_USER: "teste",
@@ -77,29 +81,29 @@ test("compra do kit paga ou com cupom de 100% abre; não paga ou ainda aberta es
     compra({ pagamento: "unpaid", status: "expired" }),
   ];
   const stripe = stripeSintetico([], [paga, pendente, cupom, cupomAberta, vencida]);
-  assert.equal(await estadoDaCompra(stripe, paga.id), "paga");
-  assert.equal(await estadoDaCompra(stripe, pendente.id), "aguardando");
-  assert.equal(await estadoDaCompra(stripe, cupom.id), "paga");
-  assert.equal(await estadoDaCompra(stripe, cupomAberta.id), "aguardando");
-  assert.equal(await estadoDaCompra(stripe, vencida.id), "nao_encontrada");
+  assert.equal((await estadoDaCompra(stripe, paga.id)).estado, "paga");
+  assert.equal((await estadoDaCompra(stripe, pendente.id)).estado, "aguardando");
+  assert.equal((await estadoDaCompra(stripe, cupom.id)).estado, "paga");
+  assert.equal((await estadoDaCompra(stripe, cupomAberta.id)).estado, "aguardando");
+  assert.equal((await estadoDaCompra(stripe, vencida.id)).estado, "nao_encontrada");
 });
 
 test("compra paga de outro produto não abre, nem com o produto do kit sem configurar", async () => {
   const outra = compra({ productId: "prod_outro" });
-  assert.equal(await estadoDaCompra(stripeSintetico([], [outra]), outra.id), "nao_encontrada");
+  assert.equal((await estadoDaCompra(stripeSintetico([], [outra]), outra.id)).estado, "nao_encontrada");
   const paga = compra();
   delete process.env.KIT_STRIPE_PRODUCT_ID;
   try {
-    assert.equal(await estadoDaCompra(stripeSintetico([], [paga]), paga.id), "nao_encontrada");
+    assert.equal((await estadoDaCompra(stripeSintetico([], [paga]), paga.id)).estado, "nao_encontrada");
   } finally {
     process.env.KIT_STRIPE_PRODUCT_ID = KIT;
   }
 });
 
 test("endereço inventado não abre, e formato inválido nem chega à Stripe", async () => {
-  assert.equal(await estadoDaCompra(stripeSintetico([]), compra().id), "nao_encontrada");
+  assert.equal((await estadoDaCompra(stripeSintetico([]), compra().id)).estado, "nao_encontrada");
   const semStripe = { get checkout(): never { throw new Error("não deveria consultar a Stripe"); } };
-  for (const id of ["", "cs_test_curto", "comprador@exemplo.test", `${compra().id}/../x`]) assert.equal(await estadoDaCompra(semStripe, id), "nao_encontrada");
+  for (const id of ["", "cs_test_curto", "comprador@exemplo.test", `${compra().id}/../x`]) assert.equal((await estadoDaCompra(semStripe, id)).estado, "nao_encontrada");
 });
 
 test("falha da Stripe é lançada, não vira compra inexistente", async () => {
@@ -144,6 +148,31 @@ test("cupom de 100%: e-mail sai com a compra concluída, não com a sessão aind
   await processarEventoStripe(stripe, eventoCompraAvulsa("checkout.session.completed", s));
   assert.equal(mensagens.length, 1);
 });
+
+const assunto = (m: string) => {
+  const linha = m.replace(/\r\n[ \t]+/g, " ").match(/^Subject: (.*)$/m)![1].trim();
+  return linha.replace(/\?=\s+=\?/g, "?==?").replace(/=\?UTF-8\?([QB])\?(.*?)\?=/gi, (_, tipo: string, t: string) =>
+    tipo.toUpperCase() === "B" ? Buffer.from(t, "base64").toString("utf8") : decodificar(t.replace(/_/g, " ")));
+};
+
+for (const [caso, dados, titulo, nomes, dica] of [
+  ["kit", {}, "Seu Kit Preço Certo está pronto para baixar", "Kit Preço Certo", true],
+  ["kit com fichas", { outros: [FICHAS] }, "Seu Kit Preço Certo e suas Fichas de montagem estão prontos para baixar", "Kit Preço Certo e Fichas de montagem", true],
+  ["só fichas", { productId: FICHAS }, "Suas Fichas de montagem estão prontas para baixar", "Fichas de montagem", true],
+  ["só Kit Texto Certo", { productId: TEXTO }, "Seu Kit Texto Certo está pronto para usar", "Kit Texto Certo", false],
+] as const) {
+  test(`e-mail de ${caso}: um só, com o nome do que foi comprado`, opt, async () => {
+    mensagens.length = 0;
+    const s = compra(dados as Partial<SessaoSintetica>);
+    await processarEventoStripe(stripeSintetico([], [s]), eventoCompraAvulsa("checkout.session.completed", s));
+    assert.equal(mensagens.length, 1);
+    assert.equal(assunto(mensagens[0]), titulo);
+    for (const parte of mensagens[0].split(/text\/html/).map(decodificar)) {
+      assert.ok(parte.includes(`Pagamento confirmado: ${nomes}.`));
+      assert.equal(parte.includes(DICA_PLANILHA_CELULAR), dica);
+    }
+  });
+}
 
 test("compra paga de outro produto não envia e-mail", opt, async () => {
   mensagens.length = 0;
