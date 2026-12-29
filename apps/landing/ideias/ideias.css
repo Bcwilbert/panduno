@@ -1,8 +1,10 @@
-/* Páginas de ideias em teste. Carregada depois de styles.css e paginas.css. */
-.ideia { max-width: 640px; margin-inline: auto; padding-block: 16px 72px; display: grid; gap: 18px; }
+/* Páginas de ideias em teste. Carregada depois de styles.css e paginas.css.
+   Espaços curtos no celular: em 390 x 664, o botão cabe na primeira tela mesmo com o aviso de cookies aberto. */
+.ideia { max-width: 640px; margin-inline: auto; padding-block: 4px 72px; display: grid; gap: 10px; }
 .ideia p { margin: 0; }
+.ideia .oferta__lista { margin-top: 18px; }
 .ideia__nome { justify-self: start; padding: 7px 14px; border-radius: 14px; background: var(--mel); font-size: 16px; line-height: 1.3; }
-.ideia__caixa { display: grid; gap: 16px; margin-top: 6px; padding: 24px 20px; border: 3px solid var(--espresso); border-radius: 26px; background: #fff; box-shadow: 6px 6px 0 var(--espresso); }
+.ideia__caixa { display: grid; gap: 12px; padding: 16px 20px 24px; border: 3px solid var(--espresso); border-radius: 26px; background: #fff; box-shadow: 6px 6px 0 var(--espresso); }
 .ideia__caixa:focus { outline: 0; }
 .ideia__preco { font-size: 18px; font-weight: 600; }
 .ideia__preco strong { font-family: var(--f-display); font-weight: 600; font-size: 30px; line-height: 1; white-space: nowrap; }
@@ -11,5 +13,5 @@
 @media (min-width: 900px) {
   .ideia { padding-block: 32px 104px; gap: 22px; }
   .ideia .hero__title { font-size: 52px; }
-  .ideia__caixa { padding: 32px; }
+  .ideia__caixa { gap: 16px; margin-top: 6px; padding: 32px; }
 }
