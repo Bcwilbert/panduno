@@ -202,6 +202,9 @@
 /* ---------- Checklist ---------- */
 .baixa { display: grid; gap: 28px; padding-block: 20px 72px; }
 .baixa__txt { display: grid; gap: 14px; }
+/* atalho para o formulário, que no celular fica abaixo da primeira tela; no computador ele já aparece ao lado */
+.baixa__form { scroll-margin-top: 16px; }
+@media (min-width: 900px) { .baixa__ir { display: none; } }
 /* no celular aparece só o alto das folhas, para o formulário ficar perto */
 .baixa__folhas { position: relative; height: 210px; overflow: hidden; border-radius: 20px; background: var(--sol); }
 .baixa__folhas img { position: absolute; top: 24px; width: 52%; height: auto; border: 2px solid var(--espresso); border-radius: 8px; }
