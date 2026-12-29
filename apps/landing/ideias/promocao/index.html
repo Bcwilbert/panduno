@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Esse cupom compensa ou sai do seu bolso? | Panduno</title>
+<meta name="description" content="Você digita o preço, o custo e o desconto, e a planilha mostra quanto sobra em cada pedido.">
+<meta name="theme-color" content="#FAF5EB">
+<meta property="og:title" content="Esse cupom compensa ou sai do seu bolso? | Panduno">
+<meta property="og:description" content="Você digita o preço, o custo e o desconto, e a planilha mostra quanto sobra em cada pedido.">
+<meta property="og:url" content="https://panduno.com.br/ideias/promocao/">
+<meta property="og:image" content="https://panduno.com.br/assets/panda-hero.webp">
+<link rel="icon" href="/assets/simbolo.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/paginas.css">
+<link rel="stylesheet" href="/ideias/ideias.css">
+</head>
+<body>
+
+<header class="topo wrap">
+  <a href="/" class="topo__logo"><img src="/assets/logo-horizontal.svg" alt="Panduno, página inicial" width="200" height="63"></a>
+  <nav class="topo__links" aria-label="Principal">
+    <a href="/preco-certo/" class="link-u">Kit Preço Certo</a>
+    <a href="/checklist/" class="link-u">Checklist grátis</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="ideia">
+    <p class="ideia__nome">Ideia em teste: <strong>Promoção Que Se Paga</strong></p>
+    <h1 class="hero__title">Esse cupom compensa ou sai do seu bolso?</h1>
+    <p class="hero__lead">Você digita o preço, o custo e o desconto, e a planilha mostra quanto sobra em cada pedido.</p>
+    <ul class="oferta__lista">
+      <li>Planilha com cinco promoções, do cupom em reais à entrega grátis.</li>
+      <li>O limite de cada desconto e quantos pedidos a mais compensam.</li>
+      <li>Folha de uma página para decidir: fazer, ajustar ou desistir.</li>
+    </ul>
+    <div class="ideia__caixa">
+      <p class="ideia__preco">Preço previsto: <strong>R$&nbsp;27</strong></p>
+      <p>Este produto ainda não existe. A lista ajuda a Panduno a decidir o que criar primeiro. Entrar é grátis, e você não compra nada agora.</p>
+      <button type="button" class="btn btn--lg btn--block" data-abrir><span class="btn__in">Quero ser avisado</span></button>
+      <!-- method="post" só evita que os dados apareçam no endereço se o JavaScript não carregar -->
+      <form class="ideia__form" method="post" data-form novalidate hidden>
+        <input type="hidden" name="interesse" value="Ideia: Promoção Que Se Paga">
+        <div class="field">
+          <input id="i-nome" aria-describedby="i-nome-err" name="nome" type="text" autocomplete="name" placeholder=" " required>
+          <label for="i-nome">Seu nome</label>
+          <span class="field__err" id="i-nome-err">Informe seu nome.</span>
+        </div>
+        <div class="field">
+          <input id="i-whats" aria-describedby="i-whats-err" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder=" " required>
+          <label for="i-whats">WhatsApp com DDD</label>
+          <span class="field__err" id="i-whats-err">Informe um WhatsApp válido com DDD.</span>
+        </div>
+        <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+          <input type="text" name="website" tabindex="-1" autocomplete="off">
+        </div>
+        <button type="submit" class="btn btn--lg btn--block"><span class="btn__in">Entrar na lista</span></button>
+        <p class="form__status" data-form-status role="status"></p>
+        <p class="form__legal">Ao enviar, você aceita receber o aviso e novidades da Panduno pelo WhatsApp. Veja a <a href="/privacidade/" class="link-u">Política de Privacidade</a>.</p>
+      </form>
+    </div>
+    <div class="ideia__caixa" tabindex="-1" data-pronto hidden>
+      <h2 class="h2 h2--sm">Pronto, você está na lista.</h2>
+      <p>Se este produto for criado, avisamos você no WhatsApp.</p>
+      <a class="btn btn--linha" href="/calculadora-do-prato/"><span class="btn__in">Abrir a Calculadora do Prato</span></a>
+    </div>
+  </div>
+</main>
+
+<footer class="pe">
+  <div class="wrap pe__in">
+    <p>Panduno Soluções Tecnológicas · <a href="mailto:contato@panduno.com.br">contato@panduno.com.br</a></p>
+    <nav class="pe__links" aria-label="Rodapé">
+      <a href="/">Início</a>
+      <a href="/preco-certo/">Kit Preço Certo</a>
+      <a href="/checklist/">Checklist grátis</a>
+      <a href="/privacidade/">Política de Privacidade</a>
+      <a href="https://www.instagram.com/panduno.app/">Instagram</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="/origem.js"></script>
+<script src="/cookies.js"></script>
+<script src="/ideias/ideias.js"></script>
+</body>
+</html>

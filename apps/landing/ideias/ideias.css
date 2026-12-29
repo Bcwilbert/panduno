@@ -1,0 +1,15 @@
+/* Páginas de ideias em teste. Carregada depois de styles.css e paginas.css. */
+.ideia { max-width: 640px; margin-inline: auto; padding-block: 16px 72px; display: grid; gap: 18px; }
+.ideia p { margin: 0; }
+.ideia__nome { justify-self: start; padding: 7px 14px; border-radius: 14px; background: var(--mel); font-size: 16px; line-height: 1.3; }
+.ideia__caixa { display: grid; gap: 16px; margin-top: 6px; padding: 24px 20px; border: 3px solid var(--espresso); border-radius: 26px; background: #fff; box-shadow: 6px 6px 0 var(--espresso); }
+.ideia__caixa:focus { outline: 0; }
+.ideia__preco { font-size: 18px; font-weight: 600; }
+.ideia__preco strong { font-family: var(--f-display); font-weight: 600; font-size: 30px; line-height: 1; white-space: nowrap; }
+.ideia__form { position: relative; display: grid; gap: 14px; }
+.ideia__form.is-busy button { opacity: 0.6; }
+@media (min-width: 900px) {
+  .ideia { padding-block: 32px 104px; gap: 22px; }
+  .ideia .hero__title { font-size: 52px; }
+  .ideia__caixa { padding: 32px; }
+}
