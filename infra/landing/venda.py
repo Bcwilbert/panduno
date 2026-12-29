@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Abre ou fecha a venda na página publicada do Kit Preço Certo. Uso em PUBLICAR.md.
+"""Abre ou fecha a venda na página publicada de um dos kits. Uso em PUBLICAR.md.
 
 Os dados de quem vende ficam só no servidor, em venda.json. Eles nunca aparecem
 na tela nem nas mensagens de erro: por isso os erros abaixo são genéricos.
@@ -15,6 +15,7 @@ from pathlib import Path
 
 CPF = re.compile(r'[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}')
 LINK = re.compile(r'https://buy\.stripe\.com/[A-Za-z0-9_]+')
+PAGINAS = ('preco-certo', 'texto-certo')
 EMAIL = '<a href="mailto:contato@panduno.com.br">contato@panduno.com.br</a>'
 
 # O que este script escreve, para tirar antes de escrever de novo.
@@ -78,29 +79,35 @@ def trocar(arquivo, texto, pasta):
 
 
 def main():
-    ap = argparse.ArgumentParser(description='Abre ou fecha a venda do Kit Preço Certo.')
+    ap = argparse.ArgumentParser(description='Abre ou fecha a venda de um kit.')
     ap.add_argument('--pasta', type=Path, default=Path('/srv/panduno-gestao/landing'),
                     help='pasta com site/ e venda.json (padrão: a do servidor)')
     acoes = ap.add_subparsers(dest='acao', required=True)
-    acoes.add_parser('abrir').add_argument('link', help='https://buy.stripe.com/...')
-    acoes.add_parser('fechar')
+    abrir, fechar = acoes.add_parser('abrir'), acoes.add_parser('fechar')
+    for acao in (abrir, fechar):  # sempre escrita: um link na página errada cobraria o preço errado
+        acao.add_argument('pagina', choices=PAGINAS)
+    abrir.add_argument('link', help='https://buy.stripe.com/...')
     a = ap.parse_args()
 
-    arquivo = a.pasta / 'site/preco-certo/index.html'
+    arquivo = a.pasta / 'site' / a.pagina / 'index.html'
     link = vendedor = ''
     if a.acao == 'abrir':
         link = a.link
         if not LINK.fullmatch(link):
             raise Parada('o link de pagamento precisa começar com https://buy.stripe.com/.')
+        for outra in PAGINAS:
+            texto = a.pasta / 'site' / outra / 'index.html'
+            if outra != a.pagina and texto.exists() and f'data-checkout="{link}"' in texto.read_text(encoding='utf-8'):
+                raise Parada(f'esse link de pagamento já está na página {outra}.')
         vendedor = ler_vendedor(a.pasta / 'venda.json')
     antes = arquivo.read_bytes().decode('utf-8')
     depois = montar(antes, link, vendedor)
     estado = 'aberta' if link else 'fechada, com lista de espera'
     if depois == antes:
-        print(f'Nada a mudar: a venda já está {estado}.')
+        print(f'Nada a mudar: a venda de {a.pagina} já está {estado}.')
         return
     trocar(arquivo, depois, a.pasta)
-    print(f'Pronto: venda {estado}.')
+    print(f'Pronto: venda de {a.pagina} {estado}.')
 
 
 if __name__ == '__main__':

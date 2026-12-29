@@ -2,11 +2,11 @@
 
 O site no ar é uma cópia de `apps/landing` em `/srv/panduno-gestao/landing/site`. Troque o conteúdo dessa pasta, nunca a pasta: ela está montada no nginx.
 
-## A venda do Kit Preço Certo
+## A venda dos kits
 
-No repositório, a página do kit fica sempre em lista de espera. A venda é aberta só na cópia do servidor, pelo `venda.py`, que põe o link de pagamento e os dados de quem vende. Este repositório é público: **não traga a página do servidor para cá**.
+No repositório, as páginas dos kits (`preco-certo` e `texto-certo`) ficam sempre em lista de espera. A venda é aberta só na cópia do servidor, pelo `venda.py`, que põe o link de pagamento e os dados de quem vende. Este repositório é público: **não traga a página do servidor para cá**.
 
-Copiar `apps/landing/preco-certo` por cima **volta a página para a lista de espera**. Se a venda estava aberta, abra de novo logo depois de copiar.
+Copiar `apps/landing/preco-certo` ou `apps/landing/texto-certo` por cima **volta aquela página para a lista de espera**. Se a venda estava aberta, abra de novo logo depois de copiar.
 
 Antes de abrir, `/srv/panduno-gestao/landing/venda.json` precisa existir, com permissão 600:
 
@@ -14,19 +14,19 @@ Antes de abrir, `/srv/panduno-gestao/landing/venda.json` precisa existir, com pe
 {"nome": "...", "cpf": "000.000.000-00", "endereco": "..."}
 ```
 
-Os comandos rodam da raiz do repositório. O script vai pela conexão e não fica no servidor.
+Os comandos rodam da raiz do repositório. O script vai pela conexão e não fica no servidor. Cada página abre e fecha em separado, com o próprio link de pagamento e os mesmos dados de quem vende.
 
 ```sh
 # abrir (ou abrir de novo depois de publicar)
-ssh root@SERVIDOR python3 - abrir https://buy.stripe.com/... < infra/landing/venda.py
+ssh root@SERVIDOR python3 - abrir preco-certo https://buy.stripe.com/... < infra/landing/venda.py
 
 # voltar para a lista de espera
-ssh root@SERVIDOR python3 - fechar < infra/landing/venda.py
+ssh root@SERVIDOR python3 - fechar preco-certo < infra/landing/venda.py
 ```
 
-Rodar de novo não duplica nada. Se faltar um dado ou a página estiver diferente da esperada, o script para sem mudar nada.
+Rodar de novo não duplica nada. Para o outro kit, troque `preco-certo` por `texto-certo`. O nome da página é obrigatório. Se faltar um dado, se o link já estiver na outra página ou se a página estiver diferente da esperada, o script para sem mudar nada.
 
-Mudou a página do kit? Rode `python3 infra/landing/test_venda.py` antes de publicar.
+Mudou a página de um kit? Rode `python3 infra/landing/test_venda.py` antes de publicar.
 
 ## Aviso de cookies e pixel da Meta
 
@@ -41,12 +41,14 @@ Com uma das duas vazia, nada aparece e nada é pedido à Meta. **Para ligar**, p
 
 No Gerenciador de Eventos da Meta, deixe desligada a correspondência avançada automática. Ela leria nome e telefone dos formulários, e a política promete que isso não é enviado.
 
-A venda e o pixel não dependem um do outro: o `venda.py` só mexe na página do kit, e o pixel só em `cookies.js`. Podem ser ligados em qualquer ordem.
+A venda e o pixel não dependem um do outro: o `venda.py` só mexe nas páginas dos kits, e o pixel só em `cookies.js`. Podem ser ligados em qualquer ordem.
 
 ## Códigos nos anúncios
 
 Use só letra minúscula, número, hífen e sublinhado, com até 80 caracteres em cada código. O que foge disso é descartado, e o cadastro chega sem aquele código:
 
 `https://panduno.com.br/checklist/?utm_source=meta&utm_medium=pago&utm_campaign=f1-checklist&utm_content=a1-abertura`
+
+Com a venda aberta, o botão de compra leva a campanha e a peça para a Stripe no campo `client_reference_id`, unidas por sublinhado: `f1-checklist_a1-abertura`. Ele aparece na sessão de checkout da compra, na Stripe. A central não guarda esse campo.
 
 A central nova precisa estar no ar antes de o anúncio começar. A antiga aceita o cadastro, mas ignora a origem.
