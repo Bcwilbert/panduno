@@ -59,6 +59,7 @@
     document.dispatchEvent(new CustomEvent('pnd:cadastro', { detail: f.elements.interesse.value })); // cookies.js
     try { localStorage.setItem('pnd-cadastro', 'sim'); } catch (err) { /* as ferramentas grátis pedem o contato de novo */ } // contato.js
     f.hidden = true;
+    document.querySelectorAll('[data-ir]').forEach((a) => { a.hidden = true; }); // o atalho perde o destino
     pronto.hidden = false;
     pronto.querySelector('[data-baixar]').focus();
   });
