@@ -30,7 +30,8 @@ function cors(req: NextRequest): Record<string, string> {
 
 const schema = z.object({
   nome: z.string().trim().min(2).max(120),
-  restaurante: z.string().trim().min(2).max(120),
+  // As ferramentas grátis do site não pedem o restaurante: fica vazio. O checklist pede no próprio formulário.
+  restaurante: z.string().trim().min(2).max(120).or(z.literal("")).default(""),
   whatsapp: z
     .string()
     .max(40)

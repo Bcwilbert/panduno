@@ -49,6 +49,7 @@
     if (!ok) { say('Não foi possível enviar agora. Tente de novo em instantes.'); return; }
 
     document.dispatchEvent(new CustomEvent('pnd:cadastro', { detail: f.elements.interesse.value })); // cookies.js
+    try { localStorage.setItem('pnd-cadastro', 'sim'); } catch (err) { /* as ferramentas grátis pedem o contato de novo */ } // contato.js
     f.hidden = true;
     pronto.hidden = false;
     pronto.querySelector('[data-baixar]').focus();

@@ -11,8 +11,8 @@ const opt = { skip: process.env.DATABASE_URL ? false : "sem DATABASE_URL" };
 const whatsapp = `11${String(Date.now()).slice(-9)}`;
 const base = { nome: "Teste Origem", restaurante: "Casa Teste", whatsapp, interesse: "Checklist grátis" };
 
-const enviar = (corpo: object) =>
-  POST(new NextRequest("http://localhost/api/leads", { method: "POST", body: JSON.stringify(corpo), headers: { "x-forwarded-for": whatsapp } }));
+const enviar = (corpo: object, ip = whatsapp) =>
+  POST(new NextRequest("http://localhost/api/leads", { method: "POST", body: JSON.stringify(corpo), headers: { "x-forwarded-for": ip } }));
 
 after(async () => {
   if (!opt.skip) await prisma.lead.deleteMany({ where: { whatsapp } });
@@ -39,4 +39,13 @@ test("cadastro guarda a origem, descarta código ruim e não perde a primeira ao
     leads.map((l) => [l.utmSource, l.utmMedium, l.utmCampaign, l.utmContent]),
     [["meta", "pago", "f1-checklist", "a1-abertura"], [null, null, "f2", null], [null, null, null, null]],
   );
+});
+
+test("cadastro sem o nome do restaurante entra; nome de uma letra continua recusado", opt, async () => {
+  const semNome = { nome: base.nome, whatsapp, interesse: "Calculadora do Prato" };
+  assert.equal((await enviar(semNome, "sem-restaurante")).status, 200);
+  assert.equal((await enviar({ ...semNome, restaurante: "" }, "sem-restaurante")).status, 200);
+  assert.equal((await enviar({ ...semNome, restaurante: "X" }, "sem-restaurante")).status, 400);
+  const leads = await prisma.lead.findMany({ where: { whatsapp, interesse: "Calculadora do Prato" } });
+  assert.deepEqual(leads.map((l) => l.restaurante), ["", ""]);
 });

@@ -52,3 +52,9 @@ Use só letra minúscula, número, hífen e sublinhado, com até 80 caracteres e
 Com a venda aberta, o botão de compra leva a campanha e a peça para a Stripe no campo `client_reference_id`, unidas por sublinhado: `f1-checklist_a1-abertura`. Ele aparece na sessão de checkout da compra, na Stripe. A central não guarda esse campo.
 
 A central nova precisa estar no ar antes de o anúncio começar. A antiga aceita o cadastro, mas ignora a origem.
+
+## Ferramentas grátis
+
+`calculadora-do-prato` e `resposta-certa` cadastram sem o nome do restaurante. **Publique a central antes das duas páginas**: a antiga recusa esse cadastro, e a pessoa vê o resultado sem que o contato chegue.
+
+As taxas do iFood da calculadora estão na página, em "Onde você vende", no campo de pagamento online, no exemplo e em "Como a conta é feita". Mudou a taxa? Mude ali e na planilha do kit no mesmo dia.
