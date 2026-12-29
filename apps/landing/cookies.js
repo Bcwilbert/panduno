@@ -4,8 +4,8 @@
    Como ligar e desligar: infra/landing/PUBLICAR.md */
 (() => {
   'use strict';
-  const PIXEL = ''; // número do pixel, só dígitos
-  const DESDE = ''; // dia em que ligou, como aparece na política: '5 de janeiro de 2027'
+  const PIXEL = '3531629160477165'; // número do pixel, só dígitos
+  const DESDE = '29 de dezembro de 2026'; // dia em que ligou, como aparece na política: '5 de janeiro de 2027'
   if (!/^\d{10,20}$/.test(PIXEL) || !DESDE) return;
 
   const CHAVE = 'pnd-cookies';
