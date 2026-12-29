@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { codigoOrigem } from "@/lib/origem";
 import { limitar } from "@/lib/ratelimit";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +42,10 @@ const schema = z.object({
     .max(120)
     .optional()
     .transform((v) => v || null),
+  utm_source: codigoOrigem,
+  utm_medium: codigoOrigem,
+  utm_campaign: codigoOrigem,
+  utm_content: codigoOrigem,
   website: z.string().optional(),
 });
 
@@ -75,12 +80,17 @@ export async function POST(req: NextRequest) {
   // Honeypot: robô preenche; finge sucesso e não grava.
   if (r.data.website) return NextResponse.json({ ok: true }, { headers });
 
+  // Cadastro repetido vira outra linha, cada uma com a sua origem: a primeira nunca é alterada.
   await prisma.lead.create({
     data: {
       nome: r.data.nome,
       restaurante: r.data.restaurante,
       whatsapp: r.data.whatsapp,
       interesse: r.data.interesse,
+      utmSource: r.data.utm_source,
+      utmMedium: r.data.utm_medium,
+      utmCampaign: r.data.utm_campaign,
+      utmContent: r.data.utm_content,
       ip,
       userAgent: req.headers.get("user-agent")?.slice(0, 500) ?? null,
     },

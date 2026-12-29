@@ -110,6 +110,11 @@ model Lead {
   restaurante        String
   interesse          String?
   origem             String     @default("landing")
+  // Códigos do anúncio que trouxe a pessoa, lidos do endereço do site. Vazios quando ela não veio de anúncio.
+  utmSource          String?
+  utmMedium          String?
+  utmCampaign        String?
+  utmContent         String?
   status             LeadStatus @default(NOVO)
   notas              String?
   // Data e hora da demonstração (só faz sentido em DEMO_MARCADA).
