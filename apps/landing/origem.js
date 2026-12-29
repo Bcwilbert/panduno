@@ -1,5 +1,5 @@
 /* De qual anúncio a pessoa veio. O anúncio abre o site com códigos no endereço (utm_source=meta&...).
-   Aqui eles passam para os links internos e para os formulários. Nada é gravado no aparelho. */
+   Aqui eles passam para os links internos, os formulários e o botão de compra. Nada é gravado no aparelho. */
 (() => {
   'use strict';
   const busca = new URLSearchParams(location.search);
@@ -13,6 +13,14 @@
     const url = new URL(a.href);
     codigos.forEach(([nome, valor]) => url.searchParams.set(nome, valor));
     a.href = url.pathname + url.search + url.hash;
+  });
+  // Venda aberta: a Stripe mostra na compra a campanha e a peça, como f1-checklist_a1-abertura. Ela aceita letra,
+  // número, hífen e sublinhado, até 200 caracteres: dois códigos de 80 cabem.
+  const anuncio = ['utm_campaign', 'utm_content'].map((nome) => new Map(codigos).get(nome)).filter(Boolean).join('_');
+  if (anuncio) document.querySelectorAll('a[href^="https://buy.stripe.com/"]').forEach((a) => {
+    const url = new URL(a.href);
+    url.searchParams.set('client_reference_id', anuncio);
+    a.href = url.href;
   });
   document.querySelectorAll('[data-form]').forEach((f) => {
     codigos.forEach(([name, value]) => f.append(Object.assign(document.createElement('input'), { type: 'hidden', name, value })));
