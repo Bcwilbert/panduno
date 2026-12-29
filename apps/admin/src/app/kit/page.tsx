@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { DICA_PLANILHA_CELULAR } from "@/lib/email";
 import { consultarKit, type EstadoKit } from "@/lib/kit";
-import { ehPlanilha, itensDe, PAGINA_TEXTO, partesDoTitulo, type ItemDaCompra } from "@/lib/produtos";
+import { compraNaPagina, ehPlanilha, PAGINA_TEXTO, partesDoTitulo, type ItemDaCompra } from "@/lib/produtos";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -37,7 +37,7 @@ export default async function KitPage({ searchParams }: { searchParams: Promise<
   const { session_id } = await searchParams;
   const sessao = typeof session_id === "string" ? session_id : "";
   const { estado, produtos } = await consultarKit(sessao, await headers());
-  const compra = await Promise.all(produtos.map(async (p) => ({ ...p, itens: await itensDe(p) })));
+  const compra = await compraNaPagina(produtos);
   const titulo = estado === "paga" ? partesDoTitulo(produtos) : null;
   // A orientação do celular vale para qualquer planilha: basta uma vez.
   const primeiraPlanilha = compra.flatMap((p) => p.itens).find((i) => ehPlanilha(i) && i.disponivel);

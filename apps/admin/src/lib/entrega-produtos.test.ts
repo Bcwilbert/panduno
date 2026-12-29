@@ -9,7 +9,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { NextRequest } from "next/server";
-import { itensDe, PRODUTOS, produtosPagos, tituloDe } from "@/lib/produtos";
+import { compraNaPagina, itensDe, PRODUTOS, produtosPagos, tituloDe } from "@/lib/produtos";
 
 const temBanco = !!process.env.DATABASE_URL;
 const opt = { skip: temBanco ? false : "sem DATABASE_URL" };
@@ -65,6 +65,13 @@ test("fichas: planilha primeiro, PDFs em ordem natural, arquivo oculto de fora",
   assert.deepEqual(fichas, ["Fichas.xlsx", "Molhos 2.pdf", "Molhos 10.pdf"]);
 });
 
+test("kit com fichas mostra uma planilha só, a das fichas; só kit continua com a dele", async () => {
+  const mostrados = async (n: number) => (await compraNaPagina(PRODUTOS.slice(0, n))).map((p) => p.itens.map((i) => i.titulo));
+  assert.deepEqual(await mostrados(1), [["Planilha Preço Certo", "Guia Preço Certo"]]);
+  assert.deepEqual(await mostrados(2), [["Guia Preço Certo"], ["Fichas", "Molhos 2", "Molhos 10"]]);
+  assert.match((await compraNaPagina(PRODUTOS.slice(0, 2)))[0].orientacao, /já vem com as fichas/);
+});
+
 test("título com um, dois e três produtos; produto sem código fica desligado", () => {
   assert.equal(tituloDe(PRODUTOS.slice(0, 2)), "Seu Kit Preço Certo e suas Fichas de montagem estão prontos");
   assert.equal(tituloDe(PRODUTOS), "Seu Kit Preço Certo, suas Fichas de montagem e seu Kit Texto Certo estão prontos");
@@ -113,6 +120,7 @@ test("arquivo faltando: o outro produto continua, a mensagem é clara e o erro v
   registro.length = 0;
   assert.equal((await baixar("kitfichas", "planilha")).status, 200);
   assert.deepEqual((await itensDe(PRODUTOS[1])).map((i) => i.disponivel), [false, false]);
+  assert.equal((await compraNaPagina(PRODUTOS.slice(0, 2)))[0].itens.length, 2, "sem a planilha das fichas, a do kit volta a aparecer");
   assert.ok(registro.some((l) => l.includes("Fichas de montagem")));
   rmSync(path.join(pasta, "guia.pdf"));
   const r = await baixar("kitfichas", "guia");

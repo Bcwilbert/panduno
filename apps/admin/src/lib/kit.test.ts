@@ -158,6 +158,7 @@ const assunto = (m: string) => {
 for (const [caso, dados, titulo, nomes, dica] of [
   ["kit", {}, "Seu Kit Preço Certo está pronto para baixar", "Kit Preço Certo", true],
   ["kit com fichas", { outros: [FICHAS] }, "Seu Kit Preço Certo e suas Fichas de montagem estão prontos para baixar", "Kit Preço Certo e Fichas de montagem", true],
+  ["só fichas", { productId: FICHAS }, "Suas Fichas de montagem estão prontas para baixar", "Fichas de montagem", true],
   ["só Kit Texto Certo", { productId: TEXTO }, "Seu Kit Texto Certo está pronto para usar", "Kit Texto Certo", false],
 ] as const) {
   test(`e-mail de ${caso}: um só, com o nome do que foi comprado`, opt, async () => {

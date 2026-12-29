@@ -77,8 +77,8 @@ export const PRODUTOS: Produto[] = [
     posse: "Suas",
     marca: "Fichas de montagem",
     pronto: "estão prontas",
-    orientacao: "Baixe a planilha para preencher e os PDFs para abrir no celular ou imprimir.",
-    noEmail: "Baixe a planilha e os PDFs nesta página:",
+    orientacao: "A Planilha Preço Certo com Fichas tem tudo da planilha do kit e mais a aba 5 Ficha. Escolha o prato na célula amarela e imprima em Arquivo, Imprimir. As Fichas de exemplo mostram como fica uma folha preenchida.",
+    noEmail: "Baixe a planilha e as fichas de exemplo nesta página:",
     itens: itensDasFichas,
   },
   {
@@ -117,6 +117,19 @@ export async function itensDe(p: Produto): Promise<ItemDaCompra[]> {
       }
     }),
   );
+}
+
+// O que a página mostra. A planilha das fichas é a do kit com uma aba a mais: quem comprou os dois vê só ela, para não
+// preencher a errada. Se ela faltar na pasta, a do kit continua à mostra. O download da comum segue valendo pelo endereço.
+export async function compraNaPagina(pagos: Produto[]) {
+  const compra = await Promise.all(pagos.map(async (p) => ({ ...p, itens: await itensDe(p) })));
+  const kit = compra.find((p) => p.env === "KIT_STRIPE_PRODUCT_ID");
+  const fichas = compra.find((p) => p.env === "FICHAS_STRIPE_PRODUCT_ID");
+  if (kit && fichas?.itens.some((i) => ehPlanilha(i) && i.disponivel)) {
+    kit.itens = kit.itens.filter((i) => !ehPlanilha(i));
+    kit.orientacao = "Comece pelo guia: ele mostra como preencher a planilha, uma aba de cada vez. A sua planilha já vem com as fichas, logo abaixo.";
+  }
+  return compra;
 }
 
 // Só procura dentro do que foi pago: quem comprou um produto não baixa o outro. O nome vindo do endereço é comparado com
