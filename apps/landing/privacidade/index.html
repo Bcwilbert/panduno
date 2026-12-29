@@ -30,9 +30,10 @@
 <main class="wrap">
 <article class="texto">
 <h1 class="hero__title">Política de Privacidade</h1>
-<p>Última atualização: 28 de dezembro de 2026</p>
+<p>Última atualização: <span data-atualizada>28 de dezembro de 2026</span></p>
 <p>Esta política explica quais dados a Panduno recebe pelo site panduno.com.br, para que usa e como você pede acesso, correção ou exclusão.</p>
 
+<!-- data-com-cookies aparece e data-sem-cookies some quando o pixel é ligado em /cookies.js -->
 <h2>1. Quem cuida dos seus dados</h2>
 <p>A Panduno Soluções Tecnológicas é responsável pelos dados tratados neste site. Na LGPD, esse é o papel de controlador: decidir por que e como os dados são usados. Para qualquer assunto de privacidade, escreva para <a href="mailto:contato@panduno.com.br">contato@panduno.com.br</a>.</p>
 
@@ -42,6 +43,7 @@
 <li><b>No envio do formulário, de forma automática:</b> endereço IP, navegador e aparelho usados, data e hora.</li>
 <li><b>Quando você compra:</b> nome, e-mail, produto e situação do pagamento, recebidos pela Stripe. Os dados do cartão são informados à Stripe e não passam pela Panduno.</li>
 <li><b>Quando você fala com a gente:</b> as mensagens trocadas por WhatsApp, Instagram ou e-mail.</li>
+<li data-com-cookies hidden><b>Se você aceitar os cookies de publicidade,</b> também são coletados as páginas que você abriu, o cadastro que fez, o endereço IP e dados do navegador e do aparelho.</li>
 </ul>
 <p>Não pedimos dados sensíveis, como informações de saúde, religião ou biometria.</p>
 
@@ -52,6 +54,7 @@
 <tr><td>Entregar o material grátis que você pediu e responder às suas mensagens</td><td>Atendimento a um pedido seu (art. 7º, V)</td></tr>
 <tr><td>Enviar novidades, lançamentos e ofertas da Panduno pelo WhatsApp</td><td>Seu consentimento (art. 7º, I)</td></tr>
 <tr><td>Entregar o produto comprado, dar suporte e fazer devoluções</td><td>Execução do contrato (art. 7º, V)</td></tr>
+<tr data-com-cookies hidden><td>Medir e melhorar nossos anúncios, com o seu consentimento. Você pode retirar esse consentimento quando quiser em “Cookies”, no rodapé.</td><td>Seu consentimento (art. 7º, I)</td></tr>
 <tr><td>Bloquear robôs e uso abusivo dos formulários</td><td>Legítimo interesse (art. 7º, IX)</td></tr>
 <tr><td>Emitir documentos fiscais e cumprir exigências legais</td><td>Obrigação legal (art. 7º, II)</td></tr>
 </tbody>
@@ -64,6 +67,7 @@
 <li><b>Stripe:</b> processa o pagamento na página dela e nos informa se a compra foi paga.</li>
 <li><b>GoDaddy:</b> hospeda o nosso e-mail, usado para enviar o link da compra e responder às mensagens.</li>
 <li><b>Meta:</b> fornece o WhatsApp e o Instagram, quando a conversa acontece por eles.</li>
+<li data-com-cookies hidden><b>Meta (Facebook e Instagram),</b> para medir anúncios e mostrar nossos anúncios a quem visitou o site, só se você aceitar. Não enviamos seu nome, seu WhatsApp nem o nome do seu restaurante. A Meta pode tratar esses dados fora do Brasil.</li>
 <li><b>Autoridades:</b> quando a lei ou uma ordem judicial exigir.</li>
 </ul>
 <p>Não vendemos seus dados. Alguns desses fornecedores podem guardar informações fora do Brasil, conforme as regras da LGPD para transferência internacional.</p>
@@ -88,7 +92,9 @@
 <p>Escreva para <a href="mailto:contato@panduno.com.br">contato@panduno.com.br</a>. Podemos pedir uma confirmação de que os dados são seus. Respondemos em até 15 dias. Você também pode reclamar à Autoridade Nacional de Proteção de Dados, em gov.br/anpd.</p>
 
 <h2>7. Cookies e medição de visitas</h2>
-<p>O site não usa cookies de publicidade nem ferramentas que medem suas visitas. O navegador guarda só um registro temporário para não repetir a animação de abertura, apagado quando você fecha a aba. Se isso mudar, atualizaremos esta página antes e pediremos sua permissão quando a lei exigir.</p>
+<p data-sem-cookies>O site não usa cookies de publicidade nem ferramentas que medem suas visitas. O navegador guarda só um registro temporário para não repetir a animação de abertura, apagado quando você fecha a aba. Se isso mudar, atualizaremos esta página antes e pediremos sua permissão quando a lei exigir.</p>
+<p data-com-cookies hidden>O site só usa cookies de publicidade se você tocar em “Aceitar”. Eles são da Meta e servem para saber quais anúncios trouxeram cadastros e para mostrar nossos anúncios a quem já visitou o site. Se você tocar em “Recusar”, nada disso é carregado e o site funciona igual. Você pode mudar de ideia quando quiser em “Cookies”, no rodapé.</p>
+<p data-com-cookies hidden>O navegador guarda um registro temporário para não repetir a animação de abertura, apagado quando você fecha a aba. A sua escolha sobre os cookies também fica guardada no navegador.</p>
 
 <h2>8. Segurança</h2>
 <p>Os formulários são enviados por conexão criptografada. O painel onde os cadastros ficam exige login, e fazemos cópias de segurança todos os dias. Nenhum sistema é totalmente seguro. Se houver um incidente com risco relevante para você, avisaremos você e a ANPD.</p>
@@ -114,5 +120,6 @@
   </div>
 </footer>
 <script src="/origem.js"></script>
+<script src="/cookies.js"></script>
 </body>
 </html>

@@ -456,7 +456,8 @@
         </div>
       </div>
 
-      <form id="cadastro" class="form reveal" data-form data-theme="light" novalidate>
+      <!-- method="post" só evita que os dados apareçam no endereço se o JavaScript não carregar -->
+      <form id="cadastro" class="form reveal" method="post" data-form data-theme="light" novalidate>
         <span class="form__title">Receba o aviso de lançamento</span>
         <input type="hidden" name="interesse" value="" data-interest-input>
         <span class="form__interest" data-interest-chip hidden>Interesse: <b data-interest-name></b> <button type="button" data-interest-clear aria-label="Remover módulo de interesse">×</button></span>
@@ -512,6 +513,7 @@
 <script src="vendor/SplitText.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
 <script src="origem.js"></script>
+<script src="cookies.js"></script>
 <script src="main.js"></script>
 </body>
 </html>
