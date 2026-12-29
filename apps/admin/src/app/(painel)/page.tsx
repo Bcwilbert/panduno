@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { formatarReaisCompacto, formatarDia, precoPorExtenso, rotuloStatus, valorMensal } from "@/lib/assinaturas";
@@ -8,6 +9,7 @@ import { getModo, lerChaveStripe } from "@/lib/stripe";
 import { Cabecalho } from "@/components/cabecalho";
 import { IconeAlerta, IconeCalendario, IconeCheck, IconeRelogio } from "@/components/icones";
 import { Pill } from "@/components/pill";
+import { ResumoProdutos, ResumoProdutosCarregando } from "@/components/resumo-produtos";
 import { SeletorPeriodo } from "@/components/seletor-periodo";
 
 export const metadata = { title: "Painel" };
@@ -111,7 +113,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <Cabecalho titulo="Painel" subtitulo="Visão geral dos leads, clientes e assinaturas do Panduno">
+      <Cabecalho titulo="Painel" subtitulo="Produtos, leads, clientes e assinaturas do Panduno">
         {secreta ? (
           <>
             <Pill tom="verde" className="h-8 pl-2"><IconeCheck />Stripe conectada</Pill>
@@ -122,8 +124,16 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         ) : (
           <Pill tom="mel" className="h-8">Stripe não configurada</Pill>
         )}
-        <SeletorPeriodo atual={dias} />
       </Cabecalho>
+
+      <Suspense fallback={<ResumoProdutosCarregando />}>
+        <ResumoProdutos verPessoas={verLeads} />
+      </Suspense>
+
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h2 className="text-[26px] leading-[1.1]">{verLeads ? "Leads e assinaturas" : "Assinaturas"}</h2>
+        <SeletorPeriodo atual={dias} />
+      </div>
 
       <section aria-label="Números do período" className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))]">
         <div className="cartao flex flex-col gap-1.5 !p-5 !rounded-[20px]">
