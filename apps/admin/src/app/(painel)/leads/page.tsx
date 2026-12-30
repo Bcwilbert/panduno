@@ -1,12 +1,15 @@
+import { headers } from "next/headers";
 import Link from "next/link";
 import type { Lead } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { exigirAcesso } from "@/lib/sessao";
 import { filtroLeads, formatarData, formatarWhatsapp, STATUS_ABERTOS, STATUS_LEAD } from "@/lib/leads";
+import { ehCelular, enderecoWhatsapp, INTERESSE_CHECKLIST, mensagemChecklist, META_CHAMADOS_DIA } from "@/lib/contato";
+import { chamadosHoje, situacoes } from "@/lib/contato-dados";
 import { diasEntre, paraInputLocal } from "@/lib/datas";
 import { Cabecalho, VazioExplicado } from "@/components/cabecalho";
 import { Pill } from "@/components/pill";
-import { Notas, StatusEDemo } from "./controles";
+import { Contato, Notas, StatusEDemo } from "./controles";
 
 export const metadata = { title: "Leads" };
 
@@ -51,6 +54,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     skip: (pagina - 1) * POR_PAGINA,
     take: POR_PAGINA,
   });
+  const [porNumero, hoje, cabecalhos] = await Promise.all([situacoes(leads.map((l) => l.whatsapp)), chamadosHoje(), headers()]);
+  const celular = ehCelular(cabecalhos.get("user-agent"));
 
   const qs = (p: number) => {
     const u = new URLSearchParams();
@@ -73,6 +78,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       <Cabecalho titulo="Leads" subtitulo={`${total} ${total === 1 ? "pessoa pediu" : "pessoas pediram"} para conhecer o Panduno. Acompanhe em que pé está cada conversa.`}>
         <a href={exportar} className="btn-sec">Exportar CSV</a>
       </Cabecalho>
+
+      <p className="font-semibold">Chamados hoje: {hoje} de {META_CHAMADOS_DIA}</p>
 
       <form className="flex flex-wrap gap-2" action="/leads">
         <input name="q" defaultValue={q} placeholder="Buscar por nome, restaurante ou WhatsApp" aria-label="Buscar leads" className="campo max-w-sm" />
@@ -111,15 +118,27 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
             )}
             {leads.map((l) => {
               const parado = diasEntre(agora, l.statusAtualizadoEm ?? l.updatedAt);
+              const situacao = porNumero.get(l.whatsapp)!;
+              const checklist = l.interesse === INTERESSE_CHECKLIST;
               const aberto = STATUS_ABERTOS.includes(l.status);
               return (
                 <tr key={l.id} className="align-top">
                   <td className="whitespace-nowrap text-suave">{formatarData(l.createdAt)}</td>
                   <td>
                     <p className="font-semibold">{l.nome}</p>
-                    <a className="whitespace-nowrap text-suave underline-offset-2 hover:underline" href={`https://wa.me/55${l.whatsapp}`} target="_blank" rel="noreferrer">
-                      {formatarWhatsapp(l.whatsapp)}
-                    </a>
+                    {checklist || situacao === "parou" ? (
+                      <span className="whitespace-nowrap text-suave">{formatarWhatsapp(l.whatsapp)}</span>
+                    ) : (
+                      <a className="whitespace-nowrap text-suave underline-offset-2 hover:underline" href={`https://wa.me/55${l.whatsapp}`} target="_blank" rel="noreferrer">
+                        {formatarWhatsapp(l.whatsapp)}
+                      </a>
+                    )}
+                    <Contato
+                      id={l.id}
+                      situacao={situacao}
+                      comTexto={checklist ? enderecoWhatsapp({ whatsapp: l.whatsapp, celular, texto: mensagemChecklist(l.nome) }) : undefined}
+                      semTexto={enderecoWhatsapp({ whatsapp: l.whatsapp, celular })}
+                    />
                   </td>
                   <td>{l.restaurante || "—"}</td>
                   <td className="text-suave">{l.interesse ?? "—"}</td>
