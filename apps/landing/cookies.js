@@ -44,10 +44,16 @@
     });
   }
   // os formulários avisam quando a central confirma o cadastro; daqui só sai o nome do interesse
-  document.addEventListener('pnd:cadastro', (e) => {
-    if (escolha !== 'sim') return;
+  const enviarLead = (interesse) => {
     const eventID = Date.now().toString(36) + Math.random().toString(36).slice(2);
-    window.fbq('track', 'Lead', { content_name: e.detail || 'Aviso de lançamento' }, { eventID });
+    window.fbq('track', 'Lead', { content_name: interesse || 'Aviso de lançamento' }, { eventID });
+  };
+  document.addEventListener('pnd:cadastro', (e) => {
+    if (escolha === 'sim') enviarLead(e.detail);
+    else if (pergunta) {
+      pendente = { interesse: e.detail };
+      if (!escolha) perguntar();
+    }
   });
   // clique em comprar. Em lista de espera nenhum link vai para a Stripe, então o evento não sai
   document.addEventListener('click', (e) => {
@@ -85,14 +91,46 @@
   aviso.addEventListener('click', (e) => {
     const botao = e.target.closest('button');
     if (!botao) return;
-    escolha = botao.value;
-    try { localStorage.setItem(CHAVE, escolha); } catch (err) { /* vale só nesta página */ }
     const reaberto = aviso.previousElementSibling === rodape;
-    aviso.remove();
-    mudouAltura();
+    responder(botao.value);
     if (reaberto) link.focus();
-    if (escolha === 'sim') ligar(); else desligar();
   });
+  function responder(valor) {
+    escolha = valor;
+    try { localStorage.setItem(CHAVE, escolha); } catch (err) { /* vale só nesta página */ }
+    aviso.remove();
+    if (pergunta && !pergunta.hidden) {
+      resposta.textContent = escolha === 'sim' ? 'Obrigado pela ajuda.' : 'Tudo bem. Os cookies da Meta ficam desligados.';
+      pergunta.replaceWith(resposta);
+    }
+    mudouAltura();
+    if (escolha !== 'sim') { desligar(); return; }
+    ligar();
+    if (pendente) enviarLead(pendente.interesse);
+    pendente = null; // um cadastro, um Lead
+  }
+
+  /* ---------- Pergunta depois do cadastro ----------
+     Só nas páginas com data-cookies-cadastro, que traz o título e o texto. Quem já respondeu ao aviso não vê. */
+  const pergunta = document.querySelector('[data-cookies-cadastro]');
+  let pendente = null; // cadastro que a Meta ainda não recebeu, só na memória desta página
+  const resposta = Object.assign(document.createElement('p'), { className: 'pergunta', tabIndex: -1 });
+  function perguntar() {
+    aviso.remove();
+    pergunta.insertAdjacentHTML('beforeend', `<p>Vale para todo o site, e você pode mudar em “Cookies”, no fim da página. <a class="link-txt">Política de Privacidade</a></p>
+      <div class="cookies__acoes">
+        <button type="button" class="btn btn--sm btn--linha" value="sim"><span class="btn__in">Sim, quero ajudar</span></button>
+        <button type="button" class="btn btn--sm btn--linha" value="nao"><span class="btn__in">Não, obrigado</span></button>
+      </div>`);
+    pergunta.querySelector('a').href = politica.href;
+    pergunta.hidden = false;
+    pergunta.addEventListener('click', (e) => {
+      const botao = e.target.closest('button');
+      if (!botao) return;
+      responder(botao.value);
+      resposta.focus({ preventScroll: true });
+    });
+  }
 
   /* ---------- Política de Privacidade ---------- */
   document.querySelectorAll('[data-com-cookies]').forEach((e) => { e.hidden = false; });

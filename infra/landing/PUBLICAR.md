@@ -43,6 +43,8 @@ const DESDE = ''; // dia em que ligou: '5 de janeiro de 2027'
 
 Com uma das duas vazia, nada aparece e nada é pedido à Meta. **Para ligar**, preencha as duas e publique só esse arquivo. O aviso, o link "Cookies" e os textos da Política de Privacidade trocam juntos, porque os dois textos já estão na página e é esse arquivo que escolhe qual mostrar. O navegador pode levar até 5 minutos para pegar a versão nova. **Para desligar**, esvazie `PIXEL` e publique de novo. O número do pixel não é segredo: ele aparece para qualquer visitante.
 
+No checklist e nas ideias em teste, quem se cadastra sem ter respondido ao aviso vê a pergunta mais uma vez, logo depois do cadastro. Com o "Sim", o pixel liga e o cadastro que acabou de acontecer é enviado, uma vez só. Cada página traz o título e o texto em `data-cookies-cadastro`; o resto fica em `cookies.js`.
+
 No Gerenciador de Eventos da Meta, deixe desligada a correspondência avançada automática. Ela leria nome e telefone dos formulários, e a política promete que isso não é enviado.
 
 A venda e o pixel não dependem um do outro: o `venda.py` só mexe nas páginas dos kits, e o pixel só em `cookies.js`. Podem ser ligados em qualquer ordem.
