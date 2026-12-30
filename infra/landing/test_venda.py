@@ -6,12 +6,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from itertools import permutations
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 SITE = AQUI.parents[1] / 'apps/landing'
 # o que vem na oferta, em ordem, entre o botão e quem vende
-PAGINAS = {'preco-certo': ['Garantia de 7 dias.', 'pela Stripe.'], 'texto-certo': ['Não gostou em 7 dias?']}
+PAGINAS = {'preco-certo': ['Garantia de 7 dias.', 'pela Stripe.'], 'texto-certo': ['Não gostou em 7 dias?'],
+           'motion-no-papo': ['Comprou e não serviu?']}
 LINK = 'https://buy.stripe.com/test_exemplo'
 DADOS = {'nome': r'Fulana & Filha \1 de Tal', 'cpf': '999.888.777-66', 'endereco': 'Rua Inventada, 10, Cidade, UF.'}
 
@@ -24,6 +26,9 @@ class Venda(unittest.TestCase):
             self.arquivo(nome).parent.mkdir(parents=True)
             shutil.copy(SITE / nome / 'index.html', self.arquivo(nome))
             self.arquivo(nome).chmod(0o640)
+        self.links = self.arquivo('links')
+        self.links.parent.mkdir()
+        shutil.copy(SITE / 'links/index.html', self.links)
         self.dados(DADOS)
 
     def arquivo(self, nome):
@@ -99,7 +104,7 @@ class Venda(unittest.TestCase):
             self.assertEqual(self.roda('abrir', n, LINK + n[0]), 0)
             aberta[n] = self.arquivo(n).read_bytes()
             self.assertEqual(self.roda('fechar', n), 0)
-        for um, outro in (PAGINAS, reversed(PAGINAS)):
+        for um, outro in permutations(PAGINAS, 2):
             for fecha_antes, fecha_depois in ((um, outro), (outro, um)):
                 with self.subTest(abre=um, fecha=fecha_antes):
                     estado = dict(original)
@@ -116,6 +121,26 @@ class Venda(unittest.TestCase):
         antes = self.arquivo('texto-certo').read_bytes()
         self.assertEqual(self.roda('abrir', 'texto-certo', LINK), 1)
         self.assertEqual(self.arquivo('texto-certo').read_bytes(), antes)
+
+    def test_links_so_mostra_com_a_venda_aberta(self):
+        fechada = self.links.read_bytes()
+        escondido, visivel = b'<li data-produto="motion-no-papo" hidden>', b'<li data-produto="motion-no-papo">'
+        self.assertEqual(fechada.count(escondido), 1)
+        for outra in ('preco-certo', 'texto-certo'):
+            self.assertEqual(self.roda('abrir', outra, LINK + outra[0]), 0)
+            self.assertEqual(self.links.read_bytes(), fechada)
+        self.assertEqual(self.roda('abrir', 'motion-no-papo', LINK), 0)
+        self.assertEqual(self.links.read_bytes(), fechada.replace(escondido, visivel))
+        self.links.write_bytes(fechada)  # publicaram /links/ de novo: abrir outra vez conserta
+        self.assertEqual(self.roda('abrir', 'motion-no-papo', LINK), 0)
+        self.assertEqual(self.links.read_bytes(), fechada.replace(escondido, visivel))
+        self.assertEqual(self.roda('fechar', 'motion-no-papo'), 0)
+        self.assertEqual(self.links.read_bytes(), fechada)
+        pagina = self.arquivo('motion-no-papo')
+        antes = pagina.read_bytes()
+        self.links.write_text('outra', encoding='utf-8')  # diferente da esperada: nada muda
+        self.assertEqual(self.roda('abrir', 'motion-no-papo', LINK), 1)
+        self.assertEqual(pagina.read_bytes(), antes)
 
 
 if __name__ == '__main__':
