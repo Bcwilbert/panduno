@@ -50,9 +50,9 @@
   };
   document.addEventListener('pnd:cadastro', (e) => {
     if (escolha === 'sim') enviarLead(e.detail);
-    else if (pergunta) {
+    else if (oQue) {
       pendente = { interesse: e.detail };
-      if (!escolha) perguntar();
+      if (!escolha) { aviso.remove(); setTimeout(perguntar, 500); } // antes, o foco vai para a confirmação
     }
   });
   // clique em comprar. Em lista de espera nenhum link vai para a Stripe, então o evento não sai
@@ -84,6 +84,7 @@
   // no celular o aviso ocupa lugar na página, em vez de flutuar: assim nunca cobre o formulário
   const mudouAltura = () => { if (window.ScrollTrigger) window.ScrollTrigger.refresh(); };
   link.addEventListener('click', () => {
+    janela.replaceChildren(); // o aviso pergunta o mesmo
     rodape.after(aviso);
     mudouAltura();
     aviso.focus();
@@ -92,43 +93,56 @@
     const botao = e.target.closest('button');
     if (!botao) return;
     const reaberto = aviso.previousElementSibling === rodape;
-    responder(botao.value);
+    aviso.remove();
+    mudouAltura();
     if (reaberto) link.focus();
+    responder(botao.value);
   });
   function responder(valor) {
     escolha = valor;
     try { localStorage.setItem(CHAVE, escolha); } catch (err) { /* vale só nesta página */ }
-    aviso.remove();
-    if (pergunta && !pergunta.hidden) {
-      resposta.textContent = escolha === 'sim' ? 'Obrigado pela ajuda.' : 'Tudo bem. Os cookies da Meta ficam desligados.';
-      pergunta.replaceWith(resposta);
-    }
-    mudouAltura();
     if (escolha !== 'sim') { desligar(); return; }
     ligar();
     if (pendente) enviarLead(pendente.interesse);
     pendente = null; // um cadastro, um Lead
   }
 
-  /* ---------- Pergunta depois do cadastro ----------
-     Só nas páginas com data-cookies-cadastro, que traz o título e o texto. Quem já respondeu ao aviso não vê. */
-  const pergunta = document.querySelector('[data-cookies-cadastro]');
+  /* ---------- Janelinha depois do cadastro ----------
+     Só nas páginas com data-cookies-cadastro, que diz o que levar a mais cozinhas. Quem já respondeu ao aviso não vê. */
+  const oQue = document.querySelector('[data-cookies-cadastro]')?.dataset.cookiesCadastro;
   let pendente = null; // cadastro que a Meta ainda não recebeu, só na memória desta página
-  const resposta = Object.assign(document.createElement('p'), { className: 'pergunta', tabIndex: -1 });
+  const janela = document.createElement('section');
+  janela.className = 'janelinha';
+  janela.setAttribute('aria-label', 'Cookies');
+  janela.setAttribute('aria-live', 'polite'); // já na página, vazia: assim o leitor de tela anuncia o que entra, sem mexer no foco
+  if (oQue) document.querySelector('main').after(janela);
   function perguntar() {
-    aviso.remove();
-    pergunta.insertAdjacentHTML('beforeend', `<p>Vale para todo o site, e você pode mudar em “Cookies”, no fim da página. <a class="link-txt">Política de Privacidade</a></p>
-      <div class="cookies__acoes">
-        <button type="button" class="btn btn--sm btn--linha" value="sim"><span class="btn__in">Sim, quero ajudar</span></button>
-        <button type="button" class="btn btn--sm btn--linha" value="nao"><span class="btn__in">Não, obrigado</span></button>
-      </div>`);
-    pergunta.querySelector('a').href = politica.href;
-    pergunta.hidden = false;
-    pergunta.addEventListener('click', (e) => {
+    if (escolha || aviso.isConnected) return; // já abriu "Cookies" no rodapé
+    const confirmacao = document.activeElement;
+    janela.innerHTML = `<div class="janelinha__in">
+      <h2>Ajuda a levar ${oQue} a mais cozinhas?</h2>
+      <p>Com o seu sim, cookies da Meta registram o seu cadastro. Nome e WhatsApp não vão junto. <a>Saiba mais</a></p>
+      <div class="janelinha__acoes">
+        <button type="button" class="btn btn--linha" value="sim"><span class="btn__in">Aceito</span></button>
+        <button type="button" class="btn btn--linha" value="nao"><span class="btn__in">Não, obrigado</span></button>
+      </div>
+    </div>`;
+    const caixa = janela.firstElementChild;
+    caixa.querySelector('a').href = politica.href;
+    caixa.addEventListener('click', (e) => {
       const botao = e.target.closest('button');
       if (!botao) return;
       responder(botao.value);
-      resposta.focus({ preventScroll: true });
+      // mesmo tamanho por 2 segundos: o segundo toque de quem tocou duas vezes cai aqui, não na página
+      caixa.style.height = `${caixa.offsetHeight}px`;
+      const fim = Object.assign(document.createElement('p'), { tabIndex: -1, textContent: escolha === 'sim' ? 'Obrigado!' : 'Tudo bem, fica desligado.' });
+      caixa.replaceChildren(fim);
+      fim.focus({ preventScroll: true });
+      setTimeout(() => {
+        const comFoco = caixa.contains(document.activeElement);
+        caixa.remove();
+        if (comFoco) confirmacao.focus({ preventScroll: true });
+      }, 2000);
     });
   }
 
