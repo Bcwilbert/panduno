@@ -121,7 +121,7 @@
     const confirmacao = document.activeElement;
     janela.innerHTML = `<div class="janelinha__in">
       <h2>Ajuda a levar ${oQue} a mais cozinhas?</h2>
-      <p>Com o seu sim, cookies da Meta registram o seu cadastro. Nome e WhatsApp não vão junto. <a>Saiba mais</a></p>
+      <p>São cookies da Meta, para os anúncios. Nome e WhatsApp não vão junto. <a>Saiba mais</a></p>
       <div class="janelinha__acoes">
         <button type="button" class="btn btn--linha" value="sim"><span class="btn__in">Aceito</span></button>
         <button type="button" class="btn btn--linha" value="nao"><span class="btn__in">Não, obrigado</span></button>

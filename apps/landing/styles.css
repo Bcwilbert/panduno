@@ -730,13 +730,13 @@ button { font: inherit; color: inherit; }
 .janelinha h2 { margin: 0 0 2px; font-family: var(--f-display); font-weight: 600; font-size: 16px; line-height: 1.2; }
 .janelinha p { margin: 0; }
 .janelinha p[tabindex] { font-size: 17px; font-weight: 600; text-align: center; outline: 0; }
-.janelinha a { font-weight: 700; text-underline-offset: 3px; }
+.janelinha a { font-weight: 700; white-space: nowrap; text-underline-offset: 3px; }
 .janelinha__acoes { display: flex; gap: 10px; margin-top: 7px; }
 .janelinha .btn { flex: 1 1 0; min-width: max-content; height: 44px; padding: 0 14px; font-size: 14px; }
 /* "Aceito" maior e preenchido. Sem esta regra, os dois botões ficam iguais */
 .janelinha .btn[value="sim"] { flex-grow: 3; background: var(--terracota-ink); box-shadow: none; color: #fff; font-size: 18px; }
-@media (max-width: 899px) { body:has(.janelinha__in) { padding-bottom: 170px; } } /* o rodapé continua alcançável */
-@media (min-width: 900px) { .janelinha { left: auto; right: 24px; bottom: 24px; width: 340px; } }
+body:has(.janelinha__in) { padding-bottom: 170px; } /* o rodapé continua alcançável */
+@media (min-width: 900px) { .janelinha { left: 24px; right: auto; bottom: 24px; width: 340px; } }
 @media (prefers-reduced-motion: no-preference) {
   .janelinha__in { animation: janelinha 280ms var(--ease-out); }
   @keyframes janelinha { from { opacity: 0; transform: translateY(16px); } }
