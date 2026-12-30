@@ -1,4 +1,4 @@
-/* Formulário do checklist. Mesma validação, máscara e envio do formulário da
+/* Formulário do checklist e dos avisos em vídeo (avisos/), que não tem a pergunta. Mesma validação, máscara e envio do formulário da
    página inicial (main.js), que não serve aqui porque depende do GSAP. */
 (() => {
   'use strict';
@@ -12,9 +12,9 @@
   let dados = null; // o cadastro aceito, só na memória desta página
 
   // quem já se cadastrou neste aparelho não vê a pergunta
-  try { pergunta.hidden = localStorage.getItem('pnd-cadastro') === 'sim'; } catch (err) { /* sem armazenamento: mostra */ }
+  if (pergunta) try { pergunta.hidden = localStorage.getItem('pnd-cadastro') === 'sim'; } catch (err) { /* sem armazenamento: mostra */ }
   // ordem sorteada a cada visita: a primeira opção de uma lista costuma receber mais toques
-  pergunta.append(...[...pergunta.querySelectorAll('[data-resposta]')].map((b) => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map((x) => x[1]));
+  if (pergunta) pergunta.append(...[...pergunta.querySelectorAll('[data-resposta]')].map((b) => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map((x) => x[1]));
 
   const marca = (inp, bad) => {
     inp.closest('.field').classList.toggle('is-bad', bad);
@@ -59,14 +59,14 @@
     document.dispatchEvent(new CustomEvent('pnd:cadastro', { detail: f.elements.interesse.value })); // cookies.js
     try { localStorage.setItem('pnd-cadastro', 'sim'); } catch (err) { /* as ferramentas grátis pedem o contato de novo */ } // contato.js
     f.hidden = true;
-    document.querySelectorAll('[data-ir]').forEach((a) => { a.hidden = true; }); // o atalho perde o destino
+    document.querySelectorAll('[data-ir]').forEach((a) => { a.hidden = true; }); // o que só serve antes do cadastro
     pronto.hidden = false;
-    pronto.querySelector('[data-baixar]').focus();
+    pronto.querySelector('[data-foco], [data-baixar]').focus();
   });
 
   // A resposta entra na central como outro cadastro da mesma pessoa. Não dispara pnd:cadastro:
   // o anúncio contaria a pessoa duas vezes. Se o envio falhar, agradece do mesmo jeito.
-  pergunta.addEventListener('click', (e) => {
+  if (pergunta) pergunta.addEventListener('click', (e) => {
     const botao = e.target.closest('[data-resposta]');
     if (!botao || pergunta.hidden) return;
     pergunta.hidden = true;

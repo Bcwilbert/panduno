@@ -125,6 +125,7 @@ export const GRATIS = [
   { chave: "checklist", nome: "Checklist da cozinha", interesse: "Checklist grátis" },
   { chave: "calculadora-do-prato", nome: "Calculadora do Prato", interesse: "Calculadora do Prato" },
   { chave: "resposta-certa", nome: "Resposta Certa", interesse: "Resposta Certa" },
+  { chave: "avisos-em-video", nome: "Avisos em vídeo", interesse: "Avisos em vídeo" },
 ];
 
 // Os produtos ligados que estão entre os códigos pagos.

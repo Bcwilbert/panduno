@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cinco avisos em vídeo para o Stories, grátis | Panduno</title>
+<meta name="description" content='"Abrimos no feriado", "Hoje não abrimos", "Estamos contratando" e mais dois. Baixe, escreva o seu horário e poste. Grátis, para restaurante.'>
+<meta name="theme-color" content="#FAF5EB">
+<link rel="canonical" href="https://panduno.com.br/avisos/">
+<meta property="og:title" content="Cinco avisos em vídeo para o Stories, grátis | Panduno">
+<meta property="og:description" content='"Abrimos no feriado", "Hoje não abrimos", "Estamos contratando" e mais dois. Baixe, escreva o seu horário e poste. Grátis, para restaurante.'>
+<meta property="og:url" content="https://panduno.com.br/avisos/">
+<meta property="og:image" content="https://panduno.com.br/assets/avisos/link.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="/assets/simbolo.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/paginas.css">
+<link rel="stylesheet" href="/avisos/avisos.css">
+</head>
+<body>
+
+<header class="topo wrap">
+  <a href="/" class="topo__logo"><img src="/assets/logo-horizontal.svg" alt="Panduno, página inicial" width="200" height="63"></a>
+  <nav class="topo__links" aria-label="Principal">
+    <a href="/preco-certo/" class="link-u">Kit Preço Certo</a>
+    <a href="/checklist/" class="link-u">Checklist grátis</a>
+  </nav>
+</header>
+
+<main>
+
+  <section class="baixa baixa--avisos wrap">
+    <div class="baixa__txt">
+      <h1 class="hero__title">Cinco avisos em vídeo para o Stories do seu restaurante</h1>
+      <p class="hero__lead">Baixe no celular, escreva o seu horário e poste.</p>
+      <a href="#pegar" class="btn btn--lg btn--block baixa__ir" data-ir><span class="btn__in">Quero os cinco avisos grátis</span></a>
+    </div>
+    <figure class="capas" data-ir>
+      <div class="capas__fila" tabindex="0" role="group" aria-label="As cinco capas">
+        <img src="/assets/avisos/abrimos-no-feriado.webp" width="450" height="800" alt="Aviso Abrimos no feriado">
+        <img src="/assets/avisos/hoje-nao-abrimos.webp" width="450" height="800" alt="Aviso Hoje não abrimos">
+        <img src="/assets/avisos/ja-estamos-abertos.webp" width="450" height="800" alt="Aviso Já estamos abertos">
+        <img src="/assets/avisos/estamos-contratando.webp" width="450" height="800" alt="Aviso Estamos contratando">
+        <img src="/assets/avisos/peca-pelo-whatsapp.webp" width="450" height="800" alt="Aviso Peça pelo WhatsApp">
+      </div>
+      <figcaption class="miudo">Os horários, a vaga e o telefone são exemplos. No vídeo, a placa vem vazia para você escrever.</figcaption>
+    </figure>
+    <div class="baixa__form" id="pegar" data-ir>
+      <!-- method="post" só evita que os dados apareçam no endereço se o JavaScript não carregar -->
+      <form class="form" method="post" data-form novalidate>
+        <input type="hidden" name="interesse" value="Avisos em vídeo">
+        <div class="field">
+          <input id="c-nome" aria-describedby="c-nome-err" name="nome" type="text" autocomplete="name" placeholder=" " required>
+          <label for="c-nome">Seu nome</label>
+          <span class="field__err" id="c-nome-err">Informe seu nome.</span>
+        </div>
+        <div class="field">
+          <input id="c-whats" aria-describedby="c-whats-err" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder=" " required>
+          <label for="c-whats">WhatsApp</label>
+          <span class="field__err" id="c-whats-err">Informe um WhatsApp válido com DDD.</span>
+        </div>
+        <div class="field">
+          <input id="c-rest" aria-describedby="c-rest-err" name="restaurante" type="text" autocomplete="organization" placeholder=" " required>
+          <label for="c-rest">Nome do restaurante</label>
+          <span class="field__err" id="c-rest-err">Informe o nome do restaurante.</span>
+        </div>
+        <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+          <input type="text" name="website" tabindex="-1" autocomplete="off">
+        </div>
+        <button type="submit" class="btn btn--lg btn--block"><span class="btn__in">Quero os cinco avisos grátis</span></button>
+        <p class="form__status" data-form-status role="status"></p>
+        <p class="form__legal">Os vídeos aparecem aqui mesmo, logo depois do envio. Ao enviar, você também aceita receber novidades da Panduno pelo WhatsApp. Veja a <a href="/privacidade/" class="link-u">Política de Privacidade</a>.</p>
+      </form>
+    </div>
+  </section>
+
+  <section class="pronto wrap" aria-labelledby="pronto" data-pronto hidden>
+    <h2 class="h2" id="pronto" tabindex="-1" data-foco>Pronto. Seus avisos estão aqui.</h2>
+    <ul class="avisos">
+      <li class="aviso">
+        <img src="/assets/avisos/abrimos-no-feriado.webp" width="450" height="800" alt="">
+        <h3 id="v-abrimos-no-feriado">Abrimos no feriado</h3>
+        <p>Escreva o seu horário.</p>
+        <a class="btn btn--block" href="/assets/avisos/abrimos-no-feriado.mp4" download aria-describedby="v-abrimos-no-feriado" data-video><span class="btn__in">Baixar o vídeo</span></a>
+      </li>
+      <li class="aviso">
+        <img src="/assets/avisos/hoje-nao-abrimos.webp" width="450" height="800" alt="">
+        <h3 id="v-hoje-nao-abrimos">Hoje não abrimos</h3>
+        <p>Escreva quando você volta.</p>
+        <a class="btn btn--block" href="/assets/avisos/hoje-nao-abrimos.mp4" download aria-describedby="v-hoje-nao-abrimos" data-video><span class="btn__in">Baixar o vídeo</span></a>
+      </li>
+      <li class="aviso">
+        <img src="/assets/avisos/ja-estamos-abertos.webp" width="450" height="800" alt="">
+        <h3 id="v-ja-estamos-abertos">Já estamos abertos</h3>
+        <p>Escreva o horário de hoje.</p>
+        <a class="btn btn--block" href="/assets/avisos/ja-estamos-abertos.mp4" download aria-describedby="v-ja-estamos-abertos" data-video><span class="btn__in">Baixar o vídeo</span></a>
+      </li>
+      <li class="aviso">
+        <img src="/assets/avisos/estamos-contratando.webp" width="450" height="800" alt="">
+        <h3 id="v-estamos-contratando">Estamos contratando</h3>
+        <p>Escreva a vaga e o contato.</p>
+        <a class="btn btn--block" href="/assets/avisos/estamos-contratando.mp4" download aria-describedby="v-estamos-contratando" data-video><span class="btn__in">Baixar o vídeo</span></a>
+      </li>
+      <li class="aviso">
+        <img src="/assets/avisos/peca-pelo-whatsapp.webp" width="450" height="800" alt="">
+        <h3 id="v-peca-pelo-whatsapp">Peça pelo WhatsApp</h3>
+        <p>Escreva o seu número.</p>
+        <a class="btn btn--block" href="/assets/avisos/peca-pelo-whatsapp.mp4" download aria-describedby="v-peca-pelo-whatsapp" data-video><span class="btn__in">Baixar o vídeo</span></a>
+      </li>
+    </ul>
+    <div class="depois">
+      <div class="usar">
+        <h3>Como usar</h3>
+        <ol>
+          <li>Baixe o vídeo no celular.</li>
+          <li>No Instagram, comece um Story e escolha o vídeo. No WhatsApp, comece um Status.</li>
+          <li>Escreva dentro da placa escura e poste.</li>
+        </ol>
+        <p><strong>No iPhone:</strong> o vídeo pode ir para o aplicativo Arquivos. Abra ali, toque em Compartilhar e em Salvar Vídeo.</p>
+        <p><strong>Dica:</strong> no Story, você pode colar na placa a figurinha de link do seu WhatsApp, no lugar do número.</p>
+      </div>
+      <div class="convite">
+        <img src="/assets/motion/oferta.webp" width="540" height="960" loading="lazy" alt="">
+        <h3>Quer com o nome, o preço e a foto do seu restaurante?</h3>
+        <p>Estes cinco avisos foram feitos com o Motion no Papo. Ele ensina o Claude ou o ChatGPT a fazer o vídeo que você pedir: a oferta do dia, o cardápio da semana, a vaga. R$&nbsp;47, uma vez só. A conta de IA é a sua, paga à parte.</p>
+        <a class="btn btn--sm btn--linha" href="/motion-no-papo/"><span class="btn__in">Ver o Motion no Papo</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="faixa faixa--salvia">
+    <div class="wrap">
+      <h2 class="h2">O que tem nos vídeos</h2>
+      <ul class="folhas">
+        <li><h3>Uma placa para o seu texto</h3><p>Ela fica parada do começo ao fim, longe dos botões do Instagram.</p></li>
+        <li><h3>Desenho animado e som</h3><p>São cinco estilos: festa, caderno, letreiro, jornal e vitrine. A trilha é livre, e você pode usar em conta comercial e em anúncio.</p></li>
+        <li><h3>Nenhum nome</h3><p>Não aparece marca de restaurante nem da Panduno.</p></li>
+      </ul>
+      <p class="miudo">Vídeos em pé, de até 8 segundos. Use quantas vezes quiser no seu restaurante. Só não venda os arquivos.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="pe">
+  <div class="wrap pe__in">
+    <p>Panduno Soluções Tecnológicas · <a href="mailto:contato@panduno.com.br">contato@panduno.com.br</a></p>
+    <nav class="pe__links" aria-label="Rodapé">
+      <a href="/">Início</a>
+      <a href="/preco-certo/">Kit Preço Certo</a>
+      <a href="/checklist/">Checklist grátis</a>
+      <a href="/privacidade/">Política de Privacidade</a>
+      <a href="https://www.instagram.com/panduno.app/">Instagram</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="/origem.js"></script>
+<script src="/cookies.js"></script>
+<script src="/avisos/avisos.js"></script>
+<script src="/checklist/checklist.js"></script>
+</body>
+</html>
