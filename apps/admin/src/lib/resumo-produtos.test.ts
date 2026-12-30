@@ -174,12 +174,13 @@ test("cadastro repetido conta uma pessoa; telefone de teste e perguntas ficam fo
         lead("11911110002", "Checklist grátis"),
         lead("11911110001", "Calculadora do Prato"),
         lead("11900000000", "Resposta Certa"),
+        lead("11911110002", "Avisos em vídeo"),
         lead("11911110003", "Pergunta: subir o preço"),
         lead("11911110004", null),
       ],
     });
     const depois = (await resumoProdutos()).gratis.map((g) => g.pessoas);
-    assert.deepEqual(depois.map((n, i) => n - antes[i]), [2, 1, 0]);
+    assert.deepEqual(depois.map((n, i) => n - antes[i]), [2, 1, 0, 1]);
   } finally {
     await prisma.lead.deleteMany({ where: { userAgent: "teste-resumo" } });
   }
@@ -201,7 +202,7 @@ test("gravar o mesmo dia duas vezes não dobra; dias diferentes somam; sem regis
     const r = await resumoProdutos();
     assert.deepEqual([r.gratis[0].gastoCentavos, r.gratis[0].conteudos, r.soma.gastoCentavos], [2350, 3, 2350]);
     assert.equal(r.gravados!.velho, false);
-    assert.equal(r.semRegistro.length, 5);
+    assert.equal(r.semRegistro.length, 6);
     await gravarRegistros([reg(4, 0, 0, "resposta-certa")]);
     const velho = await resumoProdutos();
     assert.equal(velho.gravados!.velho, true, "um produto atrasado não se esconde atrás dos que estão em dia");

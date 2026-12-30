@@ -63,6 +63,12 @@ A central nova precisa estar no ar antes de o anúncio começar. A antiga aceita
 
 As taxas do iFood da calculadora estão na página, em "Onde você vende", no campo de pagamento online, no exemplo e em "Como a conta é feita". Mudou a taxa? Mude ali e na planilha do kit no mesmo dia.
 
+## Avisos em vídeo
+
+`avisos` usa o formulário de `checklist/checklist.js`. Publique, nesta ordem, `checklist`, `assets/avisos`, `avisos` e `links`. Com o `checklist.js` antigo, o formulário dos avisos não funciona. O navegador pode levar até 5 minutos para pegar o novo.
+
+No celular, o botão carrega o vídeo logo depois do cadastro e abre o menu de compartilhar. No computador ele só baixa, porque ali o menu não salva o arquivo. Trocou um vídeo? Mantenha o nome do arquivo: ele é o nome que a pessoa recebe.
+
 ## Ideias em teste
 
 As páginas de `ideias/` são iguais em tudo, menos no texto: mudou uma, mude as três. Elas ficam fora da busca (`noindex`) e nenhuma outra página leva a elas.

@@ -1,0 +1,54 @@
+/* Página dos avisos em vídeo. Carregada depois de styles.css e paginas.css. */
+
+/* ---------- Capas ---------- */
+.capas { min-width: 0; margin: 0; display: grid; gap: 14px; }
+.capas__fila { display: grid; grid-auto-flow: column; }
+.capas img, .aviso img { display: block; width: 100%; height: auto; border: 2px solid var(--espresso); border-radius: 12px; }
+@media (max-width: 899px) {
+  /* em 390 x 664, o botão cabe na primeira tela mesmo com o aviso de cookies aberto */
+  .baixa--avisos { padding-top: 4px; }
+  .baixa--avisos .hero__title { font-size: clamp(30px, 8.6vw, 44px); line-height: 1.04; }
+  .baixa--avisos .hero__lead { line-height: 1.42; }
+}
+@media (max-width: 599px) { /* fileira que rola para o lado; a terceira capa aparece pela metade */
+  .capas__fila { grid-auto-columns: 38%; gap: 12px; margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter) 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); scrollbar-color: var(--espresso) transparent; }
+  .capas img { scroll-snap-align: start; }
+}
+@media (min-width: 600px) { .capas__fila { grid-template-columns: repeat(5, 1fr); gap: 12px; } }
+
+/* ---------- Depois do cadastro ---------- */
+.baixa--avisos:has(form[hidden]) { padding-bottom: 28px; }
+.pronto { padding-bottom: 72px; }
+.pronto h2:focus { outline: 0; }
+.pronto h3 { margin: 0; font-family: var(--f-display); font-weight: 600; font-size: 21px; line-height: 1.2; }
+.pronto p { margin: 0; }
+.avisos { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 16px; }
+.aviso { display: grid; grid-template-columns: 92px 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 16px; padding: 14px; border: 2px solid var(--espresso); border-radius: 18px; background: #fff; }
+.aviso img { grid-row: 1 / -1; }
+.aviso h3 { align-self: end; }
+.aviso p { margin-top: 4px; }
+.aviso .btn { align-self: start; height: 50px; margin-top: 12px; padding-inline: 8px; font-size: 16px; }
+.aviso .btn[aria-disabled] { background: #6F5343; cursor: progress; }
+.depois { display: grid; gap: 32px; margin-top: 40px; }
+.usar { display: grid; align-content: start; gap: 14px; }
+.usar h3 { font-size: 26px; }
+.usar ol { margin: 0; padding-left: 24px; display: grid; gap: 10px; }
+.pronto .convite { align-content: start; margin: 0; padding: 22px; }
+@media (min-width: 600px) {
+  .avisos { grid-template-columns: 1fr 1fr; }
+  .pronto .convite { grid-template-columns: 110px 1fr; column-gap: 22px; }
+  .pronto .convite img { grid-row: 1 / 4; }
+  .pronto .convite > :not(img) { grid-column: 2; }
+  .pronto .convite .btn { justify-self: start; padding-inline: 20px; }
+}
+@media (min-width: 900px) {
+  .baixa--avisos .hero__title { font-size: clamp(38px, 3.9vw, 54px); }
+  /* depois do envio, o título encolhe para os botões caberem na primeira tela */
+  .baixa--avisos:has(form[hidden]) { grid-template-columns: 1fr; padding-top: 16px; }
+  .baixa--avisos:has(form[hidden]) .hero__title { font-size: 36px; }
+  .avisos { grid-template-columns: repeat(5, 1fr); margin-top: 24px; }
+  .aviso { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr auto; padding: 12px; }
+  .aviso img { grid-row: auto; margin-bottom: 14px; }
+  .depois { grid-template-columns: 1fr 1fr; gap: 56px; margin-top: 56px; }
+  .pronto { padding-bottom: 104px; }
+}
