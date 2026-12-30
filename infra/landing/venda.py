@@ -15,7 +15,8 @@ from pathlib import Path
 
 CPF = re.compile(r'[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}')
 LINK = re.compile(r'https://buy\.stripe\.com/[A-Za-z0-9_]+')
-PAGINAS = ('preco-certo', 'texto-certo')
+PAGINAS = ('preco-certo', 'texto-certo', 'motion-no-papo')
+EM_LINKS = ('motion-no-papo',)  # só aparecem em /links/ com a venda aberta
 EMAIL = '<a href="mailto:contato@panduno.com.br">contato@panduno.com.br</a>'
 
 # O que este script escreve, para tirar antes de escrever de novo.
@@ -61,6 +62,14 @@ def montar(pagina, link='', vendedor=''):
     return RODAPE.sub(lambda m: m[1] + no_rodape, pagina)
 
 
+def listar(links, pagina, aberta):
+    """Devolve a página /links/ com o item do kit à vista ou escondido."""
+    item = re.compile(rf'(<li data-produto="{pagina}")(?: hidden)?>')
+    if len(item.findall(links)) != 1:
+        raise Parada('a página de links está diferente da esperada.')
+    return item.sub(r'\1>' if aberta else r'\1 hidden>', links)
+
+
 def trocar(arquivo, texto, pasta):
     """Troca o arquivo de uma vez, com o mesmo dono e permissão. O temporário fica fora do site."""
     atual = arquivo.stat()
@@ -101,12 +110,18 @@ def main():
                 raise Parada(f'esse link de pagamento já está na página {outra}.')
         vendedor = ler_vendedor(a.pasta / 'venda.json')
     antes = arquivo.read_bytes().decode('utf-8')
-    depois = montar(antes, link, vendedor)
+    trocas = [(arquivo, antes, montar(antes, link, vendedor))]
+    if a.pagina in EM_LINKS:
+        links = a.pasta / 'site' / 'links' / 'index.html'
+        antes = links.read_bytes().decode('utf-8')
+        trocas.append((links, antes, listar(antes, a.pagina, bool(link))))
     estado = 'aberta' if link else 'fechada, com lista de espera'
-    if depois == antes:
+    trocas = [(onde, depois) for onde, antes, depois in trocas if depois != antes]
+    if not trocas:
         print(f'Nada a mudar: a venda de {a.pagina} já está {estado}.')
         return
-    trocar(arquivo, depois, a.pasta)
+    for onde, depois in trocas:
+        trocar(onde, depois, a.pasta)
     print(f'Pronto: venda de {a.pagina} {estado}.')
 
 

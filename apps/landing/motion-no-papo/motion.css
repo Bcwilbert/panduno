@@ -1,0 +1,56 @@
+/* Página do Motion no Papo. Carregada depois de styles.css e paginas.css. */
+
+/* ---------- Primeira tela ---------- */
+/* a tela do celular da foto, em porcentagem da foto: trocou a foto, meça de novo */
+.capa { position: relative; overflow: hidden; border: 2px solid var(--espresso); border-radius: 16px; }
+.capa > img { width: 100%; height: auto; }
+.capa > video { position: absolute; left: 8.4%; top: 24%; width: 24.53%; height: 49.07%; object-fit: cover; }
+@media (max-width: 899px) { /* em 390 x 664, o botão cabe na primeira tela mesmo com o aviso de cookies aberto */
+  .abre--video { gap: 28px; padding-top: 4px; }
+  .abre--video .abre__txt { gap: 12px; }
+  .abre--video .hero__title { font-size: clamp(29px, 8.2vw, 44px); line-height: 1.04; }
+  .abre--video .hero__lead { line-height: 1.42; }
+  .abre--video .abre__txt .miudo { margin-top: 0; }
+}
+
+/* ---------- Vídeos e pedidos ---------- */
+.intro { max-width: 60ch; margin: 16px 0 0; }
+.outra { margin-top: 72px; }
+.pedidos { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 44px; }
+.pedido { width: 100%; max-width: 300px; margin: 0 auto; }
+.tela { position: relative; overflow: hidden; aspect-ratio: 9 / 16; border: 2px solid var(--espresso); border-radius: 22px; background: var(--espresso); }
+.tela :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pedido figcaption { display: grid; justify-items: end; gap: 8px; margin-top: 16px; }
+.balao { position: relative; margin: 0 8px 0 0; padding: 12px 16px; border-radius: 18px 18px 0 18px; background: #C9DDB0; font-size: 17px; line-height: 1.4; }
+.balao::after { content: ""; position: absolute; right: -9px; bottom: 0; width: 10px; height: 14px; background: inherit; clip-path: polygon(0 0, 0 100%, 100% 100%); }
+.ajuste { margin: 0 8px 0 0; font-size: 16px; }
+.depois { display: grid; justify-items: start; gap: 24px; margin-top: 36px; }
+.depois .miudo { max-width: 70ch; }
+@media (min-width: 760px) { .pedidos { grid-template-columns: repeat(3, 1fr); gap: 28px; } }
+@media (max-width: 759px) { /* fileira que rola para o lado; o próximo vídeo aparece pela metade */
+  .pedidos--fila { grid-auto-flow: column; grid-auto-columns: 68%; gap: 16px; margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter) 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); scrollbar-color: var(--espresso) transparent; }
+  .pedidos--fila > li { scroll-snap-align: start; }
+}
+
+/* ---------- Botões do vídeo (motion.js) ---------- */
+.v-btn { position: absolute; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; height: 44px; padding: 0; border: 2px solid var(--marfim); border-radius: 999px; background: rgba(59, 40, 32, 0.88); color: #fff; font-weight: 700; font-size: 15px; line-height: 1; cursor: pointer; }
+.v-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.v-btn:focus-visible { outline: 3px solid var(--mel); outline-offset: 2px; box-shadow: 0 0 0 8px var(--espresso); }
+.v-som { right: 10px; bottom: 10px; padding: 0 14px; }
+.v-toca { left: 10px; bottom: 10px; }
+.tela.is-parado .v-toca { left: 50%; bottom: 50%; width: 76px; height: 76px; translate: -50% 50%; }
+.tela.is-parado .v-toca svg { width: 32px; height: 32px; }
+
+/* ---------- Fotos e listas ---------- */
+.foto { width: 100%; height: auto; border: 2px solid var(--espresso); border-radius: 16px; }
+.vem { display: grid; gap: 36px; margin-top: 36px; }
+.vem .kit { margin: 0; gap: 28px; }
+.vem .kit h3 { font-size: 24px; }
+.lista ul { margin: 0; padding-left: 22px; display: grid; gap: 12px; }
+.lista p { margin: 24px 0 0; font-weight: 700; }
+.fim--foto .wrap { gap: 36px; }
+.fim__txt { display: grid; justify-items: start; gap: 20px; }
+@media (min-width: 900px) {
+  .vem { grid-template-columns: 1.1fr 0.9fr; gap: 64px; align-items: start; margin-top: 52px; }
+  .fim--foto .wrap { grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; text-align: left; }
+}

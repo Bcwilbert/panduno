@@ -15,6 +15,7 @@
   const kit = {
     '/preco-certo/': { content_name: 'Kit Preço Certo', value: 37.00, currency: 'BRL' },
     '/texto-certo/': { content_name: 'Kit Texto Certo', value: 27.00, currency: 'BRL' },
+    '/motion-no-papo/': { content_name: 'Motion no Papo', value: 47.00, currency: 'BRL' },
   }[location.pathname.replace(/index\.html$/, '')];
 
   /* ---------- Meta: nada aqui roda antes do "Aceitar" ---------- */
