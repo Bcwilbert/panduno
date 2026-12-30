@@ -2,7 +2,7 @@
 // Exige DATABASE_URL, como lojas.test.ts. O SDK real fala com uma Stripe de mentira: nenhuma chamada sai da máquina.
 import { test, before, after, mock } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import http, { type RequestOptions } from "node:http";
 import https from "node:https";
 import type { AddressInfo } from "node:net";
@@ -19,6 +19,8 @@ const COMPRAS: Record<string, string[]> = {
   [sessao("kit")]: ["prod_k"],
   [sessao("kitfichas")]: ["prod_k", "prod_f"],
   [sessao("texto")]: ["prod_t"],
+  [sessao("motion")]: ["prod_m"],
+  [sessao("motionkit")]: ["prod_k", "prod_m"],
   [sessao("outro")]: ["prod_desconhecido"],
 };
 
@@ -34,9 +36,10 @@ const servidor = http.createServer((req, res) => {
 const registro: string[] = [];
 
 before(async () => {
-  Object.assign(process.env, { KIT_DIR: pasta, KIT_STRIPE_PRODUCT_ID: "prod_k", FICHAS_STRIPE_PRODUCT_ID: "prod_f", TEXTO_STRIPE_PRODUCT_ID: "prod_t", STRIPE_SECRET_KEY: "sk_test_x" });
+  Object.assign(process.env, { KIT_DIR: pasta, KIT_STRIPE_PRODUCT_ID: "prod_k", FICHAS_STRIPE_PRODUCT_ID: "prod_f", TEXTO_STRIPE_PRODUCT_ID: "prod_t", MOTION_STRIPE_PRODUCT_ID: "prod_m", STRIPE_SECRET_KEY: "sk_test_x" });
   mkdirSync(path.join(pasta, "fichas"));
-  for (const n of ["planilha.xlsx", "guia.pdf", "texto-certo.pdf", "texto-certo.html", "fichas/Fichas.xlsx", "fichas/Molhos 10.pdf", "fichas/Molhos 2.pdf", "fichas/.DS_Store"]) writeFileSync(path.join(pasta, n), `inventado ${n}`);
+  mkdirSync(path.join(pasta, "motion"));
+  for (const n of ["planilha.xlsx", "guia.pdf", "texto-certo.pdf", "texto-certo.html", "fichas/Fichas.xlsx", "fichas/Molhos 10.pdf", "fichas/Molhos 2.pdf", "fichas/.DS_Store", "motion/guia.pdf", "motion/motion-no-papo.zip", "motion/comandos.html"]) writeFileSync(path.join(pasta, n), `inventado ${n}`);
   mock.method(console, "error", (l: string) => void registro.push(l));
   await new Promise<void>((r) => servidor.listen(0, "127.0.0.1", r));
   const { port } = servidor.address() as AddressInfo;
@@ -55,9 +58,9 @@ const baixar = async (compra: string, arquivo: string, nome?: string) => {
   const q = new URLSearchParams({ session_id: sessao(compra), ...(nome ? { nome } : {}) });
   return GET(new NextRequest(`http://localhost/api/kit/${arquivo}?${q}`), { params: Promise.resolve({ arquivo }) });
 };
-const abrirPagina = async (compra: string) => {
-  const { GET } = await import("@/app/kit/texto-certo/route");
-  return GET(new NextRequest(`http://localhost/kit/texto-certo?session_id=${sessao(compra)}`));
+const abrirPagina = async (compra: string, pagina: "texto-certo" | "motion-no-papo" = "texto-certo") => {
+  const { GET } = pagina === "texto-certo" ? await import("@/app/kit/texto-certo/route") : await import("@/app/kit/motion-no-papo/route");
+  return GET(new NextRequest(`http://localhost/kit/${pagina}?session_id=${sessao(compra)}`));
 };
 
 test("fichas: planilha primeiro, PDFs em ordem natural, arquivo oculto de fora", async () => {
@@ -74,7 +77,7 @@ test("kit com fichas mostra uma planilha só, a das fichas; só kit continua com
 
 test("título com um, dois e três produtos; produto sem código fica desligado", () => {
   assert.equal(tituloDe(PRODUTOS.slice(0, 2)), "Seu Kit Preço Certo e suas Fichas de montagem estão prontos");
-  assert.equal(tituloDe(PRODUTOS), "Seu Kit Preço Certo, suas Fichas de montagem e seu Kit Texto Certo estão prontos");
+  assert.equal(tituloDe(PRODUTOS.slice(0, 3)), "Seu Kit Preço Certo, suas Fichas de montagem e seu Kit Texto Certo estão prontos");
   process.env.FICHAS_STRIPE_PRODUCT_ID = "";
   try {
     assert.deepEqual(produtosPagos(["prod_k", "prod_f", ""]).map((p) => p.nome), ["Kit Preço Certo"]);
@@ -96,6 +99,15 @@ test("cada compra baixa o que pagou e nada além", opt, async () => {
     ["texto", "texto-pdf", undefined, 200],
     ["texto", "planilha", undefined, 404],
     ["texto", "texto-pagina", undefined, 404],
+    ["motion", "motion-guia", undefined, 200],
+    ["motion", "motion-arquivo", undefined, 200],
+    ["motion", "motion-pagina", undefined, 404],
+    ["motion", "planilha", undefined, 404],
+    ["motionkit", "motion-arquivo", undefined, 200],
+    ["motionkit", "planilha", undefined, 200],
+    ["kit", "motion-arquivo", undefined, 404],
+    ["texto", "motion-completo", undefined, 404],
+    ["outro", "motion-arquivo", undefined, 404],
     ["outro", "planilha", undefined, 404],
     ["inexistente", "planilha", undefined, 404],
   ];
@@ -113,6 +125,44 @@ test("página de comandos: só para quem comprou, sem rede e sem vazar o endere�
   assert.equal(r.headers.get("content-disposition"), null);
   assert.equal(r.headers.get("referrer-policy"), "no-referrer");
   assert.match(r.headers.get("content-security-policy")!, /default-src 'none'.*connect-src 'none'/);
+});
+
+test("Motion: quatro itens na ordem, página própria e nome exato do arquivo que vai para a IA", opt, async () => {
+  assert.equal(tituloDe([PRODUTOS[3]]), "Seu Motion no Papo está pronto");
+  assert.deepEqual((await itensDe(PRODUTOS[3])).map((i) => i.titulo), ["Comece aqui", "Arquivo para a sua IA", "Página dos comandos", "Pacote completo"]);
+  const r = await baixar("motion", "motion-arquivo");
+  assert.equal(r.headers.get("content-type"), "application/zip");
+  assert.equal(r.headers.get("content-disposition"), "attachment; filename*=UTF-8''motion-no-papo.zip");
+  assert.equal(await r.text(), "inventado motion/motion-no-papo.zip");
+  assert.match((await baixar("motion", "motion-guia")).headers.get("content-disposition")!, /Motion%20no%20Papo%20-%20Comece%20aqui\.pdf$/);
+
+  const pagina = await abrirPagina("motion", "motion-no-papo");
+  assert.equal(await pagina.text(), "inventado motion/comandos.html");
+  assert.equal(pagina.headers.get("content-security-policy"), (await abrirPagina("texto")).headers.get("content-security-policy"));
+  assert.equal((await abrirPagina("texto", "motion-no-papo")).status, 404);
+  assert.equal((await abrirPagina("motion")).status, 404);
+});
+
+test("arquivo grande vai em fluxo, com o tamanho certo, e desistir no meio fecha o arquivo", opt, async () => {
+  assert.equal((await baixar("motion", "motion-completo")).status, 503, "faltando, continua 503");
+  const tamanho = 45 * 1024 * 1024;
+  writeFileSync(path.join(pasta, "motion/completo.zip"), Buffer.alloc(tamanho, 7));
+  const r = await baixar("motion", "motion-completo");
+  assert.equal(r.headers.get("content-length"), String(tamanho));
+  assert.match(r.headers.get("content-disposition")!, /Motion%20no%20Papo%20completo\.zip$/);
+  let lido = 0;
+  let maior = 0;
+  for await (const parte of r.body as unknown as AsyncIterable<Uint8Array>) {
+    lido += parte.length;
+    maior = Math.max(maior, parte.length);
+  }
+  assert.equal(lido, tamanho);
+  assert.ok(maior < 1024 * 1024, "chega em pedaços, não inteiro");
+  const abertos = () => readdirSync("/dev/fd").length;
+  const antes = abertos();
+  for (let i = 0; i < 20; i++) await (await baixar("motion", "motion-completo")).body!.cancel();
+  await new Promise((s) => setTimeout(s, 200));
+  assert.ok(abertos() < antes + 10, "download cancelado não deixa arquivo aberto");
 });
 
 test("arquivo faltando: o outro produto continua, a mensagem é clara e o erro vai para o registro", opt, async () => {
