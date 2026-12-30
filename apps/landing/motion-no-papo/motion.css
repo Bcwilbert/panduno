@@ -1,10 +1,10 @@
 /* Página do Motion no Papo. Carregada depois de styles.css e paginas.css. */
 
 /* ---------- Primeira tela ---------- */
-/* a tela do celular da foto, em porcentagem da foto: trocou a foto, meça de novo */
+/* a tela do celular da foto, em porcentagem da foto: trocou a foto, meça de novo e mude o ?v= do motion.css na página */
 .capa { position: relative; overflow: hidden; border: 2px solid var(--espresso); border-radius: 16px; }
 .capa > img { width: 100%; height: auto; }
-.capa > video { position: absolute; left: 8.4%; top: 24%; width: 24.53%; height: 49.07%; object-fit: cover; }
+.capa > video { position: absolute; left: 14.533%; top: 31.733%; width: 20%; height: 35.533%; object-fit: cover; }
 @media (max-width: 899px) { /* em 390 x 664, o botão cabe na primeira tela mesmo com o aviso de cookies aberto */
   .abre--video { gap: 28px; padding-top: 4px; }
   .abre--video .abre__txt { gap: 12px; }
