@@ -67,6 +67,22 @@ As taxas do iFood da calculadora estão na página, em "Onde você vende", no ca
 
 `avisos` usa o formulário de `checklist/checklist.js`. Publique, nesta ordem, `checklist`, `assets/avisos`, `avisos` e `links`. Com o `checklist.js` antigo, o formulário dos avisos não funciona. O navegador pode levar até 5 minutos para pegar o novo.
 
+**O `nginx.conf` vai antes da página.** Dentro do Instagram, no Android, o toque em baixar abre o Chrome. É o cabeçalho `Content-Disposition: attachment`, só nos vídeos de `/assets/avisos/`, que faz o Chrome salvar em vez de tocar.
+
+Basta recarregar o nginx dentro do serviço que está rodando. **Não recrie o serviço:** isso apaga o registro das visitas. Grave o conteúdo no mesmo arquivo, com `cat >`: ele está montado sozinho no serviço, e um arquivo novo no lugar (`mv`, `rsync`) não é visto.
+
+```sh
+ssh root@SERVIDOR 'cat > /srv/panduno-gestao/landing/nginx.conf' < infra/landing/nginx.conf
+ssh root@SERVIDOR 'C=$(docker ps -qf volume=/srv/panduno-gestao/landing/nginx.conf); docker exec $C nginx -t && docker exec $C nginx -s reload'
+```
+
+Depois de copiar `assets/avisos`, confira. O primeiro endereço mostra o cabeçalho; o segundo, nada:
+
+```sh
+curl -sI https://panduno.com.br/assets/avisos/abrimos-no-feriado.mp4 | grep -i content-disposition
+curl -sI https://panduno.com.br/assets/motion/oferta.mp4 | grep -i content-disposition
+```
+
 No celular, o botão carrega o vídeo logo depois do cadastro e abre o menu de compartilhar. No computador ele só baixa, porque ali o menu não salva o arquivo. Trocou um vídeo? Mantenha o nome do arquivo: ele é o nome que a pessoa recebe.
 
 ## Ideias em teste
