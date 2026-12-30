@@ -35,6 +35,19 @@ export async function abrirItem(req: NextRequest, id: string, nome: string | und
   }
 }
 
+const MIMES: Record<string, string> = {
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".pdf": "application/pdf",
+  ".zip": "application/zip",
+};
+
+// Download: confere a compra de novo, porque este endereço pode ser aberto sem passar pela página.
+export const baixarItem = (req: NextRequest, id: string) =>
+  abrirItem(req, id, req.nextUrl.searchParams.get("nome") ?? undefined, ({ baixarComo }) => ({
+    "Content-Type": MIMES[baixarComo.slice(baixarComo.lastIndexOf(".")).toLowerCase()],
+    "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(baixarComo).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`,
+  }));
+
 // Nenhum pedido de rede sai da página: ela traz fontes, imagens e código dentro do próprio arquivo. Sem "sandbox", que
 // tiraria dela a memória do navegador, onde ficam os campos preenchidos.
 const TRAVA_DE_REDE = [

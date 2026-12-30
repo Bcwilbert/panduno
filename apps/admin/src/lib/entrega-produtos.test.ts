@@ -8,6 +8,7 @@ import https from "node:https";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { NextRequest } from "next/server";
 import { compraNaPagina, itensDe, PRODUTOS, produtosPagos, tituloDe } from "@/lib/produtos";
 
@@ -54,9 +55,9 @@ after(async () => {
 });
 
 const baixar = async (compra: string, arquivo: string, nome?: string) => {
-  const { GET } = await import("@/app/api/kit/[arquivo]/route");
+  const { baixarItem } = await import("@/lib/kit-resposta");
   const q = new URLSearchParams({ session_id: sessao(compra), ...(nome ? { nome } : {}) });
-  return GET(new NextRequest(`http://localhost/api/kit/${arquivo}?${q}`), { params: Promise.resolve({ arquivo }) });
+  return baixarItem(new NextRequest(`http://localhost/api/kit/${arquivo}?${q}`), arquivo);
 };
 const abrirPagina = async (compra: string, pagina: "texto-certo" | "motion-no-papo" = "texto-certo") => {
   const { GET } = pagina === "texto-certo" ? await import("@/app/kit/texto-certo/route") : await import("@/app/kit/motion-no-papo/route");
@@ -163,6 +164,31 @@ test("arquivo grande vai em fluxo, com o tamanho certo, e desistir no meio fecha
   for (let i = 0; i < 20; i++) await (await baixar("motion", "motion-completo")).body!.cancel();
   await new Promise((s) => setTimeout(s, 200));
   assert.ok(abertos() < antes + 10, "download cancelado não deixa arquivo aberto");
+});
+
+test("pela rede, o download leva Content-Length; HEAD e outros métodos não levam o arquivo", opt, async () => {
+  const { default: rota } = await import("@/pages/api/kit/[arquivo]");
+  const s = http.createServer((req, res) => {
+    const arquivo = new URL(req.url!, "http://localhost").pathname.split("/").pop();
+    void rota(Object.assign(req, { query: { arquivo } }) as unknown as NextApiRequest, res as unknown as NextApiResponse);
+  });
+  await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
+  const endereco = (arquivo: string, compra = "motion") => `http://127.0.0.1:${(s.address() as AddressInfo).port}/api/kit/${arquivo}?session_id=${sessao(compra)}`;
+  try {
+    const r = await fetch(endereco("motion-arquivo"));
+    assert.equal(r.headers.get("content-length"), String("inventado motion/motion-no-papo.zip".length));
+    assert.equal(r.headers.get("transfer-encoding"), null);
+    assert.equal(r.headers.get("content-type"), "application/zip");
+    assert.match(r.headers.get("content-disposition")!, /''motion-no-papo\.zip$/);
+    assert.equal(await r.text(), "inventado motion/motion-no-papo.zip");
+    const cabeca = await fetch(endereco("motion-arquivo"), { method: "HEAD" });
+    assert.equal(cabeca.headers.get("content-length"), r.headers.get("content-length"));
+    assert.equal((await fetch(endereco("motion-arquivo"), { method: "POST" })).status, 405);
+    assert.equal((await fetch(endereco("motion-arquivo", "kit"))).status, 404, "quem não comprou não baixa");
+  } finally {
+    s.closeAllConnections();
+    s.close();
+  }
 });
 
 test("arquivo faltando: o outro produto continua, a mensagem é clara e o erro vai para o registro", opt, async () => {
