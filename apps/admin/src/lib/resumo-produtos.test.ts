@@ -123,6 +123,30 @@ test("lê todas as páginas da Stripe uma vez só; sem venda é zero, produto qu
   assert.deepEqual([zero.soma.vendidos, zero.soma.totalCentavos], [1, 1000]);
 });
 
+test("produto em preparo só aparece com o código; os outros, sem código, continuam avisando", opt, async () => {
+  Object.assign(process.env, { TEXTO_STRIPE_PRODUCT_ID: "prod_novo", MOTION_STRIPE_PRODUCT_ID: "" });
+  try {
+    const sem = await resumoProdutos();
+    assert.deepEqual(sem.aVenda.map((p) => p.chave), ["kit-preco-certo", "fichas-de-montagem", "kit-texto-certo"]);
+    assert.ok(!sem.semRegistro.includes("Motion no Papo"));
+    assert.equal(sem.soma.vendidos, 0, "não estraga a soma");
+
+    process.env.MOTION_STRIPE_PRODUCT_ID = "prod_motion";
+    paginas = [[compra([["prod_motion", 5000]])]];
+    const com = await resumoProdutos();
+    assert.equal(com.aVenda[3].vendidos, 1);
+    assert.ok(com.semRegistro.includes("Motion no Papo"));
+    assert.equal(com.soma.totalCentavos, 5000);
+
+    process.env.KIT_STRIPE_PRODUCT_ID = "";
+    const falta = await resumoProdutos();
+    assert.match(falta.aVenda[0].aviso!, /Falta o código/);
+    assert.equal(falta.soma.vendidos, null);
+  } finally {
+    Object.assign(process.env, { KIT_STRIPE_PRODUCT_ID: "prod_k", MOTION_STRIPE_PRODUCT_ID: "" });
+  }
+});
+
 test("Stripe fora do ar, sem chave ou com chave de teste: traço e motivo, nunca zero", opt, async () => {
   const conferir = async (motivo: RegExp) => {
     const r = await resumoProdutos();

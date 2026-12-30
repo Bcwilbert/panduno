@@ -15,6 +15,7 @@ const opt = { skip: process.env.DATABASE_URL ? false : "sem DATABASE_URL" };
 const KIT = "prod_kit_teste";
 const FICHAS = "prod_fichas_teste";
 const TEXTO = "prod_texto_teste";
+const MOTION = "prod_motion_teste";
 
 const compra = (dados: Partial<SessaoSintetica> = {}): SessaoSintetica => ({
   id: `cs_test_${randomBytes(24).toString("hex")}`,
@@ -59,6 +60,7 @@ before(async () => {
     KIT_STRIPE_PRODUCT_ID: KIT,
     FICHAS_STRIPE_PRODUCT_ID: FICHAS,
     TEXTO_STRIPE_PRODUCT_ID: TEXTO,
+    MOTION_STRIPE_PRODUCT_ID: MOTION,
     SMTP_HOST: "127.0.0.1",
     SMTP_PORT: String((smtp.address() as AddressInfo).port),
     SMTP_USER: "teste",
@@ -160,6 +162,9 @@ for (const [caso, dados, titulo, nomes, dica] of [
   ["kit com fichas", { outros: [FICHAS] }, "Seu Kit Preço Certo e suas Fichas de montagem estão prontos para baixar", "Kit Preço Certo e Fichas de montagem", true],
   ["só fichas", { productId: FICHAS }, "Suas Fichas de montagem estão prontas para baixar", "Fichas de montagem", true],
   ["só Kit Texto Certo", { productId: TEXTO }, "Seu Kit Texto Certo está pronto para usar", "Kit Texto Certo", false],
+  ["só Motion no Papo", { productId: MOTION }, "Seu Motion no Papo está pronto para usar", "Motion no Papo", false],
+  ["Motion com Kit Texto Certo", { productId: TEXTO, outros: [MOTION] }, "Seu Kit Texto Certo e seu Motion no Papo estão prontos para baixar", "Kit Texto Certo e Motion no Papo", false],
+  ["Motion com Kit Preço Certo", { productId: MOTION, outros: [KIT] }, "Seu Kit Preço Certo e seu Motion no Papo estão prontos para baixar", "Kit Preço Certo e Motion no Papo", true],
 ] as const) {
   test(`e-mail de ${caso}: um só, com o nome do que foi comprado`, opt, async () => {
     mensagens.length = 0;

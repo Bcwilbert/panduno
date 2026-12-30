@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export function AbasConfig({ abas }: { abas: { href: string; rotulo: string }[] }) {
-  const path = usePathname();
+  const path = usePathname() ?? "";
   return (
     <nav aria-label="Seções de configurações" className="flex flex-wrap gap-x-2 gap-y-1 border-b-2 border-borda">
       {abas.map((a) => {

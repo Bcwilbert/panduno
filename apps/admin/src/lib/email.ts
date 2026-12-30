@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 import { registrarErro } from "@/lib/log";
-import { nomesDe, tituloDe, type Produto } from "@/lib/produtos";
+import { nomesDe, temPlanilha, tituloDe, type Produto } from "@/lib/produtos";
 
 export type ResultadoEmail = "enviado" | "falhou" | "nao_configurado";
 
@@ -44,12 +44,11 @@ export const DICA_PLANILHA_CELULAR =
   "Vai preencher no celular? No iPhone, abra a planilha, toque em Compartilhar e escolha Planilhas Google, Excel ou Numbers. No Android, abra com o Planilhas Google. Se o aplicativo não aparecer, instale antes; os três são grátis. No computador é mais confortável.";
 
 // Um e-mail por compra, com tudo o que foi pago nela.
-export function enviarLinkKit(input: { para: string; link: string; produtos: Produto[] }): Promise<ResultadoEmail> {
+export async function enviarLinkKit(input: { para: string; link: string; produtos: Produto[] }): Promise<ResultadoEmail> {
   const { link, produtos } = input;
   const nomes = nomesDe(produtos);
   const instrucao = produtos.length === 1 ? produtos[0].noEmail : "Baixe tudo nesta página:";
-  // O Kit Texto Certo não tem planilha.
-  const dica = produtos.some((p) => p.env !== "TEXTO_STRIPE_PRODUCT_ID") ? DICA_PLANILHA_CELULAR : "";
+  const dica = (await temPlanilha(produtos)) ? DICA_PLANILHA_CELULAR : "";
   return enviar("link do kit", {
     to: input.para,
     subject: `${tituloDe(produtos)} para ${produtos.length === 1 && !dica ? "usar" : "baixar"}`,

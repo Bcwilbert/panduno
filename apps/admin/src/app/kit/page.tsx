@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { DICA_PLANILHA_CELULAR } from "@/lib/email";
 import { consultarKit, type EstadoKit } from "@/lib/kit";
-import { compraNaPagina, ehPlanilha, PAGINA_TEXTO, partesDoTitulo, type ItemDaCompra } from "@/lib/produtos";
+import { compraNaPagina, ehPlanilha, partesDoTitulo, type ItemDaCompra } from "@/lib/produtos";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -55,7 +55,7 @@ export default async function KitPage({ searchParams }: { searchParams: Promise<
               {i === primeiraPlanilha && <p className="mt-4 text-base">{DICA_PLANILHA_CELULAR}</p>}
             </div>
             {i.disponivel ? (
-              <a href={`${i.id === "texto-pagina" ? PAGINA_TEXTO : `/api/kit/${i.id}`}?${endereco}`} className={botao}>{i.botao}</a>
+              <a href={`${i.pagina ?? `/api/kit/${i.id}`}?${endereco}`} className={botao}>{i.botao}</a>
             ) : (
               <p className="rounded-[14px] bg-marfim p-4 text-base">
                 Este arquivo não está disponível agora. Tente de novo mais tarde ou escreva para {CONTATO}: a sua compra está garantida.

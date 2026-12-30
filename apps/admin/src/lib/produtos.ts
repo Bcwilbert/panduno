@@ -6,8 +6,9 @@ import { registrarErro } from "@/lib/log";
 // sem ela, fica desligado. Os arquivos ficam na pasta KIT_DIR do servidor, nunca no git nem na imagem, que são públicos.
 
 export type Item = {
-  // Endereço do download: /api/kit/<id>. A página de comandos não é download: abre em PAGINA_TEXTO.
+  // Endereço do download: /api/kit/<id>.
   id: string;
+  pagina?: string; // não é download: abre no navegador, neste endereço, que já está em e-mails enviados e não muda
   nome?: string; // só nas fichas: qual arquivo da pasta
   arquivo: string; // caminho dentro de KIT_DIR
   baixarComo: string;
@@ -28,9 +29,10 @@ export type Produto = {
   orientacao: string;
   noEmail: string;
   itens: Item[] | (() => Promise<Item[]>);
+  // Ainda não está à venda: fica fora do Painel até o código ser preenchido. Sem este campo, faltar o código é defeito e o
+  // Painel avisa.
+  preparando?: true;
 };
-
-export const PAGINA_TEXTO = "/kit/texto-certo";
 
 const PASTA_FICHAS = "fichas";
 const semExtensao = (n: string) => n.slice(0, -path.extname(n).length);
@@ -94,8 +96,26 @@ export const PRODUTOS: Produto[] = [
     orientacao: "Comece pela página dos comandos. Abra no navegador do celular e salve nos favoritos: o link continua valendo.",
     noEmail: "Abra os comandos e baixe o PDF nesta página:",
     itens: [
-      { id: "texto-pagina", arquivo: "texto-certo.html", baixarComo: "", titulo: "Página dos comandos", texto: "Preencha os campos, copie o comando e cole na sua IA. O que você preenche fica guardado só no seu navegador.", botao: "Abrir os comandos" },
+      { id: "texto-pagina", pagina: "/kit/texto-certo", arquivo: "texto-certo.html", baixarComo: "", titulo: "Página dos comandos", texto: "Preencha os campos, copie o comando e cole na sua IA. O que você preenche fica guardado só no seu navegador.", botao: "Abrir os comandos" },
       { id: "texto-pdf", arquivo: "texto-certo.pdf", baixarComo: "Kit Texto Certo.pdf", titulo: "Kit Texto Certo em PDF", texto: "Os mesmos comandos, para guardar ou imprimir.", botao: "Baixar o PDF" },
+    ],
+  },
+  {
+    chave: "motion-no-papo",
+    env: "MOTION_STRIPE_PRODUCT_ID",
+    preparando: true,
+    nome: "Motion no Papo",
+    posse: "Seu",
+    marca: "Motion no Papo",
+    pronto: "está pronto",
+    orientacao: "Comece pelo guia. Depois baixe o arquivo para a sua IA e abra a página dos comandos: você anexa um e cola o outro. Na primeira vez, prefira o computador.",
+    noEmail: "Baixe os arquivos e abra os comandos nesta página:",
+    itens: [
+      { id: "motion-guia", arquivo: "motion/guia.pdf", baixarComo: "Motion no Papo - Comece aqui.pdf", titulo: "Comece aqui", texto: "O guia em PDF, com o passo a passo para preparar a sua IA e pedir o primeiro vídeo.", botao: "Baixar o guia" },
+      // O texto de comando procura por este nome: não mudar.
+      { id: "motion-arquivo", arquivo: "motion/motion-no-papo.zip", baixarComo: "motion-no-papo.zip", titulo: "Arquivo para a sua IA", texto: "Anexe este arquivo na conversa com a sua IA. Não precisa abrir nem mudar o nome.", botao: "Baixar o arquivo" },
+      { id: "motion-pagina", pagina: "/kit/motion-no-papo", arquivo: "motion/comandos.html", baixarComo: "", titulo: "Página dos comandos", texto: "Os textos para copiar e colar na sua IA. Salve nos favoritos: o link continua valendo.", botao: "Abrir os comandos" },
+      { id: "motion-completo", arquivo: "motion/completo.zip", baixarComo: "Motion no Papo completo.zip", titulo: "Pacote completo", texto: "Tudo em um arquivo só, com os vídeos de exemplo. É grande: baixe no computador. Este não serve para anexar na IA.", botao: "Baixar o pacote completo" },
     ],
   },
 ];
@@ -114,9 +134,13 @@ export const produtosPagos = (codigos: string[]) =>
     return !!codigo && codigos.includes(codigo);
   });
 
+const listar = async (p: Produto) => (typeof p.itens === "function" ? p.itens() : p.itens);
+
+export const temPlanilha = async (ps: Produto[]) => (await Promise.all(ps.map(listar))).flat().some(ehPlanilha);
+
 // Os itens de um produto. Arquivo que falta vira aviso no registro e item indisponível: o resto da compra segue valendo.
 export async function itensDe(p: Produto): Promise<ItemDaCompra[]> {
-  const itens = typeof p.itens === "function" ? await p.itens() : p.itens;
+  const itens = await listar(p);
   return Promise.all(
     itens.map(async (i) => {
       try {

@@ -134,7 +134,7 @@ export async function resumoProdutos(agora = new Date()): Promise<Resumo> {
   const linha = (chave: string) => porProduto.find((g) => g.produto === chave);
   const gravado = (chave: string): Gravado => ({ gastoCentavos: linha(chave)?._sum.gastoCentavos ?? null, conteudos: linha(chave)?._sum.conteudos ?? null });
 
-  const aVenda = PRODUTOS.map((p): ProdutoAVenda => {
+  const aVenda = PRODUTOS.filter((p) => !p.preparando || process.env[p.env]?.trim()).map((p): ProdutoAVenda => {
     const base = { chave: p.chave, nome: p.nome, ...gravado(p.chave) };
     const vazio = { precoCentavos: null, vendidos: null, totalCentavos: null };
     if ("motivo" in vendas) return { ...base, ...vazio, aviso: null };

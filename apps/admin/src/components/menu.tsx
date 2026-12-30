@@ -41,7 +41,7 @@ function Link1({ item, path }: { item: Item; path: string }) {
 
 // `itens` já vem filtrado pelo servidor conforme o perfil; `config` fica fixo no rodapé.
 export function Menu({ itens, leadsNovos, chamadosNaoLidos }: { itens: ItemMenu[]; leadsNovos: number; chamadosNaoLidos: number }) {
-  const path = usePathname();
+  const path = usePathname() ?? "";
   const principais = itens.filter((i) => i !== "config").map((i) => ({ ...ICONES[i], badge: i === "leads" ? leadsNovos : i === "chamados" ? chamadosNaoLidos : undefined }));
   const config = itens.includes("config") ? ICONES.config : null;
   return (
