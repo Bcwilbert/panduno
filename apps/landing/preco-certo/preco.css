@@ -1,0 +1,407 @@
+/* Página do Kit Preço Certo: a nota que sai da impressora. Irmã da página do Motion no Papo nas letras.
+   Vem depois de styles.css e paginas.css, de onde usa o botão, o rodapé e o aviso de cookies.
+   Desenho a partir do celular; o computador entra nos min-width. */
+
+@font-face { font-family: "Anton"; src: url("/assets/anton.woff2") format("woff2"); font-display: swap; }
+
+:root {
+  --cafe: #2A150C; --cafe-2: #1A0C06;             /* o marrom da foto */
+  --papel: #FBF9F5; --dobra: #EAE5DC;             /* o papel da nota */
+  --folha: linear-gradient(90deg, var(--dobra), var(--papel) 12px calc(100% - 12px), var(--dobra));
+  --gema: #FFBD44; --gema-2: #FFD07A;
+  --celula: #FFF0C2; --celula-2: #EFB65B;         /* célula de preencher, igual à da planilha */
+  --sobra: #17783A; --falta: #D01F0D;             /* só no dinheiro: verde quando sobra, vermelho quando falta */
+  --risco: rgb(42 21 12 / .3);
+  --f-letra: "Anton", Impact, "Arial Narrow", sans-serif;
+  --lado: 20px;                                   /* margem do texto */
+  --beira: 14px;                                  /* margem do papel */
+  --dentro: 20px;                                 /* do papel até o texto dele */
+}
+
+body { background: var(--cafe-2); color: var(--cafe); font-size: 17px; line-height: 1.45; }
+::selection { background: var(--gema); color: var(--cafe); }
+main :is(ul, ol, dl, dd, fieldset) { list-style: none; margin: 0; padding: 0; border: 0; min-width: 0; }
+main :is(h3, p) { margin: 0; }
+main :is(p, li) { text-wrap: pretty; }
+main h3 { font-family: var(--f-letra); font-weight: 400; line-height: 1.14; text-transform: uppercase; }
+:where(main, .placa, .barra) :where(a, summary, button):focus-visible { outline: 3px solid var(--foco, var(--cafe)); outline-offset: 3px; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Seções ---------- */
+.cor { position: relative; padding: 48px var(--lado); }
+.cor--cafe { background: var(--cafe); color: var(--papel); --foco: var(--gema); }
+.cor--gema { background: var(--gema); }
+.cor--papel { background: var(--papel); }
+
+/* ---------- Letra gigante ---------- */
+.letra { position: relative; container-type: inline-size; margin: 0; font-family: var(--f-letra); font-weight: 400; line-height: 1; text-transform: uppercase; }
+.l { display: block; width: max-content; white-space: nowrap; font-size: calc(var(--k) * .88vw); }
+@supports (width: 1cqi) { .l { font-size: calc(var(--k) * 1cqi); } }
+.l + .l { margin-top: .05em; }
+.l + .l--acento { margin-top: .2em; }     /* acento no alto da linha */
+.l + .l--cedilha { margin-top: .33em; }   /* cedilha na linha de cima */
+.ifood { text-transform: lowercase; }
+.nota { font-size: 14px; line-height: 1.45; }
+small { font-size: inherit; }
+.junto { white-space: nowrap; }
+
+/* ---------- O papel da nota: um rolo só, que passa por trás das seções ---------- */
+.tira {
+  margin-inline: calc(var(--beira) - var(--lado)); padding-inline: var(--dentro);
+  background: var(--folha); color: var(--cafe);
+  box-shadow: 0 0 22px rgb(10 4 2 / .5); --foco: var(--cafe);
+}
+/* o corte serrilhado */
+.ponta::before, .ponta__falta::before, .ficha::before, .ficha::after, .cupom::before, .cupom::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 9px; background: conic-gradient(from 135deg at 50% 0, var(--papel) 90deg, transparent 0) 50% 0 / 14px 9px repeat-x; }
+:is(.ficha, .cupom)::after { bottom: auto; top: calc(100% - 1px); scale: 1 -1; }
+@media (max-width: 899.98px) { .ponta__falta::before { content: none; } }
+@media (min-width: 900px) { .ponta::before { content: none; } }
+.ponta, .ficha, .cupom { position: relative; }
+.ponta { clip-path: inset(-32px -24px 0); } /* o papel continua na seção de baixo, sem sombra na emenda e com 3px de sobra, para não aparecer um risco */
+.caminho > .tira { margin-top: -3px; padding-top: 2px; clip-path: inset(1px -24px -80px); }
+.ficha, .cupom { box-shadow: none; }
+
+/* ---------- Botão de comprar ---------- */
+.btn.pede { width: 100%; min-height: 64px; padding: 10px 22px; border-radius: 12px; background: var(--gema); color: var(--cafe); font-family: var(--f-letra); font-weight: 400; font-size: min(27px, 7.5vw); line-height: 1.1; text-align: center; text-transform: uppercase; }
+.btn.pede::before { background: var(--gema-2); clip-path: none; opacity: 0; transition: opacity 200ms ease; }
+:is(.cor--gema, .tira) .btn.pede { background: var(--cafe); color: var(--gema); }
+:is(.cor--gema, .tira) .btn.pede::before { background: #4A2817; }
+@media (hover: hover) and (pointer: fine) { .btn.pede:hover::before { opacity: 1; } }
+
+/* ---------- Topo ---------- */
+.placa { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px var(--lado); background: var(--cafe-2); color: var(--papel); --foco: var(--gema); }
+.placa__nome { margin: 0; font-family: var(--f-letra); font-size: 20px; line-height: 1; text-transform: uppercase; color: var(--gema); white-space: nowrap; }
+.placa__nome small { display: block; margin-top: 3px; font-family: var(--f-body); font-size: 12.5px; font-weight: 600; text-transform: none; color: var(--papel); }
+.btn.placa__btn { min-height: 44px; padding: 0 18px; border-radius: 10px; background: var(--gema); color: var(--cafe); font-size: 15px; font-weight: 700; white-space: nowrap; }
+.btn.placa__btn::before { background: var(--gema-2); }
+
+/* ---------- 1. Primeira tela ---------- */
+.capa { isolation: isolate; display: grid; padding-block: 14px 0; background: linear-gradient(#1D0E07 55%, var(--cafe)); overflow: clip; }
+.capa .l:first-child { display: flex; align-items: center; gap: .3em; }
+.etiqueta { padding: .1em .26em .14em; background: var(--gema); color: var(--cafe); border-radius: .12em; rotate: -2.5deg; }
+.capa__quem { margin-top: 10px; font-size: 16px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.btn.capa__btn { min-height: 60px; margin-top: 12px; }
+.capa__pag { margin-top: 8px; font-size: 14.5px; line-height: 1.35; text-wrap: balance; }
+/* o alto e o pé da foto somem no marrom: ela passa por trás do texto e do papel sem borda à vista, e atrás das letras só fica o escuro */
+.capa__foto { --some: linear-gradient(transparent, #000 30% 84%, transparent), linear-gradient(150deg, transparent 15%, #000 38%); z-index: -1; width: calc(100% + 2 * var(--lado)); max-width: none; height: auto; margin: -27.2vw calc(var(--lado) * -1) -14.4vw; -webkit-mask: var(--some); -webkit-mask-composite: source-in; mask: var(--some); mask-composite: intersect; }
+.ponta { padding-block: 13px 46px; }
+.ponta__falta { container-type: inline-size; color: var(--falta); font-family: var(--f-letra); line-height: 1.06; text-transform: uppercase; }
+.ponta__falta span { display: block; width: max-content; font-size: 14.8vw; font-size: 16.7cqi; }
+.capa__txt { margin-top: 10px; font-size: 18px; line-height: 1.4; }
+.ponta .nota { margin-top: 10px; color: #63483B; }
+
+/* o aviso de cookies fica no pé da primeira tela e sobe junto com ela: não cobre o botão nem acompanha a rolagem */
+body > .cookies, .capa > .cookies { position: fixed; z-index: 20; inset: auto 0 0; width: auto; padding: 0; }
+.capa > .cookies { position: sticky; grid-column: 1 / -1; margin-inline: calc(var(--lado) * -1); }
+.capa:has(> .cookies) { z-index: 1; } /* por cima da sobra do papel de baixo */
+footer ~ .cookies { position: static; }
+.cookies { --foco: var(--gema); }
+.cookies__in { position: relative; display: grid; gap: 8px 24px; max-width: none; padding: 9px var(--lado) calc(10px + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid rgb(251 249 245 / .3); border-radius: 0; background: var(--cafe-2); color: var(--papel); font-size: 14px; line-height: 1.35; }
+.cookies p { margin: 0; }
+.cookies .btn { height: 44px; background: var(--papel); color: var(--cafe); }
+.cookies .btn::before { background: var(--gema-2); }
+.cookies:focus .cookies__in, .cookies a:focus-visible, .cookies .btn:focus-visible { outline-color: var(--gema); }
+.cookies:focus .cookies__in { outline-offset: -3px; }
+/* no celular, o link da política fica na linha dos botões: o aviso ocupa menos tela */
+@media (max-width: 599px) {
+  .cookies p a { position: absolute; left: var(--lado); bottom: calc(10px + env(safe-area-inset-bottom)); display: grid; align-items: center; width: 86px; height: 44px; line-height: 1.25; }
+  .cookies__acoes { gap: 10px; margin-left: 96px; }
+}
+
+/* ---------- 2. Para onde vai o dinheiro ---------- */
+.caminho { display: flow-root; padding-top: 0; }
+.caminho .letra { padding-top: 6px; }
+.recibo { position: relative; padding-top: 18px; }
+/* os dois botões: funcionam sem JavaScript */
+.recibo > input { position: absolute; opacity: 0; width: 50%; height: 50px; margin: 0; cursor: pointer; }
+.recibo > label { float: left; width: 50%; padding: 13px 8px; border: 2px solid var(--cafe); font-weight: 700; font-size: 17px; line-height: 20px; text-align: center; cursor: pointer; }
+.recibo > label + input + label { border-left: 0; }
+.recibo > input:checked + label { background: var(--cafe); color: var(--papel); }
+.recibo > input:focus-visible + label { outline: 3px solid var(--gema); outline-offset: 2px; }
+.recibo > :is(dl, fieldset, output, noscript) { clear: both; }
+#nota-ifood:checked ~ .via--balcao, #nota-balcao:checked ~ .via--ifood { display: none; }
+
+.caminho > .tira { margin-bottom: 100px; }
+.caminho .recibo { margin-inline: calc(var(--dentro) * -1); padding-inline: var(--dentro); }
+.via { display: flow-root; padding-top: 6px; font-variant-numeric: tabular-nums; }
+.via > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 50px; font-weight: 600; line-height: 1.22; }
+.via dd { flex: none; font-family: var(--f-letra); font-weight: 400; font-size: 31px; line-height: 1; white-space: nowrap; }
+.via dd small { font-size: .56em; }
+.via .via__preco { min-height: 68px; border-bottom: 2px dashed var(--risco); }
+.via__preco dt { font-family: var(--f-letra); font-weight: 400; font-size: 29px; text-transform: uppercase; }
+.via .via__preco dd { font-size: 39px; }
+
+/* a última linha: o que sobra ou falta, em letras enormes */
+.via .total, .ficha .total { position: relative; z-index: 1; display: block; margin-inline: calc(var(--dentro) * -1); padding: 14px var(--dentro) 16px; container-type: inline-size; background: inherit; }
+.via .total { background: var(--folha); }
+.saldo { display: block; font-family: var(--f-letra); font-weight: 400; line-height: 1; text-transform: uppercase; }
+.saldo > span { display: block; font-size: 42px; }
+.saldo b { display: flex; align-items: flex-start; justify-content: flex-end; margin-top: -.02em; font-weight: 400; font-size: 118px; font-size: 36.6cqi; font-size: min(36.6cqi, 100cqi / var(--em, 2.7)); }
+.saldo b small { margin: .16em .14em 0 0; font-size: .42em; }
+.saldo i { flex: none; width: .494em; font-style: normal; text-align: center; } /* na letra Anton, o 1 é mais estreito */
+.sobra .saldo { color: var(--sobra); }
+.falta .saldo { color: var(--falta); }
+
+/* a impressora: o papel sai de dentro dela. No preco.js, --sobe é quanto ela ainda tem para descer */
+.impressora { position: absolute; z-index: 2; top: 100%; left: -8px; right: -8px; height: 60px; }
+.impressora::before { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: 4px 4px 16px 16px; /* luz, botão, grelha e o corpo, com a boca escura em cima */
+  background: radial-gradient(circle, var(--gema) 4px, transparent 4.8px) calc(100% - 74px) 26px / 12px 12px no-repeat, linear-gradient(#0B0402, #0B0402) calc(100% - 24px) 28px / 38px 8px no-repeat, repeating-linear-gradient(90deg, #0B0402 0 3px, transparent 3px 9px) 24px 25px / 48px 14px no-repeat, linear-gradient(#0B0402 6px, #C9B49F 6px 8px, #6E4A38 8px calc(100% - 11px), #4A2E20 0); }
+.impressora::after { content: ""; position: absolute; top: 30px; left: -24px; right: -24px; height: calc(30px + var(--sobe, 0px)); background: var(--cafe); } /* esconde o papel que ainda não saiu */
+/* a serrilha que corta o papel, com a sombra dela */
+.caminho .recibo::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 22px; background: conic-gradient(from 135deg at 50% 0, #0B0402 90deg, transparent 0) 50% 100% / 10px 5px repeat-x, linear-gradient(transparent, rgb(42 21 12 / .2)); }
+.via .total, .caminho .impressora, .caminho .recibo::after { transform: translateY(calc(var(--sobe, 0px) * -1)); }
+
+.caminho__fim { display: grid; gap: 22px; }
+.sugere { font-size: 20px; font-weight: 600; line-height: 1.35; container-type: inline-size; }
+.sugere strong { display: block; margin-block: .04em .02em; color: var(--gema); font-family: var(--f-letra); font-weight: 400; font-size: 26vw; font-size: 29.5cqi; line-height: 1.08; }
+
+/* ---------- 3. A conta da pessoa ---------- */
+.exemplos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 0 24px; }
+.exemplos button { display: grid; justify-items: center; align-content: end; gap: 4px; min-height: 104px; padding: 0 4px 9px; border: 2px solid var(--cafe); border-radius: 12px; background: none; font-weight: 700; font-size: 16px; line-height: 1.2; cursor: pointer; }
+.exemplos img { width: 84px; height: auto; margin-top: -10px; }
+.exemplos button[aria-pressed="true"] { background: var(--cafe); color: var(--papel); }
+.ficha { padding-bottom: 6px; }
+.ficha__aviso { padding-bottom: 14px; font-weight: 700; }
+.ficha fieldset { padding-block: 8px; }
+.ficha fieldset + fieldset { border-top: 2px dashed var(--risco); }
+.campo { display: grid; grid-template-columns: minmax(0, 1fr) min(132px, 40%); column-gap: 14px; padding-block: 8px; }
+.campo :is(label, small) { text-wrap: balance; }
+.campo label { align-self: end; font-weight: 700; line-height: 1.22; }
+.campo small { grid-row: 2; align-self: start; font-size: 14px; line-height: 1.3; color: #63483B; }
+.campo input { grid-area: 1 / 2 / 3 / 3; align-self: center; width: 100%; height: 54px; padding: 0 10px 0 6px; border: 2px solid var(--celula-2); border-radius: 0; background: var(--celula); color: var(--cafe); caret-color: var(--cafe); font: 700 21px/1 var(--f-body); font-variant-numeric: tabular-nums; text-align: right; -webkit-appearance: none; appearance: none; }
+.campo input::placeholder { color: #7D6236; font-size: 17px; font-weight: 400; opacity: 1; }
+.campo input:focus { outline: 3px solid var(--cafe); outline-offset: 0; }
+.campo input[aria-invalid="true"] { border: 3px solid var(--cafe); }
+.campo:has([aria-invalid="true"]) small { font-weight: 700; color: var(--cafe); }
+.ficha .total { min-height: 252px; border-top: 2px dashed var(--risco); }
+.total__pede { display: block; width: min-content; min-width: 7em; font-family: var(--f-letra); font-size: 43px; font-size: min(var(--pede, 43px), 13.1cqi); line-height: 1.14; text-transform: uppercase; }
+.total__onde { display: block; margin-top: 6px; font-size: 19px; font-weight: 700; }
+.total__antes { display: block; margin-top: 6px; font-size: 16px; }
+.sua__fim { display: grid; gap: 16px; margin-top: 30px; }
+.sua__fim > p:first-child { font-size: 20px; font-weight: 700; line-height: 1.34; }
+
+/* ---------- 4. A planilha ---------- */
+.planilha .l { margin-top: .12em; }
+.planilha mark { padding: 0 .14em; margin-left: -.02em; background: linear-gradient(var(--gema), var(--gema)) 0 50% / 100% 1.08em no-repeat; color: inherit; }
+.planilha ol { display: grid; gap: 26px; margin-top: 26px; counter-reset: passo; }
+.planilha li { counter-increment: passo; }
+.planilha li > div { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; }
+.planilha li > div::before { content: counter(passo); grid-row: span 2; align-self: start; font-family: var(--f-letra); font-size: 56px; line-height: 1; }
+.planilha h3 { font-size: 24px; }
+.planilha picture { display: block; margin-top: 12px; box-shadow: 0 10px 22px -10px rgb(42 21 12 / .55), 0 0 0 1px rgb(42 21 12 / .14); }
+.planilha img { width: 100%; height: auto; }
+
+/* ---------- 5. O que vem ---------- */
+.vem ul { margin-top: 18px; }
+.vem li { display: grid; grid-template-columns: 80px 1fr; column-gap: 16px; align-items: center; min-height: 92px; padding-block: 6px 8px; border-top: 2px dashed rgb(251 249 245 / .3); font-weight: 600; line-height: 1.32; }
+.vem b { font-family: var(--f-letra); font-weight: 400; font-size: 78px; line-height: 1; text-align: right; color: var(--gema); }
+.vem li:last-child { min-height: 0; padding-bottom: 0; }
+.vem li:last-child span { grid-column: 1 / -1; padding-top: 8px; font-family: var(--f-letra); font-weight: 400; font-size: min(5.7vw, 26px); white-space: nowrap; line-height: 1.2; text-transform: uppercase; }
+.vem__mesa { display: none; }
+
+/* ---------- 6. Para quem ---------- */
+.publico { display: grid; gap: 22px; }
+.publico h3 { font-size: 28px; }
+.publico li { padding-block: 10px; border-top: 2px solid var(--cafe); font-size: 18px; font-weight: 600; line-height: 1.32; }
+.publico ul { margin-top: 8px; }
+
+/* ---------- 7. Preço: a nota termina aqui ---------- */
+.cupom { padding-block: 22px 24px; }
+.cupom h2 small { display: block; margin-top: 7px; line-height: 1.2; }
+.cupom small { font-family: var(--f-body); font-weight: 600; font-size: 15px; text-transform: none; }
+.cupom__valor { container-type: inline-size; display: flex; align-items: flex-end; gap: 12px; font-family: var(--f-letra); text-transform: uppercase; }
+.cupom__valor strong { display: flex; align-items: flex-start; gap: .06em; font-weight: 400; font-size: min(37.5vw, 170px); font-size: min(45.2cqi, 170px); line-height: 1.12; }
+.cupom__valor strong small { margin-top: .3em; font: inherit; font-size: .36em; line-height: 1; }
+.cupom__valor span { width: min-content; padding-bottom: .62em; font-size: min(5.9vw, 27px); font-size: min(7.1cqi, 27px); line-height: 1.12; }
+.cupom ul { margin-block: 14px 18px; border-top: 2px dashed var(--risco); }
+.cupom li { padding-block: 10px; border-bottom: 2px dashed var(--risco); font-weight: 600; line-height: 1.35; }
+.cupom .btn ~ p { margin-top: 12px; }
+.cupom a:not(.btn) { font-weight: 700; text-underline-offset: 3px; }
+.cupom .miudo { color: inherit; }
+
+/* ---------- 8. Dúvidas ---------- */
+.duvidas .letra { width: 50%; }
+.duvidas__lista { margin-top: 12px; }
+.duvidas details { border-bottom: 2px solid var(--cafe); }
+.duvidas summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; padding-block: 6px; font-weight: 700; line-height: 1.3; cursor: pointer; list-style: none; }
+.duvidas summary::-webkit-details-marker { display: none; }
+.duvidas summary::after { content: ""; flex: none; width: 18px; height: 18px; background: linear-gradient(var(--cafe), var(--cafe)) 50% 50% / 100% 4px no-repeat, linear-gradient(var(--cafe), var(--cafe)) 50% 50% / 4px 100% no-repeat; transition: rotate 200ms var(--ease-out); }
+.duvidas details[open] summary::after { rotate: 45deg; }
+.duvidas details p { max-width: 64ch; padding: 0 34px 18px 0; }
+.duvidas details a { font-weight: 700; text-underline-offset: 3px; }
+
+/* ---------- 9. Fechamento ---------- */
+.fim { display: flow-root; padding-bottom: 0; overflow: hidden; overflow: clip; }
+.fim > p { margin-top: 14px; font-size: 20px; font-weight: 600; }
+.fim .btn.pede { margin-top: 18px; }
+.fim__mesa { display: flex; justify-content: center; align-items: flex-end; margin: 22px -30px -30px; }
+.fim__mesa img { width: 44%; height: auto; margin-inline: -4%; }
+.fim__mesa img:nth-child(2) { z-index: 1; width: 48%; }
+
+/* ---------- Botão que acompanha a rolagem (só no celular) ---------- */
+.barra { position: fixed; z-index: 10; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 20px calc(8px + env(safe-area-inset-bottom)); background: var(--cafe-2); color: var(--papel); --foco: var(--gema); visibility: hidden; transform: translateY(105%); transition: transform 260ms var(--ease-out), visibility 0s linear 260ms; }
+.barra.sobe { visibility: visible; transform: none; transition-delay: 0s; }
+main:has(.campo input:focus) ~ .barra { visibility: hidden; transform: translateY(105%); } /* quem está digitando precisa da tela */
+@media (max-width: 899.98px) { html { scroll-padding-bottom: 78px; } } /* o que rola até aparecer não para atrás dela */
+.barra p { margin: 0; font-family: var(--f-letra); font-size: 24px; line-height: 1.1; text-transform: uppercase; color: var(--gema); }
+.barra p span { display: block; font-family: var(--f-body); font-weight: 600; font-size: 13.5px; text-transform: none; color: var(--papel); }
+.barra .btn.pede { width: auto; min-height: 50px; padding: 6px 26px; font-size: 22px; }
+
+/* ---------- Rodapé: o de sempre, na cor da página ---------- */
+.pe { border: 0; background: var(--cafe-2); color: #DCCBBE; }
+.pe a:focus-visible, .pe button:focus-visible { outline-color: var(--gema); }
+.pe__in { max-width: none; padding: 22px var(--lado) calc(18px + env(safe-area-inset-bottom)); gap: 10px; }
+.pe__links a, .pe__links button { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; padding-block: 0; color: var(--papel); }
+
+@media (max-width: 374px) { :root { --lado: 18px; } .capa__pag { font-size: 14px; } }
+
+/* ---------- Tablet: o desenho do celular, no meio da tela ---------- */
+@media (min-width: 600px) and (max-width: 899.98px) {
+  :root { --lado: calc((100vw - 540px) / 2); --beira: calc((100vw - 560px) / 2); --dentro: 30px; }
+  .cor--papel, .vem, .publico { --lado: max(40px, (100vw - 660px) / 2); }
+  .placa { --lado: 28px; }
+  .cookies__in { grid-template-columns: 1fr auto; align-items: center; --lado: 28px; }
+  .cookies__acoes { grid-template-columns: 120px 120px; }
+}
+
+/* ---------- Computador: o papel desce sempre na mesma coluna, à direita ---------- */
+@media (min-width: 900px) {
+  :root { --lado: max(40px, (100vw - 1240px) / 2); --tira: min(540px, 42vw); --dentro: clamp(24px, 2.6vw, 34px); }
+  body { font-size: 19px; line-height: 1.5; }
+  .cor { padding-block: 100px; }
+  .nota { font-size: 15px; }
+  .tira { margin: 0; }
+  .ponta, .caminho > .tira { display: contents; color: inherit; --foco: inherit; } /* aqui só um pedaço de cada um é papel */
+  .capa, .caminho, .sua, .preco { display: grid; grid-template-columns: minmax(0, 1fr) var(--tira); column-gap: min(76px, 5vw); }
+  .btn.pede { width: auto; min-height: 72px; padding-inline: 36px; font-size: 31px; }
+
+  .placa { position: sticky; top: 0; z-index: 15; padding-block: 8px; }
+  .placa__nome { display: flex; align-items: baseline; gap: 12px; font-size: 26px; }
+  .placa__nome small { font-size: 15px; }
+  .btn.placa__btn { font-size: 17px; padding-inline: 24px; }
+  [id] { scroll-margin-top: 60px; }
+  .barra { display: none; }
+
+  /* cabe tudo na altura da tela, também em notebook baixo e com o aviso de cookies aberto */
+  /* a foto vai até a beira direita da tela, com o lanche em cima do papel, sem passar da altura nem do tamanho que ela aguenta */
+  .capa { --beirada: calc((var(--lado) + var(--tira) / 2) / .405); --foto: min(1000px, var(--beirada), (min(100svh, 1080px) - 130px - var(--tira) * .23) / .6); grid-template-rows: 1fr repeat(6, auto) 1fr auto; min-height: min(100svh - 60px, 1020px); padding-block: 0; }
+  .capa .letra { grid-row: 2; width: min(100%, 70svh); }
+  .capa__quem { grid-row: 3; margin-top: 20px; font-size: 20px; }
+  .capa__txt { grid-area: 4 / 1; max-width: 32em; margin-top: 12px; font-size: 20px; }
+  .btn.capa__btn { grid-row: 5; justify-self: start; min-height: 72px; margin-top: 26px; }
+  .capa__pag { grid-row: 6; margin-top: 14px; font-size: 17px; }
+  .ponta .nota { grid-area: 7 / 1; margin-top: 12px; color: #C9B5A8; }
+  .capa__foto { grid-area: 1 / 2 / 9 / 3; align-self: end; justify-self: center; width: var(--foto); margin: calc(var(--foto) * -1) 0 calc(var(--tira) * .235 - var(--foto) * .153); translate: -9.5% 0; --some: linear-gradient(transparent, #000 26% 88%, transparent), linear-gradient(90deg, transparent 2%, #000 30%), radial-gradient(calc(var(--foto) * .58 + max(0px, 3000px - (var(--beirada) - var(--foto)) * 999)) calc(var(--foto) * .78) at 42% 62%, #000 86%, rgb(0 0 0 / .62) 91%, rgb(0 0 0 / .2) 96%, transparent); }
+  .ponta__falta { position: relative; grid-area: 1 / 2 / 9 / 3; align-self: end; margin-bottom: 0; padding: calc(var(--tira) * .045) var(--dentro) calc(var(--tira) * .03); background: var(--folha); box-shadow: 0 0 26px rgb(10 4 2 / .5); clip-path: inset(-34px -26px 0); }
+  .capa > .cookies { grid-row: 9; }
+  @media (max-height: 820px) { /* notebook baixo */
+    .capa .letra { width: min(100%, 62svh); }
+    .capa__quem { margin-top: 14px; font-size: 18px; }
+    .capa__txt { margin-top: 8px; font-size: 18px; }
+    .btn.capa__btn { min-height: 64px; margin-top: 18px; font-size: 28px; }
+    .capa__pag { margin-top: 10px; font-size: 16px; }
+    .ponta .nota { margin-top: 8px; }
+  }
+
+  .cookies__in { grid-template-columns: 1fr auto; align-items: center; padding-block: 12px; font-size: 16px; }
+  .cookies__acoes { grid-template-columns: 130px 130px; }
+
+  .caminho { padding-top: 0; grid-template: "titulo recibo" "fim recibo" 1fr / minmax(0, 1fr) var(--tira); }
+  .caminho .letra { grid-area: titulo; padding-top: 100px; }
+  .caminho .recibo { grid-area: recibo; align-self: start; margin: -3px 0 100px; padding-top: 36px; background: var(--folha); color: var(--cafe); box-shadow: 0 0 26px rgb(10 4 2 / .5); clip-path: inset(1px -26px -100px); }
+  .caminho__fim { grid-area: fim; align-content: start; gap: 30px; margin-top: 34px; }
+  .caminho__fim > p:first-child { max-width: 30em; font-size: 22px; }
+  .sugere { font-size: 26px; }
+  .recibo > label { padding-block: 16px; font-size: 20px; line-height: 22px; }
+  .recibo > input { height: 58px; }
+  .via > div { min-height: 64px; font-size: clamp(17px, 1.6vw, 21px); }
+  .via dd { font-size: 42px; }
+  .via .via__preco { min-height: 92px; }
+  .via__preco dt { font-size: 42px; }
+  .via .via__preco dd { font-size: 54px; }
+  .via .total { padding-block: 22px 26px; }
+  .saldo > span { font-size: 60px; }
+  .impressora { left: -14px; right: -14px; height: 78px; }
+  .impressora::before { background-position: calc(100% - 84px) 33px, calc(100% - 34px) 35px, 34px 32px, 0 0; }
+
+  .sua { row-gap: 40px; grid-template-rows: auto 1fr; }
+  .sua .ficha { grid-area: 1 / 2 / 3 / 3; align-self: start; }
+  .sua__fim { gap: 24px; margin: 0; place-content: start; justify-items: start; }
+  .sua__fim > p:first-child { max-width: 22em; font-size: 27px; }
+  .exemplos { gap: 14px; margin: 44px 0 0; }
+  .exemplos button { padding-block: 22px 14px; font-size: 20px; border-radius: 16px; }
+  .exemplos img { width: min(150px, 84%); margin-top: -26px; }
+  .campo { grid-template-columns: minmax(0, 1fr) min(180px, 40%); padding-block: 11px; }
+  .campo label { font-size: 20px; }
+  .campo small { font-size: 16px; }
+  .campo input { height: 60px; font-size: 25px; }
+  .ficha .total { min-height: 352px; padding-block: 24px 10px; }
+  .total__pede { --pede: 62px; }
+  .total__onde { font-size: 24px; }
+  .total__antes { font-size: 19px; }
+
+  .planilha { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 80px min(76px, 5vw); }
+  .planilha ol { display: contents; }
+  .planilha .letra { align-self: center; }
+  .planilha li:nth-child(n + 2) { grid-column: 1 / -1; }
+  .planilha li:nth-child(3) { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: min(76px, 5vw); align-items: center; }
+  .planilha li > div::before { font-size: 92px; }
+  .planilha li > div { column-gap: 20px; }
+  .planilha h3 { align-self: end; font-size: 38px; }
+  .planilha li p { font-size: 21px; }
+  .planilha picture { margin-top: 22px; }
+
+  .vem { display: grid; grid-template: "titulo lista" "mesa lista" 1fr / minmax(0, 1fr) minmax(0, 1fr); column-gap: min(90px, 6vw); }
+  .vem .l { --k: 23 !important; width: auto; white-space: normal; line-height: 1.17; } /* aqui o título quebra em duas linhas e enche a coluna */
+  .vem ul { grid-area: lista; margin: 0; }
+  .vem li { grid-template-columns: 168px 1fr; column-gap: 32px; min-height: 154px; font-size: 22px; }
+  .vem b { font-size: 150px; }
+  .vem li:first-child { border-top: 0; }
+  .vem li:last-child span { padding-top: 22px; font-size: min(38px, 2.9vw); }
+  .vem__mesa { grid-area: mesa; position: relative; display: block; align-self: end; max-width: 640px; aspect-ratio: 1 / .98; margin: 20px 0 -30px -30px; }
+  .vem__mesa img { position: absolute; height: auto; }
+  .vem__mesa img:nth-child(1) { left: 0; top: 0; width: 55%; }
+  .vem__mesa img:nth-child(2) { right: 0; top: 15%; width: 58%; }
+  .vem__mesa img:nth-child(3) { left: 6%; bottom: 0; width: 63%; }
+
+  .publico { grid-template-columns: 1fr 1fr; gap: 50px min(90px, 6vw); }
+  .publico .letra { grid-column: 1 / -1; }
+  .publico h3 { font-size: 44px; }
+  .publico li { padding-block: 16px; font-size: 22px; }
+
+  /* o papel ocupa só a coluna da direita; o título e a frase ficam ao lado, no marrom */
+  .cupom { grid-column: 1 / -1; display: grid; grid-template-rows: auto 1fr; grid-template-columns: inherit; column-gap: inherit; padding: 26px 0 34px; background-position: 100% 0; background-size: var(--tira) 100%; background-repeat: no-repeat; }
+  .cupom::before, .cupom::after { left: auto; width: var(--tira); }
+  .cupom__alto { display: contents; }
+  .cupom .letra { grid-area: 1 / 1 / 3 / 2; align-self: start; margin-top: -26px; color: var(--papel); }
+  .cupom .l { --k: 27 !important; width: auto; white-space: normal; line-height: 1.3; }
+  .cupom h2 small { margin-top: -16px; font-size: 18px; }
+  .cupom__alto > p:last-child { grid-area: 1 / 1 / 3 / 2; align-self: end; max-width: 26em; font-size: 24px; color: var(--papel); }
+  .cupom__valor { grid-area: 1 / 2; margin-inline: var(--dentro); }
+  .cupom__valor strong { font-size: 45.2cqi; }
+  .cupom__valor span { font-size: 7.1cqi; }
+  .cupom__pe { grid-area: 2 / 2; padding-inline: var(--dentro); }
+  .cupom li { padding-block: 16px; font-size: 22px; }
+  .cupom .btn.pede { width: 100%; padding-inline: 16px; }
+
+  .duvidas { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 90px; }
+  .duvidas .letra { position: sticky; top: 110px; align-self: start; width: auto; }
+  .duvidas__lista { margin: 0; }
+  .duvidas summary { min-height: 66px; font-size: 21px; }
+
+  .fim { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); column-gap: 40px; padding-block: 100px; }
+  .fim > :is(.letra, p, .btn) { grid-column: 1; justify-self: start; }
+  .fim .letra { justify-self: stretch; }
+  .fim > p { margin-top: 26px; font-size: 26px; }
+  .fim .btn.pede { margin-top: 26px; }
+  .fim__mesa { grid-area: 1 / 2 / 4 / 3; align-self: end; margin: 0 max(-120px, var(--lado) * -1) -150px 0; }
+  .fim__mesa img { width: 50%; }
+  .fim__mesa img:nth-child(2) { width: 62%; margin-inline: -12%; }
+}
+
+/* passou de zero: o número bate no papel, já em vermelho */
+@media (prefers-reduced-motion: no-preference) {
+  .vira .saldo b { animation: vira 380ms var(--ease-out); transform-origin: 100% 70%; }
+  @keyframes vira { from { transform: scale(1.14); } }
+}
+@media (prefers-reduced-motion: reduce) { .barra, .duvidas summary::after, .btn.pede::before { transition: none; } }
