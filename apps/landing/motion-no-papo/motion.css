@@ -162,14 +162,16 @@ footer ~ .cookies { position: static; }
 /* ---------- 3. Mural: os 12 vídeos num painel só, de borda a borda ---------- */
 .mural { --dica: min(4.6vw - 2px, 28px); padding-inline: 0; }
 .mural .l + .l { margin-top: .24em; }
-.mural > :is(.letra, .mural__txt, .nota) { margin-inline: var(--lado); }
+.mural > :is(.letra, .mural__txt, .mural__kit, .nota) { margin-inline: var(--lado); }
 .mural__txt { margin-top: 14px; }
 .mural .painel { --colunas: 3; margin-top: 18px; }
 /* a linha embaixo do painel: a tarja sai da borda da tela, e o botão de pausar fica na outra ponta */
 .mural__dica.tarja { max-width: none; margin: calc(var(--dica) * 1.05) 0 0 -12px; padding-left: calc(var(--lado) + 12px); font-size: var(--dica); rotate: -2deg; }
 .mural .painel > button { top: calc(100% + var(--dica) * 2.07 - 26px); right: min(var(--lado), 180px); }
 :is(.mural, .estilos) .painel > button::before { inset: 0; background: var(--carvao); }
-.mural .nota { margin-top: 16px; }
+.mural__kit { margin-top: 15px; font-size: 18px; font-weight: 600; line-height: 1.36; }
+.mural__kit b { display: block; color: var(--gema); font-family: var(--f-letra); font-weight: 400; font-size: clamp(24px, (100vw - 2 * var(--lado)) / 12.4, 44px); line-height: 1.24; text-transform: uppercase; }
+.mural .nota { margin-top: 12px; }
 
 .painel { position: relative; }
 .painel img, .painel video { display: block; width: 100%; height: auto; }
@@ -235,19 +237,24 @@ footer ~ .cookies { position: static; }
 .colcha .letra { grid-column: span 4; align-self: center; margin: 0 14px 0 var(--lado); color: var(--tomate); --sombra: var(--tomate-3); }
 .colcha li { overflow: clip; display: flex; flex-direction: column; justify-content: flex-end; grid-column: span 2; padding: 13px 12px 14px 20px; font-size: 15.5px; font-weight: 600; line-height: 1.3; }
 .colcha b { font-family: var(--f-letra); font-weight: 400; font-size: 88px; line-height: .98; transform-origin: 0 100%; rotate: -4deg; }
-.colcha li:nth-child(1) { background: var(--tomate); color: var(--papel); }
+.colcha li:nth-child(1) { background: var(--folha); color: var(--papel); }
 .colcha li:nth-child(2) { background: var(--gema); }
-.colcha li:nth-child(3) { background: var(--anil); color: var(--papel); }
-.colcha li:nth-child(3) b { color: var(--gema); }
-.colcha li:is(:nth-child(2), :nth-child(3)) { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; align-items: center; gap: 20px; padding-block: 0; font-size: 19px; }
-.colcha li:is(:nth-child(2), :nth-child(3)) b { flex: none; margin: 0 0 4px; font-size: 106px; translate: 0 .066em; }
-.colcha li:nth-child(n + 4) { justify-content: flex-start; }
-.colcha li:nth-child(4) { background: var(--papel); }
-.colcha li:nth-child(5) { background: var(--folha); color: var(--papel); }
-.colcha li:nth-child(6) { background: var(--gema); }
-.colcha li:nth-child(7) { grid-column: span 3; background: var(--carvao); color: var(--papel); }
-.colcha li:nth-child(8) { grid-column: span 3; background: var(--tomate); color: var(--papel); }
-.colcha li:nth-child(n + 7) { font-family: var(--f-letra); font-weight: 400; font-size: 22px; line-height: 1.18; text-transform: uppercase; }
+.colcha li:nth-child(3) { background: var(--tomate); color: var(--papel); }
+.colcha li:nth-child(4) { background: var(--anil); color: var(--papel); }
+.colcha li:is(:nth-child(3), :nth-child(4)) b { color: var(--gema); }
+.colcha li:is(:nth-child(2), :nth-child(3), :nth-child(4)) { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; align-items: center; gap: 20px; padding-block: 0; font-size: 19px; }
+.colcha li:is(:nth-child(2), :nth-child(3), :nth-child(4)) b { flex: none; margin: 0 0 4px; font-size: 96px; translate: 0 .066em; }
+.colcha li:nth-child(n + 5) { justify-content: flex-start; }
+.colcha li:nth-child(5) { background: var(--papel); }
+.colcha li:nth-child(6) { background: var(--folha); color: var(--papel); }
+.colcha li:nth-child(7) { background: var(--gema); }
+.colcha li:nth-child(8) { grid-column: span 3; background: var(--carvao); color: var(--papel); }
+.colcha li:nth-child(9) { grid-column: span 3; background: var(--tomate); color: var(--papel); }
+.colcha li:is(:nth-child(3), :nth-child(n + 8)) { font-family: var(--f-letra); font-weight: 400; font-size: 22px; line-height: 1.18; text-transform: uppercase; }
+.colcha li:nth-child(3) { font-size: min(7vw, 46px); }
+.colcha li:nth-child(3) b { font-size: 5em; }
+.colcha span { text-wrap: balance; }
+.colcha li:is(:nth-child(2), :nth-child(3), :nth-child(4)) span { padding-block: 8px; }
 
 /* ---------- 7. Três jeitos ---------- */
 .jeitos { --cy: 78%; }
@@ -280,9 +287,9 @@ footer ~ .cookies { position: static; }
 .preco__valor .tarja { margin-top: -42px; font-size: 34px; }
 .preco__conta { margin-top: 14px; font-size: 19px; font-weight: 700; }
 .preco__caixa { margin-top: 12px; }
-.preco li { position: relative; padding: 7px 0 7px 36px; font-size: 17.5px; font-weight: 600; line-height: 1.35; }
+.preco li { position: relative; padding: 5px 0 5px 36px; font-size: 17px; font-weight: 600; line-height: 1.35; }
 .preco li + li { border-top: 1px solid rgb(255 240 215 / .34); }
-.preco li::before { content: ""; position: absolute; left: 4px; top: 13px; width: 19px; height: 9px; border: solid var(--gema); border-width: 0 0 4px 4px; rotate: -45deg; }
+.preco li::before { content: ""; position: absolute; left: 4px; top: 11px; width: 19px; height: 9px; border: solid var(--gema); border-width: 0 0 4px 4px; rotate: -45deg; }
 .preco .btn.pede { width: 100%; min-height: 72px; margin-top: 16px; font-size: 27px; }
 .preco .miudo { margin-top: 14px; color: var(--papel); font-size: 16px; }
 
@@ -341,8 +348,8 @@ footer ~ .cookies { position: static; }
   .negocio ul { grid-template-columns: repeat(3, 1fr); margin-top: 54px; }
   .passos li { width: 78%; }
   .colcha .letra { padding-block: 44px 30px; }
-  .colcha b, .colcha li:is(:nth-child(2), :nth-child(3)) b { font-size: 150px; }
-  .colcha li:is(:nth-child(2), :nth-child(3), :nth-child(4), :nth-child(7)) { padding-left: var(--lado); }
+  .colcha b, .colcha li:is(:nth-child(2), :nth-child(4)) b { font-size: 150px; }
+  .colcha li:is(:nth-child(2), :nth-child(3), :nth-child(4), :nth-child(5), :nth-child(8)) { padding-left: var(--lado); }
   .jeitos li:last-child h3 { font-size: 92px; }
   .jeitos li img { width: 230px; }
   .antes ul { grid-template-columns: 1fr 1fr; gap: 26px 40px; }
@@ -401,9 +408,11 @@ footer ~ .cookies { position: static; }
   .mural { display: grid; grid-template-columns: calc(var(--lado) + min(760px, 60vw - 40px)) minmax(0, 1fr); column-gap: 50px; align-items: end; }
   .mural > .letra { margin-right: 0; }
   .mural > .mural__txt { margin: 0 var(--lado) 6px 0; font-size: 22px; }
-  .mural > :is(.painel, .tarja, .nota) { grid-column: 1 / -1; }
+  .mural > :is(.painel, .tarja) { grid-column: 1 / -1; }
   .mural .painel { width: min(100%, 1600px); margin: 44px auto 0; }
-  .mural .nota { max-width: 86ch; margin-top: 34px; }
+  .mural > .mural__kit { align-self: start; margin: 28px 0 0 var(--lado); font-size: 23px; }
+  .mural__kit b { font-size: min(54px, 3.9vw); }
+  .mural .nota { align-self: start; margin: 40px var(--lado) 0 0; }
 
   .negocio { display: grid; grid-template-columns: minmax(0, 1.15fr) 1fr; gap: 90px; align-items: center; }
   .negocio ul { gap: 34px; margin: 0; }
@@ -431,18 +440,17 @@ footer ~ .cookies { position: static; }
   .colcha { grid-template-columns: repeat(4, minmax(calc((100vw - 480px) / 8), 1fr)) repeat(8, 1fr); } /* em tela larga, o título não encolhe */
   .colcha .letra { grid-column: span 4; grid-row: span 2; margin-right: 30px; }
   .colcha li { min-height: 250px; padding: 24px 28px 26px; font-size: 19px; }
-  .colcha li:is(:nth-child(2), :nth-child(3)) { gap: min(30px, 2vw); font-size: min(24px, 1.9vw); }
+  .colcha li:is(:nth-child(2), :nth-child(3), :nth-child(4)) { gap: min(30px, 2vw); font-size: min(24px, 1.9vw); }
   .colcha b { font-size: 190px; }
   .colcha li:nth-child(1) { grid-column: span 3; }
   .colcha li:nth-child(2) { grid-column: span 5; }
-  .colcha li:nth-child(3) { grid-column: span 5; }
-  .colcha li:is(:nth-child(2), :nth-child(3)) b { font-size: min(230px, 16vw - 20px); }
-  .colcha li:nth-child(4) { grid-column: span 3; }
-  .colcha li:nth-child(5) { grid-column: span 4; padding-left: var(--lado); }
-  .colcha li:nth-child(6) { grid-column: span 2; }
-  .colcha li:nth-child(7) { grid-column: span 3; }
-  .colcha li:nth-child(8) { grid-column: span 3; }
-  .colcha li:nth-child(n + 7) { font-size: min(38px, 2.7vw); }
+  .colcha li:nth-child(3) { grid-column: span 8; font-size: min(56px, 3.9vw); }
+  .colcha li:nth-child(4) { grid-column: span 6; }
+  .colcha li:is(:nth-child(2), :nth-child(4)) b { font-size: min(230px, 16vw - 20px); }
+  .colcha li:is(:nth-child(5), :nth-child(6)) { grid-column: span 3; }
+  .colcha li:is(:nth-child(4), :nth-child(7)) { padding-left: var(--lado); }
+  .colcha li:nth-child(n + 7) { grid-column: span 4; }
+  .colcha li:nth-child(n + 8) { font-size: min(38px, 2.7vw); }
 
   .jeitos .letra { max-width: 860px; }
   .jeitos ul { grid-template-columns: 1fr 2fr; gap: 24px 64px; margin-top: 56px; }
