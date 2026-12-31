@@ -67,6 +67,8 @@ A central nova precisa estar no ar antes de o anúncio começar. A antiga aceita
 
 As taxas do iFood da calculadora estão na página, em "Onde você vende", no campo de pagamento online, no exemplo e em "Como a conta é feita". Mudou a taxa? Mude ali e na planilha do kit no mesmo dia.
 
+A conta "Agora faça a do seu prato", em `preco-certo`, é a mesma da calculadora, com as mesmas taxas. Elas estão em `preco-certo/conta.js` e nas letras pequenas da página, com o mês em que valem. Mudou a taxa ou a conta? Mude nas duas páginas e rode `node infra/landing/test_conta.mjs`: ele falha se elas derem resultados diferentes.
+
 ## Avisos em vídeo
 
 `avisos` usa o formulário de `checklist/checklist.js`. Publique, nesta ordem, `checklist`, `assets/avisos`, `avisos` e `links`. Com o `checklist.js` antigo, o formulário dos avisos não funciona. O navegador pode levar até 5 minutos para pegar o novo.
