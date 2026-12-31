@@ -4,7 +4,7 @@ O site no ar é uma cópia de `apps/landing` em `/srv/panduno-gestao/landing/sit
 
 ## A venda dos kits
 
-No repositório, as páginas dos kits (`preco-certo`, `texto-certo` e `motion-no-papo`) ficam sempre em lista de espera. A venda é aberta só na cópia do servidor, pelo `venda.py`, que põe o link de pagamento e os dados de quem vende. Este repositório é público: **não traga a página do servidor para cá**.
+No repositório, as páginas dos kits (`preco-certo`, `texto-certo` e `motion-no-papo`) ficam sempre em lista de espera. A venda é aberta só na cópia do servidor, pelo `venda.py`, que põe o link de pagamento, os dados de quem vende e os textos e botões da venda aberta. O `fechar` devolve a página como está no repositório. Este repositório é público: **não traga a página do servidor para cá**.
 
 Copiar `apps/landing/preco-certo`, `apps/landing/texto-certo` ou `apps/landing/motion-no-papo` por cima **volta aquela página para a lista de espera**. Se a venda estava aberta, abra de novo logo depois de copiar.
 
@@ -24,7 +24,7 @@ ssh root@SERVIDOR python3 - abrir preco-certo https://buy.stripe.com/... < infra
 ssh root@SERVIDOR python3 - fechar preco-certo < infra/landing/venda.py
 ```
 
-Rodar de novo não duplica nada. Para outro kit, troque `preco-certo` por `texto-certo` ou `motion-no-papo`. O nome da página é obrigatório. Se faltar um dado, se o link já estiver na outra página ou se a página estiver diferente da esperada, o script para sem mudar nada.
+Rodar de novo não duplica nada e atualiza a página aberta por uma versão antiga do script. Para outro kit, troque `preco-certo` por `texto-certo` ou `motion-no-papo`. O nome da página é obrigatório. Se faltar um dado, se o link já estiver na outra página ou se a página estiver diferente da esperada, o script para sem mudar nada.
 
 O Motion no Papo só aparece em `/links/` com a venda aberta: o script mostra e esconde o item. Copiar `apps/landing/links` por cima esconde o item de novo. Nesse caso, rode o `abrir motion-no-papo` outra vez.
 

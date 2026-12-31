@@ -1,6 +1,7 @@
 """python3 infra/landing/test_venda.py  (usa as páginas do repositório e dados inventados)"""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -15,6 +16,9 @@ SITE = AQUI.parents[1] / 'apps/landing'
 PAGINAS = {'preco-certo': ['Garantia de 7 dias.', 'pela Stripe.'], 'texto-certo': ['Não gostou em 7 dias?'],
            'motion-no-papo': ['Comprou e não serviu?']}
 LINK = 'https://buy.stripe.com/test_exemplo'
+# a página aberta pela versão do venda.py que só punha o link e quem vende, como está no servidor
+VENDEDOR = r'Vendido por Fulana &amp; Filha \1 de Tal, CPF 999.888.777-66. Rua Inventada, 10, Cidade, UF. ' \
+    '<a href="mailto:contato@panduno.com.br">contato@panduno.com.br</a>'
 DADOS = {'nome': r'Fulana & Filha \1 de Tal', 'cpf': '999.888.777-66', 'endereco': 'Rua Inventada, 10, Cidade, UF.'}
 
 
@@ -71,6 +75,35 @@ class Venda(unittest.TestCase):
             self.assertEqual(self.roda('fechar', nome), 0)
             self.assertEqual(self.pagina.read_bytes(), self.original)
             self.assertEqual(self.roda('fechar', nome), 0)
+
+    def test_aberta_ja_sai_pronta_do_servidor(self):
+        for nome in self.cada_pagina():
+            original = self.original.decode('utf-8')
+            self.assertEqual(self.roda('abrir', nome, LINK), 0)
+            aberta = self.pagina.read_text(encoding='utf-8')
+            for velho in ('abrem em breve', 'Quero ser avisado', ' href="/?interesse=', 'data-so-venda hidden'):
+                self.assertNotIn(velho, aberta)
+            textos = re.findall(r'data-venda="([^"]*)" data-espera="[^"]*">([^<]*)<', aberta)
+            self.assertEqual(len(textos), original.count('data-venda="'))
+            self.assertTrue(all(venda == na_tela for venda, na_tela in textos))
+            # em ordem: topo, meio, oferta e fim
+            self.assertEqual(re.findall(r'<a href="([^"]*)" data-espera-href=', aberta), ['#oferta', '#oferta', LINK, LINK])
+            self.assertEqual(self.roda('fechar', nome), 0)
+            self.assertEqual(self.pagina.read_bytes(), self.original)
+
+    def test_conserta_a_aberta_pela_versao_antiga(self):
+        for nome in self.cada_pagina():
+            self.assertEqual(self.roda('abrir', nome, LINK), 0)
+            nova = self.pagina.read_bytes()
+            antiga = self.original.decode('utf-8').replace('data-checkout=""', f'data-checkout="{LINK}"')
+            antiga = re.sub(r'(data-checkout="https://buy.*?<p class="miudo" data-venda=[^\n]*\n)',
+                            lambda m: m[1] + f'        <p class="miudo" data-vendedor><strong>{VENDEDOR}</strong></p>\n', antiga, count=1, flags=re.S)
+            antiga = re.sub(r'(<p>Panduno Soluções Tecnológicas [^\n]*\n)', lambda m: m[1] + f'    <p data-vendedor>{VENDEDOR}</p>\n', antiga)
+            self.assertIn('Quero ser avisado', antiga)
+            for args, esperada in ((('abrir', nome, LINK), nova), (('fechar', nome), self.original)):
+                self.pagina.write_text(antiga, encoding='utf-8')
+                self.assertEqual(self.roda(*args), 0)
+                self.assertEqual(self.pagina.read_bytes(), esperada)
 
     def test_para_sem_mudar_nada(self):
         for nome in self.cada_pagina():

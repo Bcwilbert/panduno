@@ -5,6 +5,7 @@ Os dados de quem vende ficam só no servidor, em venda.json. Eles nunca aparecem
 na tela nem nas mensagens de erro: por isso os erros abaixo são genéricos.
 """
 import argparse
+import base64
 import html
 import json
 import os
@@ -23,6 +24,13 @@ EMAIL = '<a href="mailto:contato@panduno.com.br">contato@panduno.com.br</a>'
 VENDEDOR = re.compile(r'[ \t]*<p [^>]*data-vendedor>.*?</p>\n')
 # Botão da oferta, a garantia (se houver) e a linha pequena logo abaixo; e a primeira linha do rodapé.
 OFERTA = re.compile(r'(<a [^>]*data-checkout=")[^"]*("[^>]*>.*?</a>\n(?:[ \t]*<p data-so-venda hidden>.*?</p>\n)?[ \t]*<p class="miudo" data-venda="[^"]*">[^<]*</p>\n)')
+# Textos e botões que mudam com a venda. Ao abrir, o que estava na página vai para data-espera e data-espera-href,
+# para o fechar devolver tudo igual. O texto vai em base64: assim nenhum robô lê "as vendas abrem em breve" com a venda aberta.
+TEXTO = re.compile(r'(data-venda="([^"<]*)")>([^<]*)<')
+TEXTO_ABERTO = re.compile(r'(data-venda="[^"]*") data-espera="([^"]*)">[^<]*<')
+BOTAO = re.compile(r'<a href="([^"]*interesse=[^"]*)"([^>]*)>')
+BOTAO_ABERTO = re.compile(r'<a href="[^"]*" data-espera-href="([^"]*)"')
+FIM = re.compile(r'<section class="(?:[^"]* )?fim[ "]')
 RODAPE = re.compile(r'(<footer class="pe">\n[ \t]*<div class="wrap pe__in">\n[ \t]*<p>Panduno Soluções Tecnológicas · .*?</p>\n)')
 
 
@@ -49,17 +57,35 @@ def ler_vendedor(arquivo):
     return f'Vendido por {nome}, CPF {cpf}. {endereco.rstrip(".")}. {EMAIL}'
 
 
+def em_espera(pagina):
+    """Devolve a página em lista de espera, igual à do repositório, venha ela fechada ou aberta (também pela versão antiga)."""
+    pagina = VENDEDOR.sub('', pagina)
+    pagina = TEXTO_ABERTO.sub(lambda m: f'{m[1]}>{base64.b64decode(m[2]).decode("utf-8")}<', pagina)
+    pagina = BOTAO_ABERTO.sub(lambda m: f'<a href="{m[1]}"', pagina)
+    pagina = pagina.replace('<p data-so-venda>', '<p data-so-venda hidden>')
+    if (len(OFERTA.findall(pagina)), len(RODAPE.findall(pagina)), len(FIM.findall(pagina)), pagina.count('e.dataset.venda')) != (1, 1, 1, 1) \
+            or len(TEXTO.findall(pagina)) != pagina.count('data-venda="') \
+            or len(BOTAO.findall(pagina)) != pagina.count('?interesse=') or 'data-vendedor' in pagina or 'data-espera' in pagina:
+        raise Parada('a página do kit está diferente da esperada.')
+    return OFERTA.sub(lambda m: m[1] + m[2], pagina)
+
+
 def montar(pagina, link='', vendedor=''):
     """Devolve a página com a venda aberta ou, sem link, em lista de espera."""
-    pagina = VENDEDOR.sub('', pagina)
-    if (len(OFERTA.findall(pagina)), len(RODAPE.findall(pagina)), pagina.count('e.dataset.venda')) != (1, 1, 1) \
-            or 'data-vendedor' in pagina:
-        raise Parada('a página do kit está diferente da esperada.')
+    espera = em_espera(pagina)
+    if not link:
+        return espera
     # funções no lugar de texto: uma barra invertida nos dados não vira comando do re.sub
-    na_oferta = f'        <p class="miudo" data-vendedor><strong>{vendedor}</strong></p>\n' if link else ''
-    no_rodape = f'    <p data-vendedor>{vendedor}</p>\n' if link else ''
-    pagina = OFERTA.sub(lambda m: m[1] + link + m[2] + na_oferta, pagina)
-    return RODAPE.sub(lambda m: m[1] + no_rodape, pagina)
+    pagina = OFERTA.sub(lambda m: m[1] + link + m[2] + f'        <p class="miudo" data-vendedor><strong>{vendedor}</strong></p>\n', espera)
+    pagina = RODAPE.sub(lambda m: m[1] + f'    <p data-vendedor>{vendedor}</p>\n', pagina)
+    # o mesmo que o script da página faz: o botão da oferta e o do fim vão para o pagamento, os outros descem até a oferta
+    fim = FIM.search(pagina).start()
+    pagina = BOTAO.sub(lambda m: f'<a href="{link if "data-checkout=" in m[2] or m.start() > fim else "#oferta"}" data-espera-href="{m[1]}"{m[2]}>', pagina)
+    pagina = TEXTO.sub(lambda m: f'{m[1]} data-espera="{base64.b64encode(m[3].encode("utf-8")).decode()}">{m[2]}<', pagina)
+    pagina = pagina.replace('<p data-so-venda hidden>', '<p data-so-venda>')
+    if em_espera(pagina) != espera:
+        raise Parada('a página aberta não voltaria a ser a mesma ao fechar.')
+    return pagina
 
 
 def listar(links, pagina, aberta):
