@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const PIXEL = '3531629160477165'; // número do pixel, só dígitos
-  const DESDE = '1 de janeiro de 2027'; // última atualização da política; troque também em privacidade/index.html
+  const DESDE = '1º de janeiro de 2027'; // última atualização da política; troque também em privacidade/index.html
   if (!/^\d{10,20}$/.test(PIXEL) || !DESDE) return;
 
   const CHAVE = 'pnd-cookies';
