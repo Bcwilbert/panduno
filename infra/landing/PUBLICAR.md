@@ -82,7 +82,7 @@ Depois de copiar `assets/avisos`, confira. O primeiro endereço mostra o cabeça
 
 ```sh
 curl -sI https://panduno.com.br/assets/avisos/abrimos-no-feriado.mp4 | grep -i content-disposition
-curl -sI https://panduno.com.br/assets/motion/oferta.mp4 | grep -i content-disposition
+curl -sI https://panduno.com.br/assets/motion/oferta-2.mp4 | grep -i content-disposition
 ```
 
 No celular, o botão carrega o vídeo logo depois do cadastro e abre o menu de compartilhar. No computador ele só baixa, porque ali o menu não salva o arquivo. Trocou um vídeo? Mantenha o nome do arquivo: ele é o nome que a pessoa recebe.
