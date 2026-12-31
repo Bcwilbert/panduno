@@ -97,6 +97,11 @@
     imprime(nota(vias[botao.id]), -1, 420);
   }));
 
+  /* ---------- A lista que a IA devolve: enche as células uma por uma ---------- */
+  const lista = $('.lista tbody');
+  $$('td', lista).forEach((celula, i) => { celula.style.animationDelay = `${i * 45}ms`; });
+  cena(lista, () => lista.classList.add('espera'), () => lista.classList.replace('espera', 'digita'), 0.6);
+
   /* ---------- A conta da pessoa ---------- */
   const campos = CAMPOS.map((k) => document.getElementById(k));
   const ajudas = campos.map((campo) => { const nota = $(`#${campo.id}-ajuda`); return { nota, texto: nota.textContent }; });

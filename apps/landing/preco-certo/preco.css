@@ -28,7 +28,7 @@ main h3 { font-family: var(--f-letra); font-weight: 400; line-height: 1.14; text
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---------- Seções ---------- */
-.cor { position: relative; padding: 48px var(--lado); }
+.cor { position: relative; padding: 40px var(--lado); }
 .cor--cafe { background: var(--cafe); color: var(--papel); --foco: var(--gema); }
 .cor--gema { background: var(--gema); }
 .cor--papel { background: var(--papel); }
@@ -180,6 +180,31 @@ footer ~ .cookies { position: static; }
 .sua__fim { display: grid; gap: 16px; margin-top: 30px; }
 .sua__fim > p:first-child { font-size: 20px; font-weight: 700; line-height: 1.34; }
 
+/* ---------- A foto da nota vira lista ---------- */
+.foto { display: grid; grid-template-columns: 40% minmax(0, 1fr); column-gap: 14px; }
+.foto > p { margin-top: 12px; }
+.foto > .nota { text-wrap: balance; }
+/* os quatro cantos são a mira da câmera; a foto é recortada na beira do papel */
+.foto__nota { --canto: var(--gema) 0 3px, transparent 0; position: relative; display: grid; align-items: center; margin-top: 20px; padding: 9px; }
+.foto__nota::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--canto)) 0 0, linear-gradient(var(--canto)) 0 0, linear-gradient(-90deg, var(--canto)) 100% 0, linear-gradient(var(--canto)) 100% 0, linear-gradient(90deg, var(--canto)) 0 100%, linear-gradient(0deg, var(--canto)) 0 100%, linear-gradient(-90deg, var(--canto)) 100% 100%, linear-gradient(0deg, var(--canto)) 100% 100%; background-size: 24px 24px; background-repeat: no-repeat; }
+.foto__nota img { width: 100%; height: auto; clip-path: polygon(.7% 4.3%, 86.4% .6%, 99.1% 97.4%, 6.7% 99.5%); }
+.lista { margin-top: 20px; font-variant-numeric: tabular-nums; }
+.lista td { color: var(--cafe); }
+.espera td { color: transparent; }        /* células vazias, esperando a IA */
+.digita td { animation: digita 160ms ease-out backwards; }
+@keyframes digita { from { color: transparent; } }
+@media (max-width: 899.98px) {
+  .foto > :is(.letra, p) { grid-column: 1 / -1; }
+  .lista, .lista tbody { display: grid; }
+  .lista thead { position: absolute; clip-path: inset(50%); }
+  .lista tbody { grid-auto-rows: 1fr; gap: 2px; padding: 2px; background: var(--celula-2); }
+  .lista tr { display: grid; grid-template-columns: auto auto 1fr; gap: 0 5px; align-content: center; padding: 3px 10px; background: var(--celula); line-height: 1.3; }
+  .lista tr:nth-child(n + 6) { display: none; }
+  .lista td { padding: 0; font-size: 15px; font-weight: 600; }
+  .lista td:first-child { grid-column: 1 / -1; font-size: 16px; font-weight: 700; }
+  .lista td:last-child { text-align: right; }
+}
+
 /* ---------- 4. A planilha ---------- */
 .planilha .l { margin-top: .12em; }
 .planilha mark { padding: 0 .14em; margin-left: -.02em; background: linear-gradient(var(--gema), var(--gema)) 0 50% / 100% 1.08em no-repeat; color: inherit; }
@@ -193,10 +218,10 @@ footer ~ .cookies { position: static; }
 
 /* ---------- 5. O que vem ---------- */
 .vem ul { margin-top: 18px; }
-.vem li { display: grid; grid-template-columns: 80px 1fr; column-gap: 16px; align-items: center; min-height: 92px; padding-block: 6px 8px; border-top: 2px dashed rgb(251 249 245 / .3); font-weight: 600; line-height: 1.32; }
-.vem b { font-family: var(--f-letra); font-weight: 400; font-size: 78px; line-height: 1; text-align: right; color: var(--gema); }
-.vem li:last-child { min-height: 0; padding-bottom: 0; }
-.vem li:last-child span { grid-column: 1 / -1; padding-top: 8px; font-family: var(--f-letra); font-weight: 400; font-size: min(5.7vw, 26px); white-space: nowrap; line-height: 1.2; text-transform: uppercase; }
+.vem li { display: grid; grid-template-columns: 70px 1fr; column-gap: 14px; align-items: center; min-height: 80px; padding-block: 5px 7px; border-top: 2px dashed rgb(251 249 245 / .3); font-weight: 600; line-height: 1.32; }
+.vem b { font-family: var(--f-letra); font-weight: 400; font-size: 68px; line-height: 1; text-align: right; color: var(--gema); }
+.vem li:nth-last-child(-n + 2) { min-height: 0; padding-bottom: 0; }
+.vem li:nth-last-child(-n + 2) span { grid-column: 1 / -1; padding-block: 5px 9px; font-family: var(--f-letra); font-weight: 400; font-size: min(5vw, 24px); white-space: nowrap; line-height: 1.2; text-transform: uppercase; }
 .vem__mesa { display: none; }
 
 /* ---------- 6. Para quem ---------- */
@@ -340,6 +365,18 @@ main:has(.campo input:focus) ~ .barra { visibility: hidden; transform: translate
   .total__onde { font-size: 24px; }
   .total__antes { font-size: 19px; }
 
+  .foto { grid-template: "nota titulo" "nota texto" "nota lista" "nota miudo" 1fr / minmax(0, 5fr) minmax(0, 7fr); column-gap: min(76px, 5vw); }
+  .foto > .letra { grid-area: titulo; }
+  .foto > p { grid-area: texto; margin-top: 26px; font-size: 22px; }
+  .foto > .nota { grid-area: miudo; margin-top: 16px; font-size: 15px; }
+  .foto__nota { grid-area: nota; align-self: center; margin: 0; padding: 22px; }
+  .foto__nota::before { background-size: 56px 56px; }
+  .lista { grid-area: lista; width: 100%; margin-top: 30px; border-collapse: collapse; font-size: clamp(15px, 1.35vw, 19px); line-height: 1.25; }
+  .lista :is(th, td) { padding: 0 clamp(7px, 1vw, 14px); }
+  .lista th { padding-bottom: 8px; font-size: .9em; text-align: left; white-space: nowrap; }
+  .lista td { height: 44px; border: 2px solid var(--celula-2); background: var(--celula); font-weight: 600; }
+  .lista :is(th, td):nth-child(2n) { text-align: right; }
+
   .planilha { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 80px min(76px, 5vw); }
   .planilha ol { display: contents; }
   .planilha .letra { align-self: center; }
@@ -357,7 +394,7 @@ main:has(.campo input:focus) ~ .barra { visibility: hidden; transform: translate
   .vem li { grid-template-columns: 168px 1fr; column-gap: 32px; min-height: 154px; font-size: 22px; }
   .vem b { font-size: 150px; }
   .vem li:first-child { border-top: 0; }
-  .vem li:last-child span { padding-top: 22px; font-size: min(38px, 2.9vw); }
+  .vem li:nth-last-child(-n + 2) span { padding-block: 22px 18px; font-size: min(32px, 2.3vw); }
   .vem__mesa { grid-area: mesa; position: relative; display: block; align-self: end; max-width: 640px; aspect-ratio: 1 / .98; margin: 20px 0 -30px -30px; }
   .vem__mesa img { position: absolute; height: auto; }
   .vem__mesa img:nth-child(1) { left: 0; top: 0; width: 55%; }

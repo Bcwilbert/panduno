@@ -17,7 +17,7 @@
 <link rel="preload" href="/assets/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/paginas.css">
-<link rel="stylesheet" href="/preco-certo/preco.css?v=1">
+<link rel="stylesheet" href="/preco-certo/preco.css?v=2">
 </head>
 <body>
 
@@ -123,6 +123,33 @@
     </div>
   </section>
 
+  <section class="cor cor--cafe foto">
+    <h2 class="letra">
+      <span class="l" style="--k:14.2">Fotografe a nota.</span>
+      <span class="l" style="--k:17.1">A sua IA digita.</span>
+    </h2>
+    <p>Mande a foto da nota do mercado para o ChatGPT ou o Claude, com o comando que vem no kit. Volta a lista pronta para colar na planilha. Você confere antes.</p>
+    <div class="foto__nota"><img src="/assets/preco-certo/nota-do-teste.webp" width="762" height="1398" loading="lazy" alt="Foto de uma nota de mercado amassada, com milho de pipoca, carne de sol, arroz, repolho, bacon e outros itens"></div>
+    <!-- A lista inteira fica aqui; no celular aparecem as cinco primeiras linhas. O preco.js só enche as células uma por uma. -->
+    <table class="lista">
+      <caption class="so-leitor">A lista que a IA devolveu</caption>
+      <thead><tr><th scope="col">Ingrediente</th><th scope="col">Compro em</th><th scope="col">Unidade</th><th scope="col">Paguei</th></tr></thead>
+      <tbody>
+        <tr><td>Milho de pipoca</td><td>500</td><td>g</td><td>R$&nbsp;5,49</td></tr>
+        <tr><td>Carne de sol</td><td>1</td><td>kg</td><td>R$&nbsp;56,90</td></tr>
+        <tr><td>Arroz</td><td>1</td><td>kg</td><td>R$&nbsp;8,29</td></tr>
+        <tr><td>Repolho</td><td>1</td><td>kg</td><td>R$&nbsp;6,49</td></tr>
+        <tr><td>Bacon</td><td>500</td><td>g</td><td>R$&nbsp;24,90</td></tr>
+        <tr><td>Refrigerante em lata</td><td>1</td><td>un</td><td>R$&nbsp;3,49</td></tr>
+        <tr><td>Catupiry</td><td>1,5</td><td>kg</td><td>R$&nbsp;59,90</td></tr>
+        <tr><td>Amido de milho</td><td>1</td><td>kg</td><td>R$&nbsp;12,90</td></tr>
+        <tr><td>Peito de frango sem osso</td><td>1</td><td>kg</td><td>R$&nbsp;16,90</td></tr>
+        <tr><td>Leite fermentado</td><td>480</td><td>g</td><td>R$&nbsp;7,90</td></tr>
+      </tbody>
+    </table>
+    <p class="nota">Resposta de verdade da IA, em um teste com nota inventada. A IA às vezes erra: confira nome, tamanho e preço.</p>
+  </section>
+
   <section class="cor cor--papel planilha">
     <h2 class="letra">
       <span class="l" style="--k:17.5">Você preenche</span>
@@ -163,7 +190,9 @@
       <li><b>30</b> <span>pratos cabem na planilha</span></li>
       <li><b>3</b> <span>pratos já montados: <span class="junto">X-Bacon</span>, pizza grande de calabresa e marmita de frango</span></li>
       <li><b>49</b> <span>ingredientes na lista, com unidade e aproveitamento de exemplo</span></li>
-      <li><b>10</b> <span>páginas de guia em PDF, das contas do mês ao que fazer quando o preço sugerido fica alto</span></li>
+      <li><b>3</b> <span>aplicativos lado a lado, com a comissão, o cupom e o frete grátis de cada um. Você digita as taxas do seu contrato.</span></li>
+      <li><b>12</b> <span>páginas de guia em PDF, das contas do mês ao que fazer quando o preço sugerido fica alto</span></li>
+      <li><span>Comando que lê a foto da nota do mercado</span></li>
       <li><span>Abre no Excel e no Google Planilhas</span></li>
     </ul>
     <div class="vem__mesa">
@@ -205,7 +234,7 @@
       <ul>
         <li>Planilha para Excel e Google Planilhas</li>
         <li>Três pratos montados e 49 ingredientes</li>
-        <li>Guia em PDF com 10 páginas</li>
+        <li>Guia em PDF com 12 páginas</li>
       </ul>
         <!-- LINK DE PAGAMENTO DA STRIPE: cole o endereço completo, com https://, entre as aspas de data-checkout.
              Este é o único lugar. Exemplo: data-checkout="https://buy.stripe.com/..."
@@ -226,8 +255,9 @@
       <details><summary>Posso cobrar mais caro no iFood?</summary><p>Em geral, sim. O iFood informa que o preço dos itens é definido pelo restaurante. Antes de mudar, confira o seu contrato, porque promoções podem ter regras próprias.</p></details>
       <details><summary>Dá trabalho preencher?</summary><p>A primeira aba tem 22 campos: contas, compras, lucro e taxas. Depois, cada prato pede os ingredientes, as quantidades e o preço de hoje. Se faltar um número, comece com uma estimativa.</p></details>
       <details><summary>Preciso ter Excel?</summary><p>Não. A planilha também abre no Google Planilhas, que é grátis. Para preencher, o computador é mais confortável que o celular.</p></details>
+      <details><summary>Preciso de IA para usar a planilha?</summary><p>Não. Sem ela, você digita os preços. Com ela, a lista da nota já vem pronta para colar.</p></details>
       <details><summary>É assinatura?</summary><p>Não. Você paga uma vez e os arquivos ficam com você.</p></details>
-      <details><summary>Vendo em outro aplicativo. Serve?</summary><p>Serve. Troque a comissão e a taxa de pagamento na primeira aba.</p></details>
+      <details><summary>Vendo em outro aplicativo. Serve?</summary><p>Serve. A aba Aplicativos compara até três, como iFood, 99Food e Keeta. Você digita a comissão, o cupom e o frete grátis de cada um.</p></details>
       <details><summary>Sou MEI. Serve?</summary><p>Serve. Na primeira aba, deixe o imposto sobre a venda em 0% e preencha o valor do DAS.</p></details>
       <details><summary>Como recebo?</summary><p>Assim que o pagamento é confirmado, abre a página para baixar a planilha e o guia. O link também chega no e-mail da compra, para você baixar de novo quando precisar.</p></details>
       <details><summary>Os preços dos ingredientes já estão certos?</summary><p>Não. São exemplos, para você ver a conta pronta. Troque pelos preços da sua nota.</p></details>
@@ -287,6 +317,6 @@
 <script src="/origem.js"></script>
 <script src="/cookies.js"></script>
 <script src="/preco-certo/conta.js?v=1"></script>
-<script src="/preco-certo/preco.js?v=1"></script>
+<script src="/preco-certo/preco.js?v=2"></script>
 </body>
 </html>
