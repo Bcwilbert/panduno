@@ -32,7 +32,7 @@ Mudou o preço do Motion no Papo? Ele está em `cookies.js` e em cinco lugares d
 
 Trocar um negócio do mural do Motion no Papo? Em `motion-no-papo/index.html`, troque o `<li>` dele no `painel`: vídeo, nome e trecho do pedido. O mural é um vídeo só, com os 12 na ordem da lista, então grave de novo o painel do celular (3 colunas por 4 linhas) e o do computador (6 por 2), com as capas. Dê nome novo aos arquivos: o navegador guarda as capas por 7 dias.
 
-Mudou a página de um kit? Rode `python3 infra/landing/test_venda.py` antes de publicar.
+Mudou a página de um kit? Rode `python3 infra/landing/test_venda.py` antes de publicar. Na do Kit Texto Certo, rode também `python3 infra/landing/test_texto.py`: ele falha se mudar uma palavra das respostas da IA ou das quatro mensagens.
 
 O preço dos três kits também está nos cartões da página inicial: `index.html`, seção `prontas`. O `venda.py` não mexe nela. Se a venda de um kit ficar fechada, o cartão dele continua ali, com preço e embaixo do selo "Já à venda": tire o `<li>` dele à mão.
 
