@@ -14,7 +14,7 @@ AQUI = Path(__file__).resolve().parent
 SITE = AQUI.parents[1] / 'apps/landing'
 # o que vem na oferta, em ordem, entre o botão e quem vende
 PAGINAS = {'preco-certo': ['Garantia de 7 dias.', 'pela Stripe.'], 'texto-certo': ['Não gostou em 7 dias?'],
-           'motion-no-papo': ['Comprou e não serviu?']}
+           'motion-no-papo': ['Não serviu?']}
 LINK = 'https://buy.stripe.com/test_exemplo'
 # a página aberta pela versão do venda.py que só punha o link e quem vende, como está no servidor
 VENDEDOR = r'Vendido por Fulana &amp; Filha \1 de Tal, CPF 999.888.777-66. Rua Inventada, 10, Cidade, UF. ' \

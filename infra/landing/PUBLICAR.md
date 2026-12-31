@@ -28,7 +28,9 @@ Rodar de novo não duplica nada e atualiza a página aberta por uma versão anti
 
 O Motion no Papo só aparece em `/links/` com a venda aberta: o script mostra e esconde o item. Copiar `apps/landing/links` por cima esconde o item de novo. Nesse caso, rode o `abrir motion-no-papo` outra vez.
 
-Mudou o preço do Motion no Papo? Ele está em `motion-no-papo/index.html` (descrição, linha embaixo do primeiro botão e caixa de preço) e em `cookies.js`.
+Mudou o preço do Motion no Papo? Ele está em `cookies.js` e em cinco lugares de `motion-no-papo/index.html`: a descrição, a linha embaixo do primeiro botão, o cartaz de "Três jeitos", o selo do preço e o botão que acompanha a rolagem.
+
+Trocar um negócio do mural do Motion no Papo? Em `motion-no-papo/index.html`, troque o `<li>` dele no `painel`: vídeo, nome e trecho do pedido. O mural é um vídeo só, com os 12 na ordem da lista, então grave de novo o painel do celular (3 colunas por 4 linhas) e o do computador (6 por 2), com as capas. Dê nome novo aos arquivos: o navegador guarda as capas por 7 dias.
 
 Mudou a página de um kit? Rode `python3 infra/landing/test_venda.py` antes de publicar.
 
