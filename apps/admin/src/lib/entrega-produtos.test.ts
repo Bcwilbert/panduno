@@ -40,7 +40,7 @@ before(async () => {
   Object.assign(process.env, { KIT_DIR: pasta, KIT_STRIPE_PRODUCT_ID: "prod_k", FICHAS_STRIPE_PRODUCT_ID: "prod_f", TEXTO_STRIPE_PRODUCT_ID: "prod_t", MOTION_STRIPE_PRODUCT_ID: "prod_m", STRIPE_SECRET_KEY: "sk_test_x" });
   mkdirSync(path.join(pasta, "fichas"));
   mkdirSync(path.join(pasta, "motion"));
-  for (const n of ["planilha.xlsx", "guia.pdf", "texto-certo.pdf", "texto-certo.html", "fichas/Fichas.xlsx", "fichas/Molhos 10.pdf", "fichas/Molhos 2.pdf", "fichas/.DS_Store", "motion/guia.pdf", "motion/motion-no-papo.zip", "motion/comandos.html"]) writeFileSync(path.join(pasta, n), `inventado ${n}`);
+  for (const n of ["planilha.xlsx", "guia.pdf", "comando-da-nota.html", "texto-certo.pdf", "texto-certo.html", "fichas/Fichas.xlsx", "fichas/Molhos 10.pdf", "fichas/Molhos 2.pdf", "fichas/.DS_Store", "motion/guia.pdf", "motion/motion-no-papo.zip", "motion/comandos.html"]) writeFileSync(path.join(pasta, n), `inventado ${n}`);
   mock.method(console, "error", (l: string) => void registro.push(l));
   await new Promise<void>((r) => servidor.listen(0, "127.0.0.1", r));
   const { port } = servidor.address() as AddressInfo;
@@ -59,8 +59,13 @@ const baixar = async (compra: string, arquivo: string, nome?: string) => {
   const q = new URLSearchParams({ session_id: sessao(compra), ...(nome ? { nome } : {}) });
   return baixarItem(new NextRequest(`http://localhost/api/kit/${arquivo}?${q}`), arquivo);
 };
-const abrirPagina = async (compra: string, pagina: "texto-certo" | "motion-no-papo" = "texto-certo") => {
-  const { GET } = pagina === "texto-certo" ? await import("@/app/kit/texto-certo/route") : await import("@/app/kit/motion-no-papo/route");
+const PAGINAS = {
+  "comando-da-nota": () => import("@/app/kit/comando-da-nota/route"),
+  "texto-certo": () => import("@/app/kit/texto-certo/route"),
+  "motion-no-papo": () => import("@/app/kit/motion-no-papo/route"),
+};
+const abrirPagina = async (compra: string, pagina: keyof typeof PAGINAS = "texto-certo") => {
+  const { GET } = await PAGINAS[pagina]();
   return GET(new NextRequest(`http://localhost/kit/${pagina}?session_id=${sessao(compra)}`));
 };
 
@@ -71,8 +76,8 @@ test("fichas: planilha primeiro, PDFs em ordem natural, arquivo oculto de fora",
 
 test("kit com fichas mostra uma planilha só, a das fichas; só kit continua com a dele", async () => {
   const mostrados = async (n: number) => (await compraNaPagina(PRODUTOS.slice(0, n))).map((p) => p.itens.map((i) => i.titulo));
-  assert.deepEqual(await mostrados(1), [["Planilha Preço Certo", "Guia Preço Certo"]]);
-  assert.deepEqual(await mostrados(2), [["Guia Preço Certo"], ["Fichas", "Molhos 2", "Molhos 10"]]);
+  assert.deepEqual(await mostrados(1), [["Planilha Preço Certo", "Guia Preço Certo", "Comando que lê a nota"]]);
+  assert.deepEqual(await mostrados(2), [["Guia Preço Certo", "Comando que lê a nota"], ["Fichas", "Molhos 2", "Molhos 10"]]);
   assert.match((await compraNaPagina(PRODUTOS.slice(0, 2)))[0].orientacao, /já vem com as fichas/);
 });
 
@@ -91,6 +96,7 @@ test("cada compra baixa o que pagou e nada além", opt, async () => {
   const casos: [string, string, string | undefined, number][] = [
     ["kit", "planilha", undefined, 200],
     ["kit", "guia", undefined, 200],
+    ["kit", "nota-pagina", undefined, 404],
     ["kit", "fichas", "Fichas.xlsx", 404],
     ["kit", "texto-pdf", undefined, 404],
     ["kitfichas", "planilha", undefined, 200],
@@ -126,6 +132,25 @@ test("página de comandos: só para quem comprou, sem rede e sem vazar o endere�
   assert.equal(r.headers.get("content-disposition"), null);
   assert.equal(r.headers.get("referrer-policy"), "no-referrer");
   assert.match(r.headers.get("content-security-policy")!, /default-src 'none'.*connect-src 'none'/);
+});
+
+test("comando da nota: abre para quem tem o kit, com ou sem as fichas; se o arquivo faltar, só ele fica indisponível", opt, async () => {
+  for (const compra of ["kit", "kitfichas", "motionkit"]) {
+    const r = await abrirPagina(compra, "comando-da-nota");
+    assert.equal(await r.text(), "inventado comando-da-nota.html");
+    assert.equal(r.headers.get("content-type"), "text/html; charset=utf-8");
+    assert.equal(r.headers.get("content-security-policy"), (await abrirPagina("texto")).headers.get("content-security-policy"));
+  }
+  for (const compra of ["texto", "motion", "outro", "inexistente"]) assert.equal((await abrirPagina(compra, "comando-da-nota")).status, 404, compra);
+  const arquivo = path.join(pasta, "comando-da-nota.html");
+  rmSync(arquivo);
+  try {
+    assert.equal((await abrirPagina("kit", "comando-da-nota")).status, 503);
+    assert.deepEqual((await compraNaPagina(PRODUTOS.slice(0, 1)))[0].itens.map((i) => i.disponivel), [true, true, false]);
+    assert.equal((await baixar("kit", "planilha")).status, 200);
+  } finally {
+    writeFileSync(arquivo, "inventado comando-da-nota.html");
+  }
 });
 
 test("Motion: quatro itens na ordem, página própria e nome exato do arquivo que vai para a IA", opt, async () => {
@@ -196,7 +221,7 @@ test("arquivo faltando: o outro produto continua, a mensagem é clara e o erro v
   registro.length = 0;
   assert.equal((await baixar("kitfichas", "planilha")).status, 200);
   assert.deepEqual((await itensDe(PRODUTOS[1])).map((i) => i.disponivel), [false, false]);
-  assert.equal((await compraNaPagina(PRODUTOS.slice(0, 2)))[0].itens.length, 2, "sem a planilha das fichas, a do kit volta a aparecer");
+  assert.equal((await compraNaPagina(PRODUTOS.slice(0, 2)))[0].itens.length, 3, "sem a planilha das fichas, a do kit volta a aparecer");
   assert.ok(registro.some((l) => l.includes("Fichas de montagem")));
   rmSync(path.join(pasta, "guia.pdf"));
   const r = await baixar("kitfichas", "guia");
