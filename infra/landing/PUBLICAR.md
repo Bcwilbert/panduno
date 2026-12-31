@@ -32,6 +32,8 @@ Mudou o preço do Motion no Papo? Ele está em `motion-no-papo/index.html` (desc
 
 Mudou a página de um kit? Rode `python3 infra/landing/test_venda.py` antes de publicar.
 
+O preço dos três kits também está nos cartões da página inicial: `index.html`, seção `prontas`. O `venda.py` não mexe nela. Se a venda de um kit ficar fechada, o cartão dele continua ali, com preço e embaixo do selo "Já à venda": tire o `<li>` dele à mão.
+
 ## Aviso de cookies e pixel da Meta
 
 Tudo fica em `apps/landing/cookies.js`, em duas linhas no alto do arquivo:

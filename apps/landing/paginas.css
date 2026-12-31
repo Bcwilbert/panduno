@@ -251,6 +251,7 @@
 .bio { max-width: 600px; display: grid; justify-items: start; gap: 24px; padding-block: 12px 56px; }
 .bio .hero__title { font-size: clamp(34px, 9vw, 48px); line-height: 1.05; }
 .bio .link-txt { padding-block: 9px; } /* área de toque */
+.bio h2 { margin: 8px 0 -10px; font-family: var(--f-display); font-weight: 600; font-size: 24px; line-height: 1.2; }
 .bio__lista { list-style: none; width: 100%; margin: 0; padding: 0; display: grid; gap: 20px; }
 .bio__item {
   display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 16px;
@@ -261,7 +262,8 @@
   text-decoration: none; line-height: 1.35;
   transition: transform 160ms var(--ease-out);
 }
-.bio__item--mel { background: var(--mel); }
+/* o destaque é do primeiro da lista. Com o Motion escondido (venda.py), passa para o seguinte */
+.bio__item--mel, li[hidden] + li > .bio__item { background: var(--mel); }
 .bio__item:focus-visible { border-radius: 22px; }
 .bio__item:active { transform: scale(0.98); }
 @media (hover: hover) and (pointer: fine) { .bio__item:hover { transform: translate(-2px, -2px); } }
