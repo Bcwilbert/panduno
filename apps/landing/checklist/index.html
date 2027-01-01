@@ -15,7 +15,7 @@
 <link rel="preload" href="/assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
-<link rel="stylesheet" href="/paginas.css">
+<link rel="stylesheet" href="/paginas.css?v=1">
 </head>
 <body>
 
@@ -68,6 +68,21 @@
       <div class="form" data-pronto hidden>
         <h2 class="h2 h2--sm" id="pronto">Pronto. Seu checklist está aqui.</h2>
         <a class="btn btn--lg btn--block" href="/checklist/checklist-da-cozinha.pdf" download aria-describedby="pronto" data-baixar><span class="btn__in">Baixar o checklist em PDF</span></a>
+        <div class="convite convite--conta">
+          <h3>Cozinha em ordem. <br>E o preço dos pratos?</h3>
+          <!-- a nota do iFood de preco-certo/index.html, com ingredientes e embalagem somados: mudou lá, mude aqui -->
+          <table>
+            <tr><th scope="row">X-Bacon no iFood</th><td>R$&nbsp;22,90</td></tr>
+            <tr><th scope="row">Comida e embalagem</th><td>–&nbsp;R$&nbsp;10,67</td></tr>
+            <tr><th scope="row">Imposto e taxas</th><td>–&nbsp;R$&nbsp;6,92</td></tr>
+            <tr class="sobra"><th scope="row">Na hora, sobram</th><td>R$&nbsp;5,31</td></tr>
+            <tr><th scope="row">Parte das contas do mês</th><td>–&nbsp;R$&nbsp;9,76</td></tr>
+            <tr class="falta"><th scope="row">No fim do mês, faltam</th><td>R$&nbsp;4,45</td></tr>
+          </table>
+          <p>E no seu cardápio? O Kit Preço Certo faz essa conta prato por prato e diz quanto cobrar, no balcão e no iFood. R$&nbsp;37, uma&nbsp;vez&nbsp;só.</p>
+          <a class="btn btn--block btn--linha" href="/preco-certo/"><span class="btn__in">Descobrir quanto cobrar</span></a>
+          <p class="miudo">Exemplo de uma lanchonete fictícia, com as taxas de dezembro de 2026.</p>
+        </div>
         <div class="pergunta" role="group" aria-labelledby="pergunta" data-pergunta>
           <h3 id="pergunta">O que mais aperta hoje?</h3>
           <button type="button" class="btn btn--sm btn--linha" data-resposta="Pergunta: subir o preço"><span class="btn__in">Subir o preço sem espantar o cliente</span></button>
@@ -75,12 +90,6 @@
           <button type="button" class="btn btn--sm btn--linha" data-resposta="Pergunta: desconto sem prejuízo"><span class="btn__in">Dar desconto sem prejuízo</span></button>
         </div>
         <p class="pergunta" tabindex="-1" data-obrigado hidden>Obrigado. A sua resposta ajuda a escolher o que a Panduno cria primeiro.</p>
-        <div class="convite">
-          <img src="/assets/kit/guia-capa.webp" width="900" height="1275" loading="lazy" alt="">
-          <h3>Cozinha em ordem. E o preço dos pratos?</h3>
-          <p>O Kit Preço Certo mostra quanto cobrar no balcão e no iFood. Planilha e guia em PDF, R$&nbsp;37, uma vez só.</p>
-          <a class="btn btn--sm btn--linha" href="/preco-certo/"><span class="btn__in">Ver o Kit Preço Certo</span></a>
-        </div>
       </div>
     </div>
   </section>
